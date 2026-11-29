@@ -756,6 +756,7 @@ const bottomTabs = computed<TabItem[]>(() => {
           class="sidebar__club"
           :class="{ 'sidebar__club--open': clubMenuOpen }"
           :aria-expanded="clubMenuOpen ? 'true' : 'false'"
+          :title="compactShell ? (club.current?.name ?? 'Select a club') : undefined"
           @click="toggleClubMenu"
         >
           <div class="sidebar__club-badge" :class="{ 'sidebar__club-badge--logo': !!clubLogoUrl }">
@@ -1081,8 +1082,36 @@ const bottomTabs = computed<TabItem[]>(() => {
   flex-direction: column;
   gap: 8px;
 }
-.sidebar.is-compact .sidebar__club-wrap { padding: 12px 0; display: flex; justify-content: center; }
-.sidebar.is-compact .sidebar__club { padding: 6px; justify-content: center; }
+/* Club chooser in compact mode — just the club logo chip, centered.
+   The label + name + chevron collapse (hidden above). The menu that
+   pops when clicked is repositioned to the right of the sidebar so it
+   doesn't try to squeeze into 64px. */
+.sidebar.is-compact .sidebar__club-wrap {
+  padding: 8px 0;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+}
+.sidebar.is-compact .sidebar__club {
+  width: 44px;
+  margin: 0;
+  padding: 4px;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: transparent;
+}
+.sidebar.is-compact .sidebar__club:hover,
+.sidebar.is-compact .sidebar__club--open {
+  background: var(--color-surface);
+  border-color: var(--color-hairline);
+}
+.sidebar.is-compact .club-menu {
+  left: calc(100% + 10px);
+  right: auto;
+  top: 0;
+  width: 240px;
+  box-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.22);
+}
 .sidebar.is-compact .sidebar__nav { padding: 8px 0; }
 .sidebar.is-compact .sidebar__link { padding: 10px 0; justify-content: center; gap: 0; }
 .sidebar.is-compact .sidebar__user { padding: 12px 0; justify-content: center; }

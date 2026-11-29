@@ -46,6 +46,19 @@ const emit = defineEmits<{
   (e: 'select', blockId: string): void
 }>()
 
+// ── Shared helpers ────────────────────────────────────────────────
+
+/** Deep-strip Vue reactivity before shipping across the postMessage
+ *  wire. The structured-clone algorithm handles plain-object Proxies
+ *  fine, but trips on edge cases Vue 3.4+ can introduce (nested array
+ *  proxies, computed-wrapped values, class instances leaked from a
+ *  store's defaults). JSON round-trip guarantees only JSON-safe data
+ *  crosses — our Block layout, theme, and context payloads are pure
+ *  JSON by contract, so we lose nothing. */
+function toPlain<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
 // ── Device-frame toggle ───────────────────────────────────────────
 
 type DeviceSize = 'desktop' | 'tablet' | 'mobile'
@@ -114,7 +127,10 @@ function postTheme() {
   if (!win || !previewReady.value) return
   const theme = buildTheme()
   if (!theme) return
-  win.postMessage(theme, '*')
+  // Same structured-clone gotcha as postLayout — reactive proxies and
+  // class instances leaked from the store trip postMessage. JSON
+  // round-trip is the cheap universal fix.
+  win.postMessage(toPlain(theme), '*')
 }
 
 /** Re-post whenever the admin edits brand or picks a new font/colour
@@ -204,7 +220,12 @@ function postContext() {
   if (!win || !previewReady.value) return
   const msg = buildContext()
   if (!msg) return
-  win.postMessage(msg, '*')
+  // Same reactivity-strip as postLayout + postTheme. The site payload
+  // (events, honour entries, membership tiers) often holds date
+  // strings + optional objects that clone fine on their own, but the
+  // whole message is reactive-wrapped once we build it from the
+  // store, so run everything through toPlain.
+  win.postMessage(toPlain(msg), '*')
 }
 
 /** Re-fetch + repost whenever the active club changes. The /site
@@ -218,17 +239,6 @@ watch(
   },
   { immediate: true },
 )
-
-/** Deep-strip Vue reactivity before shipping across the postMessage
- *  wire. The structured-clone algorithm handles plain-object Proxies
- *  fine, but trips on edge cases Vue 3.4+ can introduce (nested array
- *  proxies, computed-wrapped values, class instances leaked from a
- *  block's defaults). JSON round-trip guarantees only JSON-safe data
- *  crosses — our Block layout is pure JSON by contract, so we lose
- *  nothing. */
-function toPlain<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T
-}
 
 function postLayout() {
   const win = frameEl.value?.contentWindow

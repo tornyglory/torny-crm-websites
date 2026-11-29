@@ -67,13 +67,24 @@ const previewReady = ref(false)
 /** Serialize the current draft into a layout message. Pulled out so
  *  we can post it both on edit AND on preview-ready (the preview may
  *  mount after the first few keystrokes, so we need to catch it up). */
+/** Deep-strip Vue reactivity before shipping across the postMessage
+ *  wire. The structured-clone algorithm handles plain-object Proxies
+ *  fine, but trips on edge cases Vue 3.4+ can introduce (nested array
+ *  proxies, computed-wrapped values, class instances leaked from a
+ *  block's defaults). JSON round-trip guarantees only JSON-safe data
+ *  crosses — our Block layout is pure JSON by contract, so we lose
+ *  nothing. */
+function toPlain<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
 function postLayout() {
   const win = frameEl.value?.contentWindow
   if (!win || !previewReady.value) return
   const msg: HostLayoutMessage = {
     kind: 'layout',
     origin: PREVIEW_ORIGIN_TAG,
-    blocks: props.blocks,
+    blocks: toPlain(props.blocks),
     selectedBlockId: props.selectedBlockId,
   }
   // Same-origin iframe, so `*` is safe for now. Day-3 polish: pin to

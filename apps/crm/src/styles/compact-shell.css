@@ -1,0 +1,74 @@
+/**
+ * Compact-shell view-width overrides.
+ *
+ * When the CrmShell is collapsed (user toggle, or auto-forced by a view
+ * like Website → Live preview), the left sidebar shrinks from 240px to
+ * 64px — freeing ~176px of horizontal content area. Most CRM views
+ * cap themselves at `max-width: 1280px` or `1440px` on their root
+ * container, so the saved width just reads as extra right-margin.
+ *
+ * This stylesheet bumps every known view-root cap by ~220px while the
+ * compact attribute is set on <body>. The cap stays in place so ultra-
+ * wide monitors don't render a single column of text 2000px wide, but
+ * the admin gets visible benefit from collapsing the sidebar.
+ *
+ * Enumerating selectors by name is boring-but-safe: each root has a
+ * unique BEM-ish class (.dashboard, .acct, .detail, .cx, …) so a bump
+ * here lands cleanly without affecting unrelated elements. New views
+ * that add their own max-width root should register here — easy to
+ * grep for.
+ */
+
+body[data-shell-compact] .acct,
+body[data-shell-compact] .apps,
+body[data-shell-compact] .bd,
+body[data-shell-compact] .comms,
+body[data-shell-compact] .create,
+body[data-shell-compact] .dash,
+body[data-shell-compact] .dashboard,
+body[data-shell-compact] .detail,
+body[data-shell-compact] .ed,
+body[data-shell-compact] .events,
+body[data-shell-compact] .hb,
+body[data-shell-compact] .hbs,
+body[data-shell-compact] .member-detail,
+body[data-shell-compact] .members,
+body[data-shell-compact] .pe,
+body[data-shell-compact] .sc,
+body[data-shell-compact] .settings,
+body[data-shell-compact] .site,
+body[data-shell-compact] .td,
+body[data-shell-compact] .teams,
+body[data-shell-compact] .tpl-idx,
+body[data-shell-compact] .tr,
+body[data-shell-compact] .ts,
+body[data-shell-compact] .tx,
+body[data-shell-compact] .users,
+body[data-shell-compact] .vb,
+body[data-shell-compact] .vp,
+body[data-shell-compact] .vs,
+body[data-shell-compact] .web,
+body[data-shell-compact] .welcome,
+body[data-shell-compact] .wrap-edit {
+  max-width: 1500px;
+}
+
+/* Admin views already use a slightly wider 1480px base (users, clubs,
+ * txns). Bump those to a matching 1700px. */
+body[data-shell-compact] .accounts,
+body[data-shell-compact] .txns {
+  max-width: 1700px;
+}
+
+/* Compose wizard uses 1440px + 1104px grids. Promote proportionally so
+ * the preview + inspector rail still fit. */
+body[data-shell-compact] .cx {
+  max-width: 1680px;
+}
+
+/* Website editor's main grid cell — already handles its own `--compact`
+ * modifier (preview + inspector). Tell it to stretch too so the preview
+ * iframe uses the extra width. */
+body[data-shell-compact] .web {
+  max-width: none;
+}

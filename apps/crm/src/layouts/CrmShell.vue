@@ -125,6 +125,20 @@ const clubMenuOpen = ref(false)
  *  stomping. */
 const { compact: compactShell, toggle: toggleCompact } = useCrmShellCompact()
 
+/** Mirror the compact flag onto <body data-shell-compact> so global
+ *  stylesheets can expand view containers to use the ~176px of width
+ *  the collapsed sidebar frees up. See
+ *  apps/crm/src/styles/compact-shell.css for the per-view overrides. */
+watch(compactShell, (v) => {
+  if (typeof document === 'undefined') return
+  if (v) document.body.setAttribute('data-shell-compact', '')
+  else document.body.removeAttribute('data-shell-compact')
+}, { immediate: true })
+onBeforeUnmount(() => {
+  if (typeof document === 'undefined') return
+  document.body.removeAttribute('data-shell-compact')
+})
+
 /** Avatar menu — hover-triggered in compact mode so the admin can still
  *  reach their name, email, and sign-out without having to flip the
  *  sidebar open. Also opens on click for touch + keyboard. */

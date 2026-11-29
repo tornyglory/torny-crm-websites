@@ -12,6 +12,7 @@ import { restore as restoreImpersonation } from './composables/useImpersonation'
 import '@torny/design-tokens/fonts.css'
 import '@torny/design-tokens/tokens.css'
 import './styles/base.css'
+import './styles/compact-shell.css'
 
 // Reload once on vite:preloadError so stale-tab users pick up the
 // new build instead of seeing a broken navigation.

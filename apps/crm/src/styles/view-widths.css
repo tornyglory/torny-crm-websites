@@ -1,19 +1,25 @@
 /**
- * Compact-shell view-width overrides + ultrawide cap.
+ * View-width + centering overrides.
  *
- * `--crm-content-max` is the single source of truth for how wide the
- * topbar row and each view's root container may grow:
+ * Two jobs this file owns:
  *
- *   default            → 1280px (base case)
- *   compact shell      → 1500px (reclaims ~176px freed by the 240→64
- *                                 sidebar collapse)
- *   compact + admin    → 1700px (admin views were already at 1480px
- *                                 base; proportional bump)
+ *   1. Centre every view container within its main-column grid cell so
+ *      ultrawide screens don't dump all the content against the sidebar.
+ *      This applies ALWAYS — centering is a universal UX win, not just
+ *      a compact-mode concern.
  *
- * Views pick it up via `max-width: var(--crm-content-max)`. Legacy
- * views that hard-coded `max-width: 1280px` (or 1440px / 1480px) are
- * promoted via the explicit selector list below until they migrate to
- * the variable. New views should just use `var(--crm-content-max)`.
+ *   2. Bump each view's `max-width` cap when the shell is in compact
+ *      mode (`body[data-shell-compact]`), so the ~176px freed by the
+ *      collapsed sidebar becomes usable content width.
+ *
+ * `--crm-content-max` is the single source of truth for the width cap.
+ * Legacy view roots (which still hard-code their own max-width) are
+ * enumerated below and get their max-width + margin promoted in one
+ * sweep. New views should write:
+ *
+ *   .thing { max-width: var(--crm-content-max); margin-inline: auto; }
+ *
+ * and skip the legacy list entirely.
  *
  * Ultrawide screens (≥ 2200px): without the cap, the topbar's search +
  * actions would spread across 3000+ px and feel unmoored from the
@@ -23,6 +29,49 @@
 body[data-shell-compact] {
   --crm-content-max: 1500px;
 }
+
+/* ── Universal centering for legacy view roots ──────────────────
+ * Every view container that caps its own max-width also gets
+ * margin-inline: auto so it centers within the main-column grid cell.
+ * No width changes here — the view's own cap still applies at narrow
+ * screens; this just prevents left-hugging on ultrawide. */
+.acct,
+.apps,
+.accounts,
+.bd,
+.comms,
+.create,
+.cx,
+.dash,
+.dashboard,
+.detail,
+.ed,
+.events,
+.hb,
+.hbs,
+.member-detail,
+.members,
+.pe,
+.sc,
+.settings,
+.site,
+.td,
+.teams,
+.tpl-idx,
+.tr,
+.ts,
+.tx,
+.txns,
+.users,
+.vb,
+.vp,
+.vs,
+.welcome,
+.wrap-edit {
+  margin-inline: auto;
+}
+
+/* ── Compact mode: bump the caps ─────────────────────────────── */
 
 /* Legacy view roots that pre-date the variable. Bump them in lockstep
  * with the variable so they visually track. */

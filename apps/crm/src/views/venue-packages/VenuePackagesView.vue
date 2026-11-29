@@ -206,8 +206,15 @@ function formatBond(cents: number): string {
 .chip.is-active .chip__count { background: var(--color-accent-soft); color: var(--color-accent); }
 
 /* Grid */
-.grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-.card { background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; overflow: hidden; cursor: pointer; transition: border-color 0.12s ease, box-shadow 0.12s ease; display: flex; flex-direction: column; }
+/* Grid: auto-fill tracks, and align-items: stretch (the default — made
+ * explicit here) so cards in the same row match the tallest card's
+ * height. The card then fills its cell via `height: 100%` which lets
+ * the flex-column + body `flex: 1` + meta `margin-top: auto` chain push
+ * the badge row to the bottom edge. Without height:100% the <li> sizes
+ * to its content and shorter cards float with empty space below the
+ * meta row. */
+.grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; align-items: stretch; }
+.card { background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; overflow: hidden; cursor: pointer; transition: border-color 0.12s ease, box-shadow 0.12s ease; display: flex; flex-direction: column; height: 100%; }
 .card:hover { border-color: var(--color-mute); box-shadow: var(--shadow-sm); }
 .card:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .card--archived { opacity: 0.75; }

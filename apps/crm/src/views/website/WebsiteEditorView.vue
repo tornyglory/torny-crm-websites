@@ -19,7 +19,7 @@
  * - LocalStorage still writes on every autosave as an offline fallback
  *   in case the network drops mid-session.
  */
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from '@/composables/useToast'
 import { sitePreviewUrl } from '@/composables/sitePreviewUrl'
@@ -33,6 +33,7 @@ import CrmSpinner from '@/components/CrmSpinner.vue'
 import Skeleton from '@/components/Skeleton.vue'
 import BlockPaletteDialog from '@/components/BlockPaletteDialog.vue'
 import PreviewPane from '@/components/website/PreviewPane.vue'
+import { useCompactShellWhile } from '@/composables/useCrmShellCompact'
 import WebsiteSettingsPanel, { type WebsiteSettingsSection } from '@/components/WebsiteSettingsPanel.vue'
 import JoinFormEditorModal from '@/components/modals/JoinFormEditorModal.vue'
 import CustomAiBlockModal from '@/components/modals/CustomAiBlockModal.vue'
@@ -954,6 +955,31 @@ const livePreviewOn = ref<boolean>((() => {
 watch(livePreviewOn, (v) => {
   try { localStorage.setItem(PREVIEW_PREF_KEY, v ? '1' : '0') } catch { /* ignore */ }
 })
+
+/** While live preview is on, ask the CrmShell to collapse the left
+ *  sidebar to icons. Frees ~180px of horizontal space for the preview
+ *  frame. Automatically resets on unmount. */
+useCompactShellWhile(livePreviewOn)
+
+/** Simple dropdown state for the compact page selector that appears
+ *  in the topbar when live preview is on. */
+const pageDropdownOpen = ref(false)
+const pagePickerRef = ref<HTMLElement | null>(null)
+function togglePageDropdown() { pageDropdownOpen.value = !pageDropdownOpen.value }
+function pickPage(slug: string) {
+  pageDropdownOpen.value = false
+  switchSection(slug)
+}
+/** Close the dropdown on any click outside its own root. The template's
+ *  @click.stop keeps clicks inside the picker from bubbling here. */
+function onDocumentClickForPagePicker(event: MouseEvent) {
+  if (!pageDropdownOpen.value) return
+  const root = pagePickerRef.value
+  if (root && event.target instanceof Node && root.contains(event.target)) return
+  pageDropdownOpen.value = false
+}
+onMounted(() => { document.addEventListener('click', onDocumentClickForPagePicker) })
+onBeforeUnmount(() => { document.removeEventListener('click', onDocumentClickForPagePicker) })
 const loading = ref(true)
 const saving = ref(false)
 const publishing = ref(false)
@@ -1700,6 +1726,38 @@ const lastSavedLabel = computed(() => {
         <p v-else class="web__sub">{{ pageSubtitle(currentPage) }}</p>
       </div>
       <div v-if="!isSettingsView" class="web__actions">
+        <!-- Compact page selector — only visible when live preview is
+             on. Replaces the left-side pages column with a dropdown so
+             the preview + inspector get the whole middle + right.
+             Mirrors how Shopify Theme Editor shows "Home" with a
+             chevron in its top bar. -->
+        <div v-if="livePreviewOn" ref="pagePickerRef" class="page-picker">
+          <button
+            type="button"
+            class="page-picker__trigger"
+            :aria-expanded="pageDropdownOpen"
+            @click="togglePageDropdown"
+          >
+            <span class="page-picker__label">{{ pageLabel(currentPage) }}</span>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M3 4.5L6 8l3-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div v-if="pageDropdownOpen" class="page-picker__menu" role="menu">
+            <button
+              v-for="p in sidebarPages"
+              :key="p.slug"
+              type="button"
+              class="page-picker__item"
+              :class="{ 'is-active': currentSection === p.slug }"
+              role="menuitem"
+              @click="pickPage(p.slug)"
+            >
+              <span>{{ p.title }}</span>
+              <span v-if="!p.is_published" class="page-picker__draft">Draft</span>
+            </button>
+          </div>
+        </div>
         <span class="web__save-hint">{{ lastSavedLabel }}</span>
         <!-- Live-preview toggle — Shopify-style swap of the middle
              column. Separate from the "Preview →" button below which
@@ -1764,11 +1822,11 @@ const lastSavedLabel = computed(() => {
 
     <WebsiteSettingsPanel v-if="isSettingsView && currentSettings" :section="currentSettings" />
 
-    <div v-else class="web__body">
+    <div v-else class="web__body" :class="{ 'web__body--compact': livePreviewOn }">
       <!-- Pages sidebar — reads from the store so custom pages appear
            the moment they're created. System pages get a lock badge on
            the slug; custom pages get a hover menu (Rename · Delete). -->
-      <aside class="pages-nav" aria-label="Pages">
+      <aside v-if="!livePreviewOn" class="pages-nav" aria-label="Pages">
         <div class="pages-nav__head">
           <span class="pages-nav__label">Pages</span>
         </div>
@@ -4332,6 +4390,73 @@ const lastSavedLabel = computed(() => {
 
 /* Block list */
 .list { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+
+/* Live-preview body — drop the pages column entirely so the preview
+   + inspector get the full width. Shell left sidebar is also compact
+   at this point (via useCompactShellWhile), so the preview feels like
+   it's taking roughly 2/3 of the viewport. */
+.web__body--compact { grid-template-columns: 1fr 340px; }
+
+/* Page picker — compact replacement for the pages sidebar. Lives in
+   the editor topbar when live preview is on. */
+.page-picker { position: relative; }
+.page-picker__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm, 8px);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.page-picker__trigger:hover { border-color: var(--color-ink); }
+.page-picker__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 220px;
+  background: #fff;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.18);
+  padding: 4px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+}
+.page-picker__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-ink);
+  cursor: pointer;
+  text-align: left;
+}
+.page-picker__item:hover { background: var(--color-surface); }
+.page-picker__item.is-active { background: var(--color-ink); color: #fff; }
+.page-picker__draft {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-fog);
+  padding: 2px 6px;
+  background: var(--color-surface);
+  border-radius: 999px;
+}
+.page-picker__item.is-active .page-picker__draft { background: rgba(255,255,255,0.14); color: #fff; }
 
 /* Live preview slot — sits in the same middle-column grid cell as
    `.list`. Height pinned to the viewport so the iframe pane can scroll

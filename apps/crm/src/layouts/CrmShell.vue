@@ -4,6 +4,7 @@ import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useClubStore } from '@/stores/club'
 import { useClickOutside } from '@/composables/useClickOutside'
+import { useCrmShellCompact } from '@/composables/useCrmShellCompact'
 import { usePermissions } from '@/composables/usePermissions'
 import { useClubSettingsStore } from '@/stores/clubSettings'
 import { useToast } from '@/composables/useToast'
@@ -117,6 +118,11 @@ const newMenuOpen = ref(false)
 const userMenuOpen = ref(false)
 const drawerOpen = ref(false)
 const clubMenuOpen = ref(false)
+
+/** Compact-shell signal driven by whichever view wants the sidebar
+ *  collapsed to icons (today: Website editor's live-preview mode).
+ *  Keeps all the labels off, only icons + tooltips. */
+const compactShell = useCrmShellCompact()
 
 const userClubs = computed(() => auth.user?.clubs ?? [])
 
@@ -692,7 +698,7 @@ const bottomTabs = computed<TabItem[]>(() => {
 
     <!-- Sidebar. Sticky column on desktop (≥1024). Off-canvas drawer
          with a slide-in transform below that, opened by the hamburger. -->
-    <aside class="sidebar" :class="{ 'is-open': drawerOpen }">
+    <aside class="sidebar" :class="{ 'is-open': drawerOpen, 'is-compact': compactShell }">
       <div class="sidebar__brand">
         <span class="sidebar__brand-inner">
           <span class="sidebar__dot" />
@@ -776,6 +782,7 @@ const bottomTabs = computed<TabItem[]>(() => {
             :to="item.to"
             class="sidebar__link"
             active-class="is-active"
+            :title="compactShell ? item.label : undefined"
           >
             <span class="sidebar__link-icon" aria-hidden="true">
               <svg v-if="item.icon === 'dashboard'" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 3h5v5H3zM10 3h5v5h-5zM3 10h5v5H3zM10 10h5v5h-5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -991,7 +998,31 @@ const bottomTabs = computed<TabItem[]>(() => {
 .shell { display: flex; min-height: calc(100vh - var(--imp-banner-h, 0px)); }
 
 /* -------- Sidebar (desktop only) -------- */
-.sidebar { width: 240px; background: #fff; border-right: 1px solid var(--color-hairline); display: flex; flex-direction: column; position: sticky; top: var(--imp-banner-h, 0px); height: calc(100vh - var(--imp-banner-h, 0px)); z-index: 30; }
+.sidebar { width: 240px; background: #fff; border-right: 1px solid var(--color-hairline); display: flex; flex-direction: column; position: sticky; top: var(--imp-banner-h, 0px); height: calc(100vh - var(--imp-banner-h, 0px)); z-index: 30; transition: width 160ms ease; }
+
+/* ── Compact mode ──────────────────────────────────────────────
+   Driven by useCrmShellCompact. Any view can flip it (today: the
+   Website editor's live-preview mode) to free up screen width.
+   Collapses to 64px — icons only, labels hidden, native `title`
+   attribute carries the label as a tooltip on hover. Brand chrome
+   + user-row stay visible but center-aligned. */
+.sidebar.is-compact { width: 64px; }
+.sidebar.is-compact .sidebar__wordmark,
+.sidebar.is-compact .sidebar__tag,
+.sidebar.is-compact .sidebar__section-label,
+.sidebar.is-compact .sidebar__link-label,
+.sidebar.is-compact .sidebar__link-count,
+.sidebar.is-compact .sidebar__club-info,
+.sidebar.is-compact .sidebar__club-chev,
+.sidebar.is-compact .sidebar__user-info { display: none; }
+.sidebar.is-compact .sidebar__brand { padding: 20px 0; justify-content: center; }
+.sidebar.is-compact .sidebar__brand-inner { gap: 0; justify-content: center; }
+.sidebar.is-compact .sidebar__club-wrap { padding: 12px 0; display: flex; justify-content: center; }
+.sidebar.is-compact .sidebar__club { padding: 6px; justify-content: center; }
+.sidebar.is-compact .sidebar__nav { padding: 8px 0; }
+.sidebar.is-compact .sidebar__link { padding: 10px 0; justify-content: center; gap: 0; }
+.sidebar.is-compact .sidebar__user { padding: 12px 0; justify-content: center; }
+.sidebar.is-compact .sidebar__user-avatar { margin: 0; }
 .sidebar__brand-inner { display: inline-flex; align-items: baseline; gap: 8px; }
 .sidebar__close { display: none; width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--color-surface); color: var(--color-ink); cursor: pointer; align-items: center; justify-content: center; padding: 0; }
 .sidebar__close:hover { background: var(--color-hairline); }

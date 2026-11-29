@@ -720,25 +720,6 @@ const bottomTabs = computed<TabItem[]>(() => {
           <span class="sidebar__tag">{{ planBadge }}</span>
         </span>
 
-        <!-- Expand/collapse toggle — user-driven preference, persists
-             across reloads. Hidden in the mobile drawer because the ×
-             button next to it handles closing instead. -->
-        <button
-          class="sidebar__toggle"
-          type="button"
-          :aria-label="compactShell ? 'Expand sidebar' : 'Collapse sidebar'"
-          :title="compactShell ? 'Expand sidebar' : 'Collapse sidebar'"
-          :aria-pressed="compactShell"
-          @click="toggleCompact"
-        >
-          <svg v-if="!compactShell" viewBox="0 0 12 12" fill="none" width="12" height="12" aria-hidden="true">
-            <path d="M7.5 3L4.5 6l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <svg v-else viewBox="0 0 12 12" fill="none" width="12" height="12" aria-hidden="true">
-            <path d="M4.5 3l3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-
         <button
           class="sidebar__close"
           type="button"
@@ -845,6 +826,26 @@ const bottomTabs = computed<TabItem[]>(() => {
           </RouterLink>
         </template>
       </nav>
+
+      <!-- Expand/collapse toggle lives above the avatar so the top
+           square stays dedicated to the brand mark. Hidden in the
+           mobile drawer (the × close button handles that mode). -->
+      <button
+        class="sidebar__toggle"
+        type="button"
+        :aria-label="compactShell ? 'Expand sidebar' : 'Collapse sidebar'"
+        :title="compactShell ? 'Expand sidebar' : 'Collapse sidebar'"
+        :aria-pressed="compactShell"
+        @click="toggleCompact"
+      >
+        <svg v-if="!compactShell" viewBox="0 0 12 12" fill="none" width="12" height="12" aria-hidden="true">
+          <path d="M7.5 3L4.5 6l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <svg v-else viewBox="0 0 12 12" fill="none" width="12" height="12" aria-hidden="true">
+          <path d="M4.5 3l3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span v-if="!compactShell" class="sidebar__toggle-label">Collapse</span>
+      </button>
 
       <!-- Avatar + hover menu. Opens on hover (desktop) or click
            (touch/keyboard); menu has name, email, role, and Sign out.
@@ -1099,12 +1100,12 @@ const bottomTabs = computed<TabItem[]>(() => {
   align-items: center;
   gap: 6px;
 }
-/* Toggle sits below the logo cell on compact so it doesn't fight for
-   space inside the 64px square. */
+/* Compact: shrink the toggle to just the chevron, centered. Sits in
+   its footer row above the avatar. */
 .sidebar.is-compact .sidebar__toggle {
-  position: absolute;
-  top: 72px;
-  right: 8px;
+  margin: 0 12px;
+  padding: 10px 0;
+  justify-content: center;
 }
 /* Club chooser in compact mode — just the club logo chip, centered.
    The label + name + chevron collapse (hidden above). The menu that
@@ -1157,23 +1158,27 @@ const bottomTabs = computed<TabItem[]>(() => {
   color: var(--color-ink);
 }
 
-/* Collapse toggle — small chevron button on the brand row. Hidden in
-   the mobile drawer (close button lives there instead). */
+/* Collapse toggle — footer-aligned row above the avatar. In expanded
+   mode shows "◂ Collapse" label; in compact mode just the chevron.
+   Hidden in the mobile drawer (the × close button handles that mode). */
 .sidebar__toggle {
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--color-hairline);
-  background: #fff;
-  color: var(--color-fog);
-  border-radius: 6px;
-  cursor: pointer;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0;
-  transition: color 120ms ease, border-color 120ms ease;
+  gap: 8px;
+  margin: 0 16px;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--color-fog);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 120ms ease, color 120ms ease;
 }
-.sidebar__toggle:hover { color: var(--color-ink); border-color: var(--color-ink); }
+.sidebar__toggle:hover { background: var(--color-surface); color: var(--color-ink); }
+.sidebar__toggle-label { line-height: 1; }
 @media (max-width: 1023px) {
   .sidebar__toggle { display: none; }
 }

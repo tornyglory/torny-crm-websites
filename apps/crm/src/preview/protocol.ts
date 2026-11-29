@@ -40,7 +40,58 @@ export interface HostScrollMessage {
   blockId: string
 }
 
-export type HostMessage = HostLayoutMessage | HostScrollMessage
+/** A single Google Fonts family + the weights the admin's pair uses. */
+export interface PreviewFontSpec {
+  family: string
+  weights: number[]
+}
+
+/** Resolved typography trio for the tenant. Mirrors `SiteFonts` in
+ *  apps/club-sites/server/utils/tornyApi.ts. */
+export interface PreviewFontsSpec {
+  heading: PreviewFontSpec
+  body: PreviewFontSpec
+  mono: PreviewFontSpec
+}
+
+/** Resolved Style preset (radii + card + button treatments). Mirrors
+ *  the same shape the public site uses. */
+export interface PreviewStyleSpec {
+  radius: { xs: number; sm: number; md: number; lg: number; pill: number }
+  cards: {
+    background: 'surface' | 'ground'
+    border: 'hairline' | 'none'
+    shadow: 'none' | 'soft'
+  }
+  buttons: { radius: number }
+}
+
+/** Resolved colour scheme tokens (hex per token slot). */
+export interface PreviewColorSchemeSpec {
+  tokens: Record<string, string>
+}
+
+/** Theme payload posted to the iframe. Any field may be omitted — the
+ *  preview treats missing pieces as "fall back to design-tokens
+ *  defaults". The preview writes everything into one `<style>:root>`
+ *  tag so it applies the same way the public site's inline overrides
+ *  do. */
+export interface HostThemeMessage {
+  kind: 'theme'
+  origin: typeof PREVIEW_ORIGIN_TAG
+  /** Primary brand accent hex (`#RRGGBB`). Null clears the override. */
+  brandPrimary?: string | null
+  /** Secondary accent (brief 81). Null clears. */
+  brandAccent?: string | null
+  fonts?: PreviewFontsSpec | null
+  style?: PreviewStyleSpec | null
+  colorScheme?: PreviewColorSchemeSpec | null
+  /** Image treatment preset (brief 79). Written as a body attribute so
+   *  the preview-wide image CSS vars resolve. */
+  imageStyle?: 'soft' | 'studio' | 'archive' | null
+}
+
+export type HostMessage = HostLayoutMessage | HostScrollMessage | HostThemeMessage
 
 // ── Preview (iframe) → Host (CRM) ─────────────────────────────────
 

@@ -27,6 +27,7 @@ import {
   type PreviewReadyMessage,
   type PreviewBlockClickMessage,
 } from './protocol'
+import { applyTheme } from './applyTheme'
 
 const blocks = ref<Block[]>([])
 const selectedBlockId = ref<string | null>(null)
@@ -38,6 +39,9 @@ function onHostMessage(event: MessageEvent<unknown>) {
     case 'layout':
       blocks.value = msg.blocks
       selectedBlockId.value = msg.selectedBlockId
+      break
+    case 'theme':
+      applyTheme(msg)
       break
     case 'scroll-to-block': {
       // Defer to next frame so a layout update + scroll fired together

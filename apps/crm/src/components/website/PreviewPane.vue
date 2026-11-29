@@ -30,8 +30,10 @@ import {
   isTornyPreviewMessage,
   type HostLayoutMessage,
   type HostScrollMessage,
+  type HostThemeMessage,
   type PreviewMessage,
 } from '@/preview/protocol'
+import { useClubStore } from '@/stores/club'
 
 const props = defineProps<{
   blocks: Block[]
@@ -67,6 +69,67 @@ const previewReady = ref(false)
 /** Serialize the current draft into a layout message. Pulled out so
  *  we can post it both on edit AND on preview-ready (the preview may
  *  mount after the first few keystrokes, so we need to catch it up). */
+// ── Theme wiring ──────────────────────────────────────────────────
+
+/** Serialize the current club's tokens / fonts / style preset into the
+ *  theme shape the preview iframe expects. Returns `null` when the
+ *  store hasn't hydrated any of them yet — in that case the preview
+ *  keeps its design-tokens defaults. */
+const clubStore = useClubStore()
+function buildTheme(): HostThemeMessage | null {
+  const c = clubStore.current
+  if (!c) return null
+  const msg: HostThemeMessage = {
+    kind: 'theme',
+    origin: PREVIEW_ORIGIN_TAG,
+    brandPrimary: c.brandPrimary ?? null,
+    brandAccent: c.brandAccent ?? null,
+    // The store holds these as resolved objects already — mirror shape
+    // directly. Null-coalescing keeps the "partial theme" shape valid
+    // for first-paint before the full hydrate lands.
+    fonts: c.fonts
+      ? {
+          heading: { family: c.fonts.heading.family, weights: [...c.fonts.heading.weights] },
+          body: { family: c.fonts.body.family, weights: [...c.fonts.body.weights] },
+          mono: { family: c.fonts.mono.family, weights: [...c.fonts.mono.weights] },
+        }
+      : null,
+    style: c.style
+      ? {
+          radius: { ...c.style.radius },
+          cards: { ...c.style.cards },
+          buttons: { ...c.style.buttons },
+        }
+      : null,
+    colorScheme: c.colorScheme ? { tokens: { ...c.colorScheme.tokens } } : null,
+    imageStyle: c.imageStyle ?? null,
+  }
+  return msg
+}
+
+function postTheme() {
+  const win = frameEl.value?.contentWindow
+  if (!win || !previewReady.value) return
+  const theme = buildTheme()
+  if (!theme) return
+  win.postMessage(theme, '*')
+}
+
+/** Re-post whenever the admin edits brand or picks a new font/colour
+ *  scheme/style preset. The theme is tiny JSON so this is cheap. */
+watch(
+  () => [
+    clubStore.current?.brandPrimary,
+    clubStore.current?.brandAccent,
+    clubStore.current?.fonts?.slug,
+    clubStore.current?.style?.slug,
+    clubStore.current?.colorScheme?.slug,
+    clubStore.current?.imageStyle,
+  ],
+  postTheme,
+  { deep: true },
+)
+
 /** Deep-strip Vue reactivity before shipping across the postMessage
  *  wire. The structured-clone algorithm handles plain-object Proxies
  *  fine, but trips on edge cases Vue 3.4+ can introduce (nested array
@@ -136,8 +199,10 @@ function onChildMessage(event: MessageEvent<unknown>) {
   switch (msg.kind) {
     case 'ready':
       previewReady.value = true
-      // Replay the current layout — the admin may have edited before
-      // the iframe finished mounting.
+      // Theme first so blocks paint against the right tokens on first
+      // render, then replay the current layout. The admin may have
+      // edited before the iframe finished mounting.
+      postTheme()
       postLayout()
       break
     case 'block-click':

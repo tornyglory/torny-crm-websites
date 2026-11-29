@@ -24,13 +24,15 @@
  *   - Scroll preservation across re-renders
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { Block } from '@torny/content-blocks'
+import type { Block, BlockContext } from '@torny/content-blocks'
+import { CRM_BASE, publicFetch } from '@torny/api-client'
 import {
   PREVIEW_ORIGIN_TAG,
   isTornyPreviewMessage,
   type HostLayoutMessage,
   type HostScrollMessage,
   type HostThemeMessage,
+  type HostContextMessage,
   type PreviewMessage,
 } from '@/preview/protocol'
 import { useClubStore } from '@/stores/club'
@@ -130,6 +132,93 @@ watch(
   { deep: true },
 )
 
+// ── BlockContext wiring ───────────────────────────────────────────
+
+/** Minimal public-site payload shape — just the pieces BlockContext
+ *  consumes. The real response is bigger; we read only what we need
+ *  so a schema addition on the backend doesn't force a FE change. */
+interface PublicSitePayload {
+  club?: { id?: number; slug?: string; subdomain?: string; brand_primary?: string | null }
+  events_upcoming?: BlockContext['events']
+  honour_board_recent?: BlockContext['honourEntries']
+  membership_tiers?: BlockContext['membershipTiers']
+  cadence?: BlockContext['cadence']
+  first_year_discount?: boolean
+  contact?: BlockContext['contact']
+  hours?: BlockContext['hours']
+}
+
+const sitePayload = ref<PublicSitePayload | null>(null)
+const sitePayloadLoading = ref(false)
+
+/** Fetch the public /site payload for the current club. Called on mount
+ *  + whenever the subdomain changes. Silent on failure — the preview
+ *  still works with an empty context, just data-hydrated blocks will
+ *  render empty states. */
+async function fetchSitePayload(): Promise<void> {
+  const subdomain = clubStore.current?.subdomain ?? clubStore.current?.slug ?? null
+  if (!subdomain) { sitePayload.value = null; return }
+  sitePayloadLoading.value = true
+  try {
+    type Envelope<T> = { status: 'success'; data: T }
+    const res = await publicFetch<Envelope<PublicSitePayload>>(
+      `${CRM_BASE}/public/clubs/${encodeURIComponent(subdomain)}/site`,
+    )
+    sitePayload.value = res.data ?? null
+  } catch {
+    sitePayload.value = null
+  } finally {
+    sitePayloadLoading.value = false
+  }
+}
+
+/** Build the BlockContext the preview expects. Mirrors
+ *  apps/club-sites/components/PageRenderer.vue — same keys, same
+ *  fallback chain. */
+function buildContext(): HostContextMessage | null {
+  const club = clubStore.current
+  if (!club) return null
+  const site = sitePayload.value
+  const context: BlockContext = {
+    brandPrimary: club.brandPrimary ?? '#2563EB',
+    clubId: club.id ?? site?.club?.id ?? null,
+    // Brief 110 — slug is the Venue-stack key; subdomain is the SAM
+    // key. Pre-brief-110 these match for every club.
+    clubSlug: club.slug ?? site?.club?.slug ?? null,
+    clubSubdomain: club.subdomain ?? club.slug ?? site?.club?.subdomain ?? null,
+    events: site?.events_upcoming ?? [],
+    honourEntries: site?.honour_board_recent ?? [],
+    membershipTiers: site?.membership_tiers ?? [],
+    cadence: site?.cadence ?? null,
+    firstYearDiscount: site?.first_year_discount ?? false,
+    contact: site?.contact,
+    hours: site?.hours ?? [],
+    customFacets: [],
+    joinFormSections: [],
+  }
+  return { kind: 'context', origin: PREVIEW_ORIGIN_TAG, context }
+}
+
+function postContext() {
+  const win = frameEl.value?.contentWindow
+  if (!win || !previewReady.value) return
+  const msg = buildContext()
+  if (!msg) return
+  win.postMessage(msg, '*')
+}
+
+/** Re-fetch + repost whenever the active club changes. The /site
+ *  response is small + cheap; one fetch per club swap keeps the
+ *  preview showing real tenant data. */
+watch(
+  () => clubStore.current?.subdomain ?? clubStore.current?.slug ?? null,
+  async () => {
+    await fetchSitePayload()
+    postContext()
+  },
+  { immediate: true },
+)
+
 /** Deep-strip Vue reactivity before shipping across the postMessage
  *  wire. The structured-clone algorithm handles plain-object Proxies
  *  fine, but trips on edge cases Vue 3.4+ can introduce (nested array
@@ -200,9 +289,11 @@ function onChildMessage(event: MessageEvent<unknown>) {
     case 'ready':
       previewReady.value = true
       // Theme first so blocks paint against the right tokens on first
-      // render, then replay the current layout. The admin may have
-      // edited before the iframe finished mounting.
+      // render, then context so data-hydrated blocks pick up real
+      // tenant data, then the layout. The admin may have edited
+      // before the iframe finished mounting.
       postTheme()
+      postContext()
       postLayout()
       break
     case 'block-click':

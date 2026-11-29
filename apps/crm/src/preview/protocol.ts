@@ -14,7 +14,7 @@
  *     out stray messages from devtools, extensions, or ad frames.
  */
 
-import type { Block } from '@torny/content-blocks'
+import type { Block, BlockContext } from '@torny/content-blocks'
 
 export const PREVIEW_ORIGIN_TAG = 'torny.preview'
 
@@ -91,7 +91,29 @@ export interface HostThemeMessage {
   imageStyle?: 'soft' | 'studio' | 'archive' | null
 }
 
-export type HostMessage = HostLayoutMessage | HostScrollMessage | HostThemeMessage
+/** Context payload carrying everything the public-site PageRenderer
+ *  normally provides via BLOCK_CONTEXT_KEY — club ids/slug/subdomain,
+ *  events, honour entries, membership tiers, contact, hours, custom
+ *  facets, join-form sections. Data-hydrated blocks (EventList,
+ *  HonourBoard, MembersSearch, TournamentSearch, Join form) pick this
+ *  up via provide/inject and render real tenant data instead of empty
+ *  states.
+ *
+ *  `BlockContext` already has every field optional, so partial posts
+ *  are fine. The preview reads whichever fields are populated and
+ *  hands the rest back as undefined — matches the public site's
+ *  gradual-hydration shape. */
+export interface HostContextMessage {
+  kind: 'context'
+  origin: typeof PREVIEW_ORIGIN_TAG
+  context: BlockContext
+}
+
+export type HostMessage =
+  | HostLayoutMessage
+  | HostScrollMessage
+  | HostThemeMessage
+  | HostContextMessage
 
 // ── Preview (iframe) → Host (CRM) ─────────────────────────────────
 

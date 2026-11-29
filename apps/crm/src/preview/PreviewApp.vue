@@ -18,8 +18,13 @@
  *   - BlockContext with live club data (events, members, etc.)
  *   - Scroll preservation across layout re-renders
  */
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { BlockRenderer, type Block } from '@torny/content-blocks'
+import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import {
+  BlockRenderer,
+  BLOCK_CONTEXT_KEY,
+  type Block,
+  type BlockContext,
+} from '@torny/content-blocks'
 import {
   PREVIEW_ORIGIN_TAG,
   isTornyPreviewMessage,
@@ -32,6 +37,15 @@ import { applyTheme } from './applyTheme'
 const blocks = ref<Block[]>([])
 const selectedBlockId = ref<string | null>(null)
 
+/** Shared BlockContext across every rendered block. Starts empty — the
+ *  host posts the real values on `ready`, so blocks mount with empty
+ *  arrays and populate once the first context message lands.
+ *
+ *  Provided as a computed so blocks that destructure context (via
+ *  `isRef(ctx) ? ctx.value : ctx`) see the shape they expect. */
+const blockContext = ref<BlockContext>({})
+provide(BLOCK_CONTEXT_KEY, computed(() => blockContext.value))
+
 function onHostMessage(event: MessageEvent<unknown>) {
   if (!isTornyPreviewMessage(event.data)) return
   const msg = event.data as HostMessage
@@ -42,6 +56,9 @@ function onHostMessage(event: MessageEvent<unknown>) {
       break
     case 'theme':
       applyTheme(msg)
+      break
+    case 'context':
+      blockContext.value = msg.context
       break
     case 'scroll-to-block': {
       // Defer to next frame so a layout update + scroll fired together

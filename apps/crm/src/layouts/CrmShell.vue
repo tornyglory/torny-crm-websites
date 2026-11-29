@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useClubStore } from '@/stores/club'
@@ -132,6 +132,46 @@ const avatarMenuOpen = ref(false)
 function openAvatarMenu() { avatarMenuOpen.value = true }
 function closeAvatarMenu() { avatarMenuOpen.value = false }
 function toggleAvatarMenu() { avatarMenuOpen.value = !avatarMenuOpen.value }
+
+/** Compact-mode popover positions. The sidebar's `overflow-x: hidden`
+ *  (needed to kill the horizontal scroll from 240px menus trying to
+ *  escape a 64px column) means absolute-positioned menus would be
+ *  clipped. Fix: compute a fixed (viewport-relative) position when the
+ *  menu opens, anchored to the trigger element.
+ *
+ *  Only applies in compact mode; expanded mode keeps its inline
+ *  absolute positioning as before. */
+const compactClubMenuStyle = ref<Record<string, string>>({})
+const compactAvatarMenuStyle = ref<Record<string, string>>({})
+
+function pinCompactMenu(
+  trigger: HTMLElement | null,
+  target: Ref<Record<string, string>>,
+  align: 'top' | 'bottom',
+) {
+  if (!trigger) { target.value = {}; return }
+  const rect = trigger.getBoundingClientRect()
+  const left = `${Math.round(rect.right + 10)}px`
+  if (align === 'top') {
+    target.value = { position: 'fixed', top: `${Math.round(rect.top)}px`, left }
+  } else {
+    // Anchor the bottom of the menu to the bottom of the trigger so
+    // the sign-out item lines up with the avatar.
+    target.value = { position: 'fixed', bottom: `${Math.round(window.innerHeight - rect.bottom)}px`, left }
+  }
+}
+
+const avatarEl = ref<HTMLElement | null>(null)
+watch(clubMenuOpen, (open) => {
+  if (!compactShell.value) { compactClubMenuStyle.value = {}; return }
+  if (open) pinCompactMenu(clubWrapRef.value, compactClubMenuStyle, 'top')
+  else compactClubMenuStyle.value = {}
+})
+watch(avatarMenuOpen, (open) => {
+  if (!compactShell.value) { compactAvatarMenuStyle.value = {}; return }
+  if (open) pinCompactMenu(avatarEl.value, compactAvatarMenuStyle, 'bottom')
+  else compactAvatarMenuStyle.value = {}
+})
 
 const userClubs = computed(() => auth.user?.clubs ?? [])
 
@@ -759,7 +799,7 @@ const bottomTabs = computed<TabItem[]>(() => {
           </svg>
         </button>
 
-        <div v-if="clubMenuOpen" class="club-menu" @click.stop>
+        <div v-if="clubMenuOpen" class="club-menu" :style="compactClubMenuStyle" @click.stop>
           <div class="club-menu__label">Your clubs</div>
           <div class="club-menu__list">
             <button
@@ -799,7 +839,6 @@ const bottomTabs = computed<TabItem[]>(() => {
             class="sidebar__link"
             active-class="is-active"
             :title="compactShell ? item.label : undefined"
-            :data-tip="item.label"
           >
             <span class="sidebar__link-icon" aria-hidden="true">
               <svg v-if="item.icon === 'dashboard'" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 3h5v5H3zM10 3h5v5h-5zM3 10h5v5H3zM10 10h5v5h-5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -857,6 +896,7 @@ const bottomTabs = computed<TabItem[]>(() => {
         @mouseleave="closeAvatarMenu"
       >
         <button
+          ref="avatarEl"
           type="button"
           class="sidebar__user-avatar"
           :aria-label="`${auth.user?.firstName ?? ''} ${auth.user?.lastName ?? ''} account menu`"
@@ -871,6 +911,7 @@ const bottomTabs = computed<TabItem[]>(() => {
         <div
           v-if="avatarMenuOpen"
           class="sidebar__user-menu"
+          :style="compactAvatarMenuStyle"
           role="menu"
           @mouseenter="openAvatarMenu"
           @mouseleave="closeAvatarMenu"
@@ -1068,7 +1109,7 @@ const bottomTabs = computed<TabItem[]>(() => {
    (today: the Website editor's live-preview mode). Collapses to 64px
    — icons only, labels hidden, custom tooltip pops next to each icon
    on hover via the [data-tip] attribute. */
-.sidebar.is-compact { width: 64px; overflow: visible; }
+.sidebar.is-compact { width: 64px; overflow-x: hidden; overflow-y: auto; }
 .sidebar.is-compact .sidebar__wordmark,
 .sidebar.is-compact .sidebar__tag,
 .sidebar.is-compact .sidebar__section-label,
@@ -1183,38 +1224,14 @@ const bottomTabs = computed<TabItem[]>(() => {
   .sidebar__toggle { display: none; }
 }
 
-/* ── Compact-mode tooltip for nav links ──────────────────────────
-   Pops a styled label next to each icon on hover. Uses the native
-   title attribute as a fallback for keyboard users on browsers that
-   don't support ::after content from attr(). */
-.sidebar.is-compact .sidebar__link {
-  position: relative;
-}
-.sidebar.is-compact .sidebar__link::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: calc(100% + 10px);
-  top: 50%;
-  transform: translateY(-50%) translateX(-4px);
-  padding: 5px 9px;
-  background: var(--color-ink);
-  color: #fff;
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  border-radius: 6px;
-  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.2);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease, transform 120ms ease;
-  z-index: 40;
-}
-.sidebar.is-compact .sidebar__link:hover::after,
-.sidebar.is-compact .sidebar__link:focus-visible::after {
-  opacity: 1;
-  transform: translateY(-50%) translateX(0);
-}
+/* Tooltip for compact-mode nav labels is handled via the native
+   `title` attribute. A previous version used a styled ::after pseudo-
+   element that escaped the sidebar's right edge, but it either got
+   clipped (when overflow was hidden) or forced a horizontal scroll
+   (when overflow was visible). The 64px column has no room for inline
+   labels, so native tooltips are the simplest reliable solution. If
+   we want styled tooltips later, Teleport to body + absolute
+   positioning would be the right pattern. */
 
 /* ── Avatar + hover menu ────────────────────────────────────────── */
 .sidebar__user { position: relative; }

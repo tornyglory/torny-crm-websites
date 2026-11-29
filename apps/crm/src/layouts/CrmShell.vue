@@ -709,15 +709,16 @@ const bottomTabs = computed<TabItem[]>(() => {
          with a slide-in transform below that, opened by the hamburger. -->
     <aside class="sidebar" :class="{ 'is-open': drawerOpen, 'is-compact': compactShell }">
       <div class="sidebar__brand">
-        <!-- Full wordmark on expanded, single-letter T glyph on compact.
-             Two separate spans hidden via CSS so switching modes doesn't
-             flash the label as the width animates. -->
+        <!-- Brand row. Expanded: blue dot + "Torny" wordmark + plan tag.
+             Compact: blue dot + single-letter T (wordmark + tag hide
+             via CSS). Dot is the consistent brand touchpoint across
+             both modes. -->
         <span class="sidebar__brand-inner">
           <span class="sidebar__dot" />
+          <span class="sidebar__brand-letter" aria-hidden="true">T</span>
           <span class="sidebar__wordmark">Torny</span>
           <span class="sidebar__tag">{{ planBadge }}</span>
         </span>
-        <span class="sidebar__brand-glyph" aria-hidden="true">T</span>
 
         <!-- Expand/collapse toggle — user-driven preference, persists
              across reloads. Hidden in the mobile drawer because the ×
@@ -1069,18 +1070,25 @@ const bottomTabs = computed<TabItem[]>(() => {
 .sidebar.is-compact { width: 64px; overflow: visible; }
 .sidebar.is-compact .sidebar__wordmark,
 .sidebar.is-compact .sidebar__tag,
-.sidebar.is-compact .sidebar__brand-inner,
 .sidebar.is-compact .sidebar__section-label,
 .sidebar.is-compact .sidebar__link-label,
 .sidebar.is-compact .sidebar__link-count,
 .sidebar.is-compact .sidebar__club-info,
 .sidebar.is-compact .sidebar__club-chev { display: none; }
-.sidebar.is-compact .sidebar__brand-glyph { display: inline-flex; }
+/* Compact brand row: keep the blue dot visible (shrinks to 6px to fit
+   inside the 64px column), reveal the single T letter. The old
+   .sidebar__brand-inner wrapper becomes dot-only in compact. */
+.sidebar.is-compact .sidebar__brand-inner { gap: 6px; }
+.sidebar.is-compact .sidebar__dot { width: 6px; height: 6px; }
+.sidebar.is-compact .sidebar__brand-letter { display: inline-flex; }
 .sidebar.is-compact .sidebar__brand {
-  padding: 16px 8px;
+  padding: 16px 0;
   justify-content: center;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+}
+.sidebar.is-compact .sidebar__brand-inner {
+  justify-content: center;
 }
 /* Club chooser in compact mode — just the club logo chip, centered.
    The label + name + chevron collapse (hidden above). The menu that
@@ -1117,22 +1125,20 @@ const bottomTabs = computed<TabItem[]>(() => {
 .sidebar.is-compact .sidebar__user { padding: 12px 0; justify-content: center; }
 .sidebar.is-compact .sidebar__user-avatar { margin: 0; }
 
-/* Brand glyph for compact mode — single-letter T in the brand colour.
-   Hidden by default; the compact-mode rules above turn it on. */
-.sidebar__brand-glyph {
+/* Brand letter for compact mode — plain uppercase T next to the blue
+   dot. Hidden by default; the compact-mode rules above turn it on.
+   No background or ring — reads as part of the brand wordmark, just
+   shortened to one letter. */
+.sidebar__brand-letter {
   display: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: var(--color-ink);
-  color: #fff;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 18px;
   line-height: 1;
   letter-spacing: -0.02em;
+  color: var(--color-ink);
 }
 
 /* Collapse toggle — small chevron button on the brand row. Hidden in

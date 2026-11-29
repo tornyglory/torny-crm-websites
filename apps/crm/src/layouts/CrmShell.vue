@@ -1081,14 +1081,30 @@ const bottomTabs = computed<TabItem[]>(() => {
 .sidebar.is-compact .sidebar__brand-inner { gap: 6px; }
 .sidebar.is-compact .sidebar__dot { width: 6px; height: 6px; }
 .sidebar.is-compact .sidebar__brand-letter { display: inline-flex; }
+/* Compact brand cell — fixed 64px square (same as the sidebar width)
+   so it reads as a single logo tile that lines up with the topbar
+   below. Bottom border matches .topbar's own border for the clean
+   intersection where sidebar meets topbar. */
 .sidebar.is-compact .sidebar__brand {
-  padding: 16px 0;
+  height: 64px;
+  padding: 0;
   justify-content: center;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--color-hairline);
+  flex-direction: row;
+  gap: 0;
 }
 .sidebar.is-compact .sidebar__brand-inner {
   justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+/* Toggle sits below the logo cell on compact so it doesn't fight for
+   space inside the 64px square. */
+.sidebar.is-compact .sidebar__toggle {
+  position: absolute;
+  top: 72px;
+  right: 8px;
 }
 /* Club chooser in compact mode — just the club logo chip, centered.
    The label + name + chevron collapse (hidden above). The menu that

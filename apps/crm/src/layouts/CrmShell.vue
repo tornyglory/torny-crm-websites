@@ -162,6 +162,26 @@ function pinCompactMenu(
 }
 
 const avatarEl = ref<HTMLElement | null>(null)
+
+// ── Compact-mode nav tooltip ──────────────────────────────────
+// Single shared tooltip rendered via Teleport to document.body so it
+// escapes the sidebar's overflow-x: hidden. Nav links register their
+// label + anchor element on mouseenter / focusin; the tooltip's style
+// pins it to viewport coordinates computed from the anchor's rect.
+const compactTip = ref<{ visible: boolean; label: string; top: number; left: number }>({
+  visible: false, label: '', top: 0, left: 0,
+})
+function showCompactTip(label: string, el: HTMLElement | null) {
+  if (!compactShell.value || !el) return
+  const rect = el.getBoundingClientRect()
+  compactTip.value = {
+    visible: true,
+    label,
+    top: Math.round(rect.top + rect.height / 2),
+    left: Math.round(rect.right + 10),
+  }
+}
+function hideCompactTip() { compactTip.value.visible = false }
 watch(clubMenuOpen, (open) => {
   if (!compactShell.value) { compactClubMenuStyle.value = {}; return }
   if (open) pinCompactMenu(clubWrapRef.value, compactClubMenuStyle, 'top')
@@ -838,7 +858,10 @@ const bottomTabs = computed<TabItem[]>(() => {
             :to="item.to"
             class="sidebar__link"
             active-class="is-active"
-            :title="compactShell ? item.label : undefined"
+            @mouseenter="(e: MouseEvent) => showCompactTip(item.label, e.currentTarget as HTMLElement)"
+            @mouseleave="hideCompactTip"
+            @focusin="(e: FocusEvent) => showCompactTip(item.label, e.currentTarget as HTMLElement)"
+            @focusout="hideCompactTip"
           >
             <span class="sidebar__link-icon" aria-hidden="true">
               <svg v-if="item.icon === 'dashboard'" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 3h5v5H3zM10 3h5v5h-5zM3 10h5v5H3zM10 10h5v5h-5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -935,6 +958,18 @@ const bottomTabs = computed<TabItem[]>(() => {
         </div>
       </div>
     </aside>
+
+    <!-- Compact-mode nav tooltip. Teleported to <body> so it escapes
+         the sidebar's overflow: hidden. Shared single element — nav
+         links swap its label + position via showCompactTip(). -->
+    <Teleport to="body">
+      <div
+        v-if="compactTip.visible"
+        class="compact-tip"
+        :style="{ top: `${compactTip.top}px`, left: `${compactTip.left}px` }"
+        role="tooltip"
+      >{{ compactTip.label }}</div>
+    </Teleport>
 
     <div class="main">
       <!-- Mobile top nav. Brand on the left; bell + hamburger on the
@@ -1519,5 +1554,31 @@ const bottomTabs = computed<TabItem[]>(() => {
 /* Desktop: sidebar is in-flow so backdrop / drawer state doesn't apply. */
 @media (min-width: 1024px) {
   .drawer-backdrop { display: none; }
+}
+</style>
+
+<!-- Global styles for teleported elements that can't reach the scoped
+     block above. Keep this surface tiny. -->
+<style>
+.compact-tip {
+  position: fixed;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  background: var(--color-ink, #0a0a0b);
+  color: #fff;
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  border-radius: 6px;
+  box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+  z-index: 60;
+  animation: compact-tip-in 80ms ease-out;
+}
+@keyframes compact-tip-in {
+  from { opacity: 0; transform: translateY(-50%) translateX(-4px); }
+  to   { opacity: 1; transform: translateY(-50%) translateX(0); }
 }
 </style>

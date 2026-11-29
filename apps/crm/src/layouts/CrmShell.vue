@@ -1025,7 +1025,13 @@ const bottomTabs = computed<TabItem[]>(() => {
 
       <!-- Desktop / tablet topbar. Brand shows at ≤1023px; hamburger
            shows at ≤1023px as the last action so it mirrors mobile. -->
+      <!-- The <header> keeps its white background spanning the full
+           main-column width so it reads as anchored to the top. The
+           inner .topbar__row caps + centres the brand / search /
+           actions so they line up with the content column below on
+           ultrawide screens. -->
       <header class="topbar">
+        <div class="topbar__row">
         <div class="topbar__brand">
           <span class="topbar__brand-dot" aria-hidden="true"></span>
           <span class="topbar__brand-wordmark">Torny</span>
@@ -1086,6 +1092,7 @@ const bottomTabs = computed<TabItem[]>(() => {
               <path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
             </svg>
           </button>
+        </div>
         </div>
       </header>
 
@@ -1467,7 +1474,16 @@ const bottomTabs = computed<TabItem[]>(() => {
 .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
 /* -------- Desktop topbar -------- */
-.topbar { display: flex; align-items: center; gap: 24px; padding: 14px 32px; border-bottom: 1px solid var(--color-hairline); background: #fff; position: sticky; top: var(--imp-banner-h, 0px); z-index: 5; }
+/* Topbar — full-width white sticky bar. The inner .topbar__row caps at
+ * the same max-width as the view container below so brand / search /
+ * actions align with the content column on ultrawide screens.
+ *
+ * `--crm-content-max` is the single source of truth. Compact-shell CSS
+ * bumps it; ultrawide rules below cap the maximum. Everything downstream
+ * (topbar, view containers) just reads the variable. */
+:root { --crm-content-max: 1280px; }
+.topbar { display: flex; justify-content: center; padding: 14px 32px; border-bottom: 1px solid var(--color-hairline); background: #fff; position: sticky; top: var(--imp-banner-h, 0px); z-index: 5; }
+.topbar__row { display: flex; align-items: center; gap: 24px; width: 100%; max-width: var(--crm-content-max); }
 .topbar__brand { display: none; align-items: baseline; gap: 8px; flex-shrink: 0; }
 .topbar__brand-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--color-accent); align-self: center; }
 .topbar__brand-wordmark { font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--color-ink); line-height: 100%; }

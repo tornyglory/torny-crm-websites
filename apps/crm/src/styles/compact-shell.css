@@ -1,24 +1,31 @@
 /**
- * Compact-shell view-width overrides.
+ * Compact-shell view-width overrides + ultrawide cap.
  *
- * When the CrmShell is collapsed (user toggle, or auto-forced by a view
- * like Website → Live preview), the left sidebar shrinks from 240px to
- * 64px — freeing ~176px of horizontal content area. Most CRM views
- * cap themselves at `max-width: 1280px` or `1440px` on their root
- * container, so the saved width just reads as extra right-margin.
+ * `--crm-content-max` is the single source of truth for how wide the
+ * topbar row and each view's root container may grow:
  *
- * This stylesheet bumps every known view-root cap by ~220px while the
- * compact attribute is set on <body>. The cap stays in place so ultra-
- * wide monitors don't render a single column of text 2000px wide, but
- * the admin gets visible benefit from collapsing the sidebar.
+ *   default            → 1280px (base case)
+ *   compact shell      → 1500px (reclaims ~176px freed by the 240→64
+ *                                 sidebar collapse)
+ *   compact + admin    → 1700px (admin views were already at 1480px
+ *                                 base; proportional bump)
  *
- * Enumerating selectors by name is boring-but-safe: each root has a
- * unique BEM-ish class (.dashboard, .acct, .detail, .cx, …) so a bump
- * here lands cleanly without affecting unrelated elements. New views
- * that add their own max-width root should register here — easy to
- * grep for.
+ * Views pick it up via `max-width: var(--crm-content-max)`. Legacy
+ * views that hard-coded `max-width: 1280px` (or 1440px / 1480px) are
+ * promoted via the explicit selector list below until they migrate to
+ * the variable. New views should just use `var(--crm-content-max)`.
+ *
+ * Ultrawide screens (≥ 2200px): without the cap, the topbar's search +
+ * actions would spread across 3000+ px and feel unmoored from the
+ * content below. The variable keeps everything at the same anchor.
  */
 
+body[data-shell-compact] {
+  --crm-content-max: 1500px;
+}
+
+/* Legacy view roots that pre-date the variable. Bump them in lockstep
+ * with the variable so they visually track. */
 body[data-shell-compact] .acct,
 body[data-shell-compact] .apps,
 body[data-shell-compact] .bd,
@@ -47,28 +54,24 @@ body[data-shell-compact] .users,
 body[data-shell-compact] .vb,
 body[data-shell-compact] .vp,
 body[data-shell-compact] .vs,
-body[data-shell-compact] .web,
 body[data-shell-compact] .welcome,
 body[data-shell-compact] .wrap-edit {
-  max-width: 1500px;
+  max-width: var(--crm-content-max);
 }
 
-/* Admin views already use a slightly wider 1480px base (users, clubs,
- * txns). Bump those to a matching 1700px. */
+/* Admin views sit at 1480px base — scale to 1700px when compact. */
 body[data-shell-compact] .accounts,
 body[data-shell-compact] .txns {
   max-width: 1700px;
 }
 
-/* Compose wizard uses 1440px + 1104px grids. Promote proportionally so
- * the preview + inspector rail still fit. */
+/* Compose wizard uses a wider base (1440px); scale to 1680px. */
 body[data-shell-compact] .cx {
   max-width: 1680px;
 }
 
-/* Website editor's main grid cell — already handles its own `--compact`
- * modifier (preview + inspector). Tell it to stretch too so the preview
- * iframe uses the extra width. */
+/* Website editor: let the live-preview iframe + inspector eat the
+ * whole main column. */
 body[data-shell-compact] .web {
   max-width: none;
 }

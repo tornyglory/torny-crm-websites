@@ -119,10 +119,19 @@ const userMenuOpen = ref(false)
 const drawerOpen = ref(false)
 const clubMenuOpen = ref(false)
 
-/** Compact-shell signal driven by whichever view wants the sidebar
- *  collapsed to icons (today: Website editor's live-preview mode).
- *  Keeps all the labels off, only icons + tooltips. */
-const compactShell = useCrmShellCompact()
+/** Compact-shell state — driven by both the user's toggle preference
+ *  (persisted) and any view asking for it (e.g. live-preview mode).
+ *  See useCrmShellCompact for the reasons counter that keeps them from
+ *  stomping. */
+const { compact: compactShell, toggle: toggleCompact } = useCrmShellCompact()
+
+/** Avatar menu — hover-triggered in compact mode so the admin can still
+ *  reach their name, email, and sign-out without having to flip the
+ *  sidebar open. Also opens on click for touch + keyboard. */
+const avatarMenuOpen = ref(false)
+function openAvatarMenu() { avatarMenuOpen.value = true }
+function closeAvatarMenu() { avatarMenuOpen.value = false }
+function toggleAvatarMenu() { avatarMenuOpen.value = !avatarMenuOpen.value }
 
 const userClubs = computed(() => auth.user?.clubs ?? [])
 
@@ -700,11 +709,35 @@ const bottomTabs = computed<TabItem[]>(() => {
          with a slide-in transform below that, opened by the hamburger. -->
     <aside class="sidebar" :class="{ 'is-open': drawerOpen, 'is-compact': compactShell }">
       <div class="sidebar__brand">
+        <!-- Full wordmark on expanded, single-letter T glyph on compact.
+             Two separate spans hidden via CSS so switching modes doesn't
+             flash the label as the width animates. -->
         <span class="sidebar__brand-inner">
           <span class="sidebar__dot" />
           <span class="sidebar__wordmark">Torny</span>
           <span class="sidebar__tag">{{ planBadge }}</span>
         </span>
+        <span class="sidebar__brand-glyph" aria-hidden="true">T</span>
+
+        <!-- Expand/collapse toggle — user-driven preference, persists
+             across reloads. Hidden in the mobile drawer because the ×
+             button next to it handles closing instead. -->
+        <button
+          class="sidebar__toggle"
+          type="button"
+          :aria-label="compactShell ? 'Expand sidebar' : 'Collapse sidebar'"
+          :title="compactShell ? 'Expand sidebar' : 'Collapse sidebar'"
+          :aria-pressed="compactShell"
+          @click="toggleCompact"
+        >
+          <svg v-if="!compactShell" viewBox="0 0 12 12" fill="none" width="12" height="12" aria-hidden="true">
+            <path d="M7.5 3L4.5 6l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <svg v-else viewBox="0 0 12 12" fill="none" width="12" height="12" aria-hidden="true">
+            <path d="M4.5 3l3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
         <button
           class="sidebar__close"
           type="button"
@@ -783,6 +816,7 @@ const bottomTabs = computed<TabItem[]>(() => {
             class="sidebar__link"
             active-class="is-active"
             :title="compactShell ? item.label : undefined"
+            :data-tip="item.label"
           >
             <span class="sidebar__link-icon" aria-hidden="true">
               <svg v-if="item.icon === 'dashboard'" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 3h5v5H3zM10 3h5v5h-5zM3 10h5v5H3zM10 10h5v5h-5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -810,26 +844,51 @@ const bottomTabs = computed<TabItem[]>(() => {
         </template>
       </nav>
 
-      <div class="sidebar__user">
-        <div class="sidebar__user-avatar">
+      <!-- Avatar + hover menu. Opens on hover (desktop) or click
+           (touch/keyboard); menu has name, email, role, and Sign out.
+           Replaces the always-visible "name + email + button" strip so
+           the sidebar stays tidy in compact mode. -->
+      <div
+        class="sidebar__user"
+        @mouseenter="openAvatarMenu"
+        @mouseleave="closeAvatarMenu"
+      >
+        <button
+          type="button"
+          class="sidebar__user-avatar"
+          :aria-label="`${auth.user?.firstName ?? ''} ${auth.user?.lastName ?? ''} account menu`"
+          :aria-expanded="avatarMenuOpen"
+          @click="toggleAvatarMenu"
+          @focus="openAvatarMenu"
+          @blur="closeAvatarMenu"
+        >
           <img v-if="auth.user?.avatarUrl" :src="auth.user.avatarUrl" :alt="`${auth.user.firstName ?? ''} avatar`" />
           <span v-else>{{ initials }}</span>
-        </div>
-        <div class="sidebar__user-info">
-          <div class="sidebar__user-name">{{ auth.user?.firstName }} {{ auth.user?.lastName }}</div>
-          <div v-if="auth.user?.email" class="sidebar__user-email">{{ auth.user.email }}</div>
-          <div v-if="auth.role" class="sidebar__user-role">{{ auth.role }}<template v-if="club.current?.name"> · {{ club.current.name }}</template></div>
-        </div>
-        <button
-          class="sidebar__signout"
-          type="button"
-          aria-label="Sign out"
-          @click="signOut"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M6.5 2.5H4A1.5 1.5 0 0 0 2.5 4v8A1.5 1.5 0 0 0 4 13.5h2.5M10 5l3 3-3 3M13 8H6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
         </button>
+        <div
+          v-if="avatarMenuOpen"
+          class="sidebar__user-menu"
+          role="menu"
+          @mouseenter="openAvatarMenu"
+          @mouseleave="closeAvatarMenu"
+        >
+          <div class="sidebar__user-menu-head">
+            <div class="sidebar__user-menu-name">{{ auth.user?.firstName }} {{ auth.user?.lastName }}</div>
+            <div v-if="auth.user?.email" class="sidebar__user-menu-email">{{ auth.user.email }}</div>
+            <div v-if="auth.role" class="sidebar__user-menu-role">{{ auth.role }}<template v-if="club.current?.name"> · {{ club.current.name }}</template></div>
+          </div>
+          <button
+            type="button"
+            class="sidebar__user-menu-item"
+            role="menuitem"
+            @click="signOut"
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M6.5 2.5H4A1.5 1.5 0 0 0 2.5 4v8A1.5 1.5 0 0 0 4 13.5h2.5M10 5l3 3-3 3M13 8H6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Sign out</span>
+          </button>
+        </div>
       </div>
     </aside>
 
@@ -1001,28 +1060,168 @@ const bottomTabs = computed<TabItem[]>(() => {
 .sidebar { width: 240px; background: #fff; border-right: 1px solid var(--color-hairline); display: flex; flex-direction: column; position: sticky; top: var(--imp-banner-h, 0px); height: calc(100vh - var(--imp-banner-h, 0px)); z-index: 30; transition: width 160ms ease; }
 
 /* ── Compact mode ──────────────────────────────────────────────
-   Driven by useCrmShellCompact. Any view can flip it (today: the
-   Website editor's live-preview mode) to free up screen width.
-   Collapses to 64px — icons only, labels hidden, native `title`
-   attribute carries the label as a tooltip on hover. Brand chrome
-   + user-row stay visible but center-aligned. */
-.sidebar.is-compact { width: 64px; }
+   Driven by useCrmShellCompact. User-driven via the toggle button in
+   the brand row, or auto-forced by views that need the screen width
+   (today: the Website editor's live-preview mode). Collapses to 64px
+   — icons only, labels hidden, custom tooltip pops next to each icon
+   on hover via the [data-tip] attribute. */
+.sidebar.is-compact { width: 64px; overflow: visible; }
 .sidebar.is-compact .sidebar__wordmark,
 .sidebar.is-compact .sidebar__tag,
+.sidebar.is-compact .sidebar__brand-inner,
 .sidebar.is-compact .sidebar__section-label,
 .sidebar.is-compact .sidebar__link-label,
 .sidebar.is-compact .sidebar__link-count,
 .sidebar.is-compact .sidebar__club-info,
-.sidebar.is-compact .sidebar__club-chev,
-.sidebar.is-compact .sidebar__user-info { display: none; }
-.sidebar.is-compact .sidebar__brand { padding: 20px 0; justify-content: center; }
-.sidebar.is-compact .sidebar__brand-inner { gap: 0; justify-content: center; }
+.sidebar.is-compact .sidebar__club-chev { display: none; }
+.sidebar.is-compact .sidebar__brand-glyph { display: inline-flex; }
+.sidebar.is-compact .sidebar__brand {
+  padding: 16px 8px;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+}
 .sidebar.is-compact .sidebar__club-wrap { padding: 12px 0; display: flex; justify-content: center; }
 .sidebar.is-compact .sidebar__club { padding: 6px; justify-content: center; }
 .sidebar.is-compact .sidebar__nav { padding: 8px 0; }
 .sidebar.is-compact .sidebar__link { padding: 10px 0; justify-content: center; gap: 0; }
 .sidebar.is-compact .sidebar__user { padding: 12px 0; justify-content: center; }
 .sidebar.is-compact .sidebar__user-avatar { margin: 0; }
+
+/* Brand glyph for compact mode — single-letter T in the brand colour.
+   Hidden by default; the compact-mode rules above turn it on. */
+.sidebar__brand-glyph {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* Collapse toggle — small chevron button on the brand row. Hidden in
+   the mobile drawer (close button lives there instead). */
+.sidebar__toggle {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--color-hairline);
+  background: #fff;
+  color: var(--color-fog);
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+.sidebar__toggle:hover { color: var(--color-ink); border-color: var(--color-ink); }
+@media (max-width: 1023px) {
+  .sidebar__toggle { display: none; }
+}
+
+/* ── Compact-mode tooltip for nav links ──────────────────────────
+   Pops a styled label next to each icon on hover. Uses the native
+   title attribute as a fallback for keyboard users on browsers that
+   don't support ::after content from attr(). */
+.sidebar.is-compact .sidebar__link {
+  position: relative;
+}
+.sidebar.is-compact .sidebar__link::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 5px 9px;
+  background: var(--color-ink);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease, transform 120ms ease;
+  z-index: 40;
+}
+.sidebar.is-compact .sidebar__link:hover::after,
+.sidebar.is-compact .sidebar__link:focus-visible::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* ── Avatar + hover menu ────────────────────────────────────────── */
+.sidebar__user { position: relative; }
+.sidebar__user-avatar {
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.sidebar__user-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 12px;
+  min-width: 220px;
+  background: #fff;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  box-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.22);
+  padding: 4px;
+  z-index: 50;
+}
+.sidebar.is-compact .sidebar__user-menu { left: calc(100% + 10px); bottom: 0; }
+.sidebar__user-menu-head {
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--color-hairline);
+  margin-bottom: 4px;
+}
+.sidebar__user-menu-name {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.sidebar__user-menu-email {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--color-fog);
+  margin-top: 2px;
+}
+.sidebar__user-menu-role {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fog);
+  margin-top: 6px;
+}
+.sidebar__user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-ink);
+  cursor: pointer;
+  text-align: left;
+}
+.sidebar__user-menu-item:hover { background: var(--color-surface); }
 .sidebar__brand-inner { display: inline-flex; align-items: baseline; gap: 8px; }
 .sidebar__close { display: none; width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--color-surface); color: var(--color-ink); cursor: pointer; align-items: center; justify-content: center; padding: 0; }
 .sidebar__close:hover { background: var(--color-hairline); }
@@ -1037,9 +1236,6 @@ const bottomTabs = computed<TabItem[]>(() => {
 .sidebar__link-count--accent { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 700; }
 .sidebar__link.is-active .sidebar__link-count--neutral { background: rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.82); }
 .sidebar__link.is-active .sidebar__link-count--accent { background: rgba(255, 255, 255, 0.16); color: #fff; }
-
-.sidebar__signout { width: 36px; height: 36px; border-radius: 10px; background: var(--color-surface); border: 1px solid var(--color-hairline); color: var(--color-graphite); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0; }
-.sidebar__signout:hover { background: var(--color-hairline); color: var(--color-ink); }
 
 /* -------- Hamburger + drawer backdrop -------- */
 .hamburger { width: 36px; height: 36px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 10px; color: var(--color-ink); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
@@ -1143,10 +1339,6 @@ const bottomTabs = computed<TabItem[]>(() => {
 .sidebar__user { padding: 12px; border-top: 1px solid var(--color-hairline); display: flex; align-items: center; gap: 10px; }
 .sidebar__user-avatar { width: 32px; height: 32px; border-radius: 999px; background: var(--color-graphite); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-body); font-size: 11px; font-weight: 700; overflow: hidden; flex-shrink: 0; }
 .sidebar__user-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.sidebar__user-info { flex: 1; min-width: 0; }
-.sidebar__user-name { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--color-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar__user-email { font-family: var(--font-body); font-size: 11px; color: var(--color-fog); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
-.sidebar__user-role { font-family: var(--font-mono); font-size: 9px; font-weight: 600; color: var(--color-graphite); letter-spacing: 0.14em; text-transform: uppercase; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 

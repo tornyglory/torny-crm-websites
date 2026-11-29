@@ -178,7 +178,9 @@ function showCompactTip(label: string, el: HTMLElement | null) {
     visible: true,
     label,
     top: Math.round(rect.top + rect.height / 2),
-    left: Math.round(rect.right + 10),
+    // 16px gap keeps the tooltip visually detached from the sidebar's
+    // right edge — the 10px gap felt crowded against the icon column.
+    left: Math.round(rect.right + 16),
   }
 }
 function hideCompactTip() { compactTip.value.visible = false }

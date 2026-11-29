@@ -18,7 +18,7 @@
  *   - BlockContext with live club data (events, members, etc.)
  *   - Scroll preservation across layout re-renders
  */
-import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import {
   BlockRenderer,
   BLOCK_CONTEXT_KEY,
@@ -33,6 +33,7 @@ import {
   type PreviewBlockClickMessage,
 } from './protocol'
 import { applyTheme } from './applyTheme'
+import BlockErrorBoundary from './BlockErrorBoundary.vue'
 
 const blocks = ref<Block[]>([])
 const selectedBlockId = ref<string | null>(null)
@@ -50,10 +51,27 @@ function onHostMessage(event: MessageEvent<unknown>) {
   if (!isTornyPreviewMessage(event.data)) return
   const msg = event.data as HostMessage
   switch (msg.kind) {
-    case 'layout':
+    case 'layout': {
+      // Preserve scroll position across the re-render. Admins editing a
+      // field halfway down a long page shouldn't get yanked to the top
+      // on every keystroke. We capture scrollY before swapping, then
+      // restore after Vue reflows + paints (two rAFs — the first lets
+      // Vue commit the new DOM, the second lets layout settle so the
+      // scroll target is addressable).
+      const priorScrollY = window.scrollY
       blocks.value = msg.blocks
       selectedBlockId.value = msg.selectedBlockId
+      void nextTick(() => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            // `scrollTo` with `instant` so the restoration is invisible —
+            // no jarring smooth-scroll animation on every keystroke.
+            window.scrollTo({ top: priorScrollY, behavior: 'instant' as ScrollBehavior })
+          })
+        })
+      })
       break
+    }
     case 'theme':
       applyTheme(msg)
       break
@@ -116,7 +134,11 @@ onBeforeUnmount(() => {
       :data-preview-block="block.id"
       :data-preview-selected="block.id === selectedBlockId ? 'true' : 'false'"
     >
-      <BlockRenderer :block="block" />
+      <!-- One sentry per block so a crash is scoped: the broken block
+           shows a fallback card, every other block keeps rendering. -->
+      <BlockErrorBoundary :block-id="block.id" :block-type="block.type">
+        <BlockRenderer :block="block" />
+      </BlockErrorBoundary>
     </div>
   </div>
 </template>

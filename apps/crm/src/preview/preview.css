@@ -1,0 +1,45 @@
+/* Preview-document base. Lives in its own stylesheet (not the CRM's
+   base.css) so CRM layout rules never leak into the iframe.
+
+   Two jobs:
+     1. Load the public-site design tokens so blocks render against the
+        same CSS custom properties they would on the live site.
+     2. Reset the body to zero-margin + match ground token so the
+        preview surface feels like a real page.
+*/
+@import "@torny/design-tokens/fonts.css";
+@import "@torny/design-tokens/tokens.css";
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-ground, #ffffff);
+  font-family: var(--font-body, system-ui, sans-serif);
+  color: var(--color-ink, #0a0a0b);
+  /* The preview iframe owns the viewport — media queries inside blocks
+     fire against the iframe width, not the CRM window. This is what
+     makes the device-frame toggle work. */
+}
+
+#preview-root {
+  min-height: 100vh;
+}
+
+/* Interaction affordance — hovering a block in the preview highlights
+   it so admins know the preview is click-aware. Selected block gets a
+   stronger ring. Both use the accent token so they pick up tenant
+   branding later. */
+[data-preview-block] {
+  position: relative;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition: outline-color 120ms ease;
+  cursor: pointer;
+}
+[data-preview-block]:hover {
+  outline-color: color-mix(in oklab, var(--color-accent, #2563eb) 60%, transparent);
+}
+[data-preview-block][data-preview-selected="true"] {
+  outline-color: var(--color-accent, #2563eb);
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Preview — Torny</title>
+    <!-- The preview document is loaded only inside the editor iframe.
+         Never indexed; CRM origin never advertises it externally. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <!-- Design-tokens stylesheet — same tokens the public site uses so
+         blocks render against the right custom properties out of the
+         box. Day-2 work will override per-tenant via a <style> tag. -->
+    <link rel="stylesheet" href="/src/preview/preview.css" />
+  </head>
+  <body>
+    <div id="preview-root"></div>
+    <script type="module" src="/src/preview/main.ts"></script>
+  </body>
+</html>

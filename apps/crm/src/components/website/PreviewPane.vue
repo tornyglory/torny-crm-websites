@@ -1,0 +1,286 @@
+<script setup lang="ts">
+/**
+ * PreviewPane — Shopify-style live preview iframe for the Website editor.
+ *
+ * Hosts an iframe pointing at /preview.html (a separate Vite entry that
+ * mounts BlockRenderer with the current draft layout). Talks to the
+ * child document via postMessage — see src/preview/protocol.ts for the
+ * contract.
+ *
+ * Interaction model (mirrors Shopify's Theme Editor + Framer's canvas):
+ *   - Any change to the layout debounces for ~150ms then posts the new
+ *     blocks across. Preview re-renders.
+ *   - Admin clicks a block in the preview → child posts `block-click`
+ *     back → this component emits `select` so the host editor can scroll
+ *     the inspector + highlight that block.
+ *   - Device-frame buttons (Desktop / Tablet / Mobile) swap the iframe
+ *     width. Because the iframe owns its own viewport, media queries
+ *     inside the blocks actually fire — a 390px iframe really IS
+ *     mobile, not a scaled-down desktop.
+ *
+ * Deliberately left for day 2:
+ *   - Token + font injection (tenant-specific theming inside the frame)
+ *   - BlockContext with real club data for data-hydrated blocks
+ *   - Scroll preservation across re-renders
+ */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { Block } from '@torny/content-blocks'
+import {
+  PREVIEW_ORIGIN_TAG,
+  isTornyPreviewMessage,
+  type HostLayoutMessage,
+  type HostScrollMessage,
+  type PreviewMessage,
+} from '@/preview/protocol'
+
+const props = defineProps<{
+  blocks: Block[]
+  selectedBlockId: string | null
+}>()
+
+const emit = defineEmits<{
+  (e: 'select', blockId: string): void
+}>()
+
+// ── Device-frame toggle ───────────────────────────────────────────
+
+type DeviceSize = 'desktop' | 'tablet' | 'mobile'
+const DEVICE_WIDTHS: Record<DeviceSize, number> = {
+  desktop: 1280,
+  tablet: 768,
+  mobile: 390,
+}
+const device = ref<DeviceSize>('desktop')
+
+const frameStyle = computed(() => ({
+  width: `${DEVICE_WIDTHS[device.value]}px`,
+  // Desktop: fill the pane. Smaller devices: stay fixed so the frame
+  // reads as the actual device width.
+  maxWidth: '100%',
+}))
+
+// ── iframe mount + message plumbing ───────────────────────────────
+
+const frameEl = ref<HTMLIFrameElement | null>(null)
+const previewReady = ref(false)
+
+/** Serialize the current draft into a layout message. Pulled out so
+ *  we can post it both on edit AND on preview-ready (the preview may
+ *  mount after the first few keystrokes, so we need to catch it up). */
+function postLayout() {
+  const win = frameEl.value?.contentWindow
+  if (!win || !previewReady.value) return
+  const msg: HostLayoutMessage = {
+    kind: 'layout',
+    origin: PREVIEW_ORIGIN_TAG,
+    blocks: props.blocks,
+    selectedBlockId: props.selectedBlockId,
+  }
+  // Same-origin iframe, so `*` is safe for now. Day-3 polish: pin to
+  // our origin so a hijacked iframe (unlikely but cheap defence) can't
+  // tamper by relaying.
+  win.postMessage(msg, '*')
+}
+
+/** Ask the preview to scroll a block into view. Fires when the admin
+ *  clicks a block in the sidebar list. */
+function scrollToBlock(blockId: string) {
+  const win = frameEl.value?.contentWindow
+  if (!win || !previewReady.value) return
+  const msg: HostScrollMessage = {
+    kind: 'scroll-to-block',
+    origin: PREVIEW_ORIGIN_TAG,
+    blockId,
+  }
+  win.postMessage(msg, '*')
+}
+
+defineExpose({ scrollToBlock })
+
+// Debounce layout posts so a flurry of keystrokes in a text field
+// doesn't thrash the iframe. 150ms matches the "feels instant" threshold
+// — fast enough that admins see their edit, slow enough that typing in
+// a long description doesn't re-render per character.
+let postTimer: ReturnType<typeof setTimeout> | null = null
+function schedulePost() {
+  if (postTimer) clearTimeout(postTimer)
+  postTimer = setTimeout(() => {
+    postTimer = null
+    postLayout()
+  }, 150)
+}
+
+// Watch the draft deeply so prop changes inside a block (text fields,
+// nested arrays) trigger the post. The debounce absorbs the chatter.
+watch(() => [props.blocks, props.selectedBlockId], schedulePost, { deep: true })
+
+// ── Child → host messages ─────────────────────────────────────────
+
+function onChildMessage(event: MessageEvent<unknown>) {
+  // Only accept messages from our own iframe window. Noise from other
+  // frames (devtools, extensions, same-origin ad iframes) gets ignored.
+  if (event.source !== frameEl.value?.contentWindow) return
+  if (!isTornyPreviewMessage(event.data)) return
+  const msg = event.data as PreviewMessage
+  switch (msg.kind) {
+    case 'ready':
+      previewReady.value = true
+      // Replay the current layout — the admin may have edited before
+      // the iframe finished mounting.
+      postLayout()
+      break
+    case 'block-click':
+      emit('select', msg.blockId)
+      break
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('message', onChildMessage)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('message', onChildMessage)
+  if (postTimer) clearTimeout(postTimer)
+})
+
+// ── UI helpers ────────────────────────────────────────────────────
+
+const deviceOptions: Array<{ value: DeviceSize; label: string; width: number }> = [
+  { value: 'desktop', label: 'Desktop', width: DEVICE_WIDTHS.desktop },
+  { value: 'tablet',  label: 'Tablet',  width: DEVICE_WIDTHS.tablet },
+  { value: 'mobile',  label: 'Mobile',  width: DEVICE_WIDTHS.mobile },
+]
+</script>
+
+<template>
+  <div class="preview-pane">
+    <!-- Device toggle. Three fixed widths; no custom input today — the
+         goal is "pick the viewport your reader's on" not "show me every
+         size in existence". Framer + Shopify both do the same. -->
+    <div class="preview-pane__toolbar">
+      <div class="preview-pane__devices" role="radiogroup" aria-label="Preview device">
+        <button
+          v-for="opt in deviceOptions"
+          :key="opt.value"
+          type="button"
+          class="preview-pane__device"
+          :class="{ 'is-active': device === opt.value }"
+          role="radio"
+          :aria-checked="device === opt.value"
+          @click="device = opt.value"
+        >
+          <span class="preview-pane__device-label">{{ opt.label }}</span>
+          <span class="preview-pane__device-sub">{{ opt.width }}px</span>
+        </button>
+      </div>
+
+      <div v-if="!previewReady" class="preview-pane__status">Loading preview…</div>
+    </div>
+
+    <!-- Frame surround. The outer scroll holds the iframe so mobile +
+         tablet widths stay their actual size and the extra space becomes
+         a dark stage around them. Mimics the Framer canvas chrome. -->
+    <div class="preview-pane__stage">
+      <iframe
+        ref="frameEl"
+        src="/preview.html"
+        class="preview-pane__frame"
+        :style="frameStyle"
+        title="Live preview"
+      />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.preview-pane {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface, #f5f5f2);
+  border-left: 1px solid var(--color-hairline, #e7e7e1);
+  height: 100%;
+  min-height: 0;
+}
+
+.preview-pane__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--color-ground, #ffffff);
+  border-bottom: 1px solid var(--color-hairline, #e7e7e1);
+  flex-shrink: 0;
+}
+
+.preview-pane__devices {
+  display: inline-flex;
+  gap: 4px;
+  padding: 2px;
+  background: var(--color-surface, #f5f5f2);
+  border-radius: var(--radius-sm, 8px);
+}
+.preview-pane__device {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--color-fog, #6b6b72);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-body, system-ui, sans-serif);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.preview-pane__device:hover:not(.is-active) {
+  color: var(--color-ink, #0a0a0b);
+}
+.preview-pane__device.is-active {
+  background: var(--color-ink, #0a0a0b);
+  color: #ffffff;
+}
+.preview-pane__device-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.preview-pane__device-sub {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  opacity: 0.72;
+}
+
+.preview-pane__status {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--color-fog, #6b6b72);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.preview-pane__stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background: var(--color-surface, #f5f5f2);
+}
+
+.preview-pane__frame {
+  display: block;
+  height: calc(100vh - 160px);
+  min-height: 600px;
+  border: 1px solid var(--color-hairline, #e7e7e1);
+  border-radius: var(--radius-md, 12px);
+  background: #ffffff;
+  box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.12);
+  transition: width 200ms ease;
+}
+</style>

@@ -32,6 +32,7 @@ import VideoPicker from '@/components/VideoPicker.vue'
 import CrmSpinner from '@/components/CrmSpinner.vue'
 import Skeleton from '@/components/Skeleton.vue'
 import BlockPaletteDialog from '@/components/BlockPaletteDialog.vue'
+import PreviewPane from '@/components/website/PreviewPane.vue'
 import WebsiteSettingsPanel, { type WebsiteSettingsSection } from '@/components/WebsiteSettingsPanel.vue'
 import JoinFormEditorModal from '@/components/modals/JoinFormEditorModal.vue'
 import CustomAiBlockModal from '@/components/modals/CustomAiBlockModal.vue'
@@ -940,6 +941,19 @@ const metaTitleRemaining = computed(() => META_TITLE_MAX - state.meta.title.leng
 const metaDescRemaining = computed(() => META_DESC_MAX - state.meta.description.length)
 const selectedId = ref<string | null>(null)
 const paletteOpen = ref<null | { after: string | null }>(null)
+/** Live-preview toggle — swaps the middle column from the block-list
+ *  editor to the iframe preview. Mirrors Shopify's Theme Editor "list
+ *  of sections vs preview" paradigm. Admins toggle freely; inspector
+ *  stays on the right either way so edits always have a visible target.
+ *  Preference persists to localStorage so the choice survives reloads. */
+const PREVIEW_PREF_KEY = 'torny.crm.website-editor.live-preview'
+const livePreviewOn = ref<boolean>((() => {
+  if (typeof localStorage === 'undefined') return false
+  return localStorage.getItem(PREVIEW_PREF_KEY) === '1'
+})())
+watch(livePreviewOn, (v) => {
+  try { localStorage.setItem(PREVIEW_PREF_KEY, v ? '1' : '0') } catch { /* ignore */ }
+})
 const loading = ref(true)
 const saving = ref(false)
 const publishing = ref(false)
@@ -1687,6 +1701,23 @@ const lastSavedLabel = computed(() => {
       </div>
       <div v-if="!isSettingsView" class="web__actions">
         <span class="web__save-hint">{{ lastSavedLabel }}</span>
+        <!-- Live-preview toggle — Shopify-style swap of the middle
+             column. Separate from the "Preview →" button below which
+             opens the public site in a new tab for the full-fidelity
+             check. -->
+        <button
+          type="button"
+          class="btn btn--outline web__preview-toggle"
+          :class="{ 'web__preview-toggle--on': livePreviewOn }"
+          :aria-pressed="livePreviewOn"
+          @click="livePreviewOn = !livePreviewOn"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1.5" y="3" width="13" height="9" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+            <path d="M5 13.5h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          <span>{{ livePreviewOn ? 'Editor' : 'Live preview' }}</span>
+        </button>
         <a v-if="lastPublicUrl" :href="lastPublicUrl" target="_blank" rel="noopener" class="web__live-link">View live →</a>
         <button class="btn btn--outline" @click="preview">Preview →</button>
         <button
@@ -1792,8 +1823,19 @@ const lastSavedLabel = computed(() => {
         >+ New page</button>
       </aside>
 
+      <!-- Live preview — swaps in for the block-list when the admin
+           toggles it. Shopify-style: inspector on the right stays
+           visible so the admin can edit while the preview updates. -->
+      <PreviewPane
+        v-if="livePreviewOn"
+        class="preview-slot"
+        :blocks="(state.blocks as unknown as Block[])"
+        :selected-block-id="selectedId"
+        @select="(id) => (selectedId = id)"
+      />
+
       <!-- Block list -->
-      <section class="list">
+      <section v-else class="list">
         <!-- Per-page SEO — always visible at the top of the block editor. -->
         <details class="seo-card" open>
           <summary class="seo-card__head">
@@ -4290,6 +4332,23 @@ const lastSavedLabel = computed(() => {
 
 /* Block list */
 .list { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+
+/* Live preview slot — sits in the same middle-column grid cell as
+   `.list`. Height pinned to the viewport so the iframe pane can scroll
+   on its own without pushing the sidebars. */
+.preview-slot {
+  min-width: 0;
+  height: calc(100vh - 160px);
+  min-height: 600px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Toggle button — active state uses the ink background to make it
+   obvious the editor is currently in preview mode. */
+.web__preview-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.web__preview-toggle--on { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+.web__preview-toggle--on:hover { background: var(--color-graphite); }
 
 /* Per-page SEO card at the top of the block editor */
 .seo-card {

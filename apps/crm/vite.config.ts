@@ -47,5 +47,17 @@ export default defineConfig({
     // vite-plugin above deletes the .map files after upload so they
     // don't end up in the deploy.
     sourcemap: sentryEnabled,
+    rollupOptions: {
+      input: {
+        // Main CRM SPA entry.
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        // Live preview iframe doc. Separate entry so the preview bundle
+        // is a thin leaf (just Vue + BlockRenderer from
+        // @torny/content-blocks) — no router, Pinia, or auth store.
+        // Served at /preview.html in prod and dev; the WebsiteEditor
+        // loads it via <iframe src="/preview.html">.
+        preview: fileURLToPath(new URL('./preview.html', import.meta.url)),
+      },
+    },
   },
 })

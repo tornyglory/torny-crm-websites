@@ -17,6 +17,10 @@ import {
   type HonourCategoryCreateInput,
   type HonourEntry,
   type HonourFormat,
+  type HonourFormatCreateInput,
+  type HonourFormatPatchInput,
+  type HonourFormatErrorCode,
+  type HonourCategoryPreset,
   members as membersApi,
   type RosterMember,
   ApiError,
@@ -212,6 +216,233 @@ async function seedDefaults() {
     toast.error(errMessage(err, 'Could not seed defaults.'))
   }
 }
+
+// ── Category presets (brief 128 §3) ──────────────────────────
+//
+// Replaces the blind "seed defaults" flow with a modal that lets admins
+// cherry-pick which standard categories to materialise. Opens on
+// demand; the GET fires lazily once the modal is requested so we don't
+// burn a request on every page load.
+const presetModalOpen = ref(false)
+const presetsLoading = ref(false)
+const presetSportLabel = ref<string | null>(null)
+const presetSportId = ref<number | null>(null)
+const presets = ref<HonourCategoryPreset[]>([])
+const presetSelection = ref<Set<number>>(new Set())
+const presetApplying = ref(false)
+
+async function openPresetModal() {
+  const cid = clubId.value
+  if (cid == null) return
+  presetModalOpen.value = true
+  presetsLoading.value = true
+  try {
+    const res = await honourBoard.listCategoryPresets(cid)
+    presetSportLabel.value = res.sport_label
+    presetSportId.value = res.sport_id
+    presets.value = res.presets
+    // Pre-check every preset by default — matches the brief's §4.2
+    // guidance ("pre-checked multi-select"). Admin un-checks what they
+    // don't run.
+    presetSelection.value = new Set(res.presets.map((p) => p.preset_id))
+  } catch (err) {
+    toast.error(errMessage(err, 'Could not load standard categories.'))
+    presetModalOpen.value = false
+  } finally {
+    presetsLoading.value = false
+  }
+}
+
+function togglePreset(id: number) {
+  const next = new Set(presetSelection.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  presetSelection.value = next
+}
+
+async function applySelectedPresets() {
+  const cid = clubId.value
+  if (cid == null) return
+  const ids = Array.from(presetSelection.value)
+  if (ids.length === 0) {
+    presetModalOpen.value = false
+    return
+  }
+  presetApplying.value = true
+  try {
+    const result = await honourBoard.applyCategoryPresets(cid, ids)
+    const created = result.created.length
+    const skipped = result.skipped.length
+    if (created && skipped) {
+      toast.success(`Added ${created} categor${created === 1 ? 'y' : 'ies'}, skipped ${skipped}.`)
+    } else if (created) {
+      toast.success(`Added ${created} standard categor${created === 1 ? 'y' : 'ies'}.`)
+    } else if (skipped) {
+      toast.info(`Nothing added — ${skipped} already existed.`)
+    }
+    await loadCategories()
+    presetModalOpen.value = false
+  } catch (err) {
+    toast.error(errMessage(err, 'Could not add the selected categories.'))
+  } finally {
+    presetApplying.value = false
+  }
+}
+
+// ── Formats — brief 128 §2. Club-owned custom formats sit alongside
+// global presets in the dropdown, with inline edit/delete/add. ──
+
+const formatEditorOpen = ref(false)
+type FormatEditorMode = 'create' | 'edit'
+const formatEditorMode = ref<FormatEditorMode>('create')
+const formatEditorError = ref<string | null>(null)
+const formatEditorForm = reactive<{
+  format_id: number | null
+  label: string
+  code: string
+  player_count: string
+}>({
+  format_id: null,
+  label: '',
+  code: '',
+  player_count: '',
+})
+const formatSaving = ref(false)
+
+function openFormatCreate() {
+  formatEditorMode.value = 'create'
+  formatEditorForm.format_id = null
+  formatEditorForm.label = ''
+  formatEditorForm.code = ''
+  formatEditorForm.player_count = ''
+  formatEditorError.value = null
+  formatEditorOpen.value = true
+}
+
+function openFormatEdit(f: HonourFormat) {
+  formatEditorMode.value = 'edit'
+  formatEditorForm.format_id = f.format_id
+  formatEditorForm.label = f.label
+  formatEditorForm.code = f.code
+  formatEditorForm.player_count = f.player_count == null ? '' : String(f.player_count)
+  formatEditorError.value = null
+  formatEditorOpen.value = true
+}
+
+/** Map brief 128 §2.2–2.3 error codes to inline copy. Anything we don't
+ *  know about falls through to the ApiError message. */
+function formatErrorMessage(code: HonourFormatErrorCode | undefined, fallback: string): string {
+  switch (code) {
+    case 'bad_label': return 'Label is required and must be under 60 characters.'
+    case 'bad_player_count': return 'Players per team must be a positive number or blank.'
+    case 'bad_sort_order': return 'Sort order must be a whole number.'
+    case 'label_conflict': return 'Your club already has a format with this name.'
+    case 'code_conflict': return 'Your club already has a format with this code.'
+    case 'empty_patch': return 'Change at least one field before saving.'
+    case 'preset_readonly': return 'Standard formats can\'t be edited. Copy to a custom instead.'
+    case 'not_found': return 'This format no longer exists — refresh the page.'
+    default: return fallback
+  }
+}
+
+async function saveFormat() {
+  const cid = clubId.value
+  if (cid == null) return
+  formatEditorError.value = null
+  const label = formatEditorForm.label.trim()
+  if (!label) {
+    formatEditorError.value = 'Label is required.'
+    return
+  }
+  const pc = formatEditorForm.player_count.trim()
+  // Empty string → null (unsized format per brief 128 §2.2).
+  const playerCount = pc === '' ? null : Number(pc)
+  if (pc !== '' && (!Number.isInteger(playerCount) || (playerCount as number) <= 0)) {
+    formatEditorError.value = 'Players per team must be a positive whole number.'
+    return
+  }
+  formatSaving.value = true
+  try {
+    if (formatEditorMode.value === 'create') {
+      const input: HonourFormatCreateInput = { label }
+      if (formatEditorForm.code.trim()) input.code = formatEditorForm.code.trim()
+      if (playerCount !== null) input.player_count = playerCount
+      const created = await honourBoard.createFormat(cid, input)
+      formats.value = [...formats.value, created]
+      // Auto-select the new format on the category form so the admin
+      // doesn't have to pick it from the dropdown again.
+      catForm.format_id = created.format_id
+      toast.success(`Added the ${created.label} format.`)
+    } else if (formatEditorForm.format_id != null) {
+      const patch: HonourFormatPatchInput = { label }
+      if (formatEditorForm.code.trim()) patch.code = formatEditorForm.code.trim()
+      patch.player_count = playerCount
+      const updated = await honourBoard.patchFormat(cid, formatEditorForm.format_id, patch)
+      formats.value = formats.value.map((f) => (f.format_id === updated.format_id ? updated : f))
+      toast.success(`Updated the ${updated.label} format.`)
+    }
+    formatEditorOpen.value = false
+  } catch (err) {
+    if (err instanceof ApiError) {
+      formatEditorError.value = formatErrorMessage(
+        err.code as HonourFormatErrorCode | undefined,
+        err.message || 'Could not save the format.',
+      )
+    } else {
+      formatEditorError.value = 'Could not save the format.'
+    }
+  } finally {
+    formatSaving.value = false
+  }
+}
+
+async function removeFormat(f: HonourFormat) {
+  const cid = clubId.value
+  if (cid == null) return
+  // Guard against stale UI letting admins click delete on a global row.
+  if (f.is_editable === false || f.club_id == null) return
+  const ok = confirm(`Delete the "${f.label}" format? This can't be undone.`)
+  if (!ok) return
+  try {
+    await honourBoard.removeFormat(cid, f.format_id)
+    formats.value = formats.value.filter((x) => x.format_id !== f.format_id)
+    // If the category form was pointing at the deleted format, clear it.
+    if (catForm.format_id === f.format_id) catForm.format_id = null
+    toast.success(`Deleted the ${f.label} format.`)
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'format_in_use') {
+      const count = (err.body as { category_count?: number } | undefined)?.category_count ?? 0
+      toast.error(
+        count > 0
+          ? `Reassign the ${count} categor${count === 1 ? 'y' : 'ies'} using this format before deleting.`
+          : 'Reassign the categories using this format before deleting.',
+      )
+    } else if (err instanceof ApiError) {
+      toast.error(formatErrorMessage(err.code as HonourFormatErrorCode | undefined, err.message || 'Could not delete the format.'))
+    } else {
+      toast.error('Could not delete the format.')
+    }
+  }
+}
+
+/** Dropdown model-change hook — opens the custom-format editor when
+ *  the admin picks the sentinel "+ Add new format…" option. */
+function onFormatSelect(value: string | number | null) {
+  if (value === '__new__') {
+    openFormatCreate()
+    // Don't commit the sentinel to the form — snap back to the
+    // previously selected format (or null).
+    catForm.format_id = null
+    return
+  }
+  catForm.format_id = value == null ? null : Number(value)
+}
+
+/** Split formats into (globals) + (club-owned) so the dropdown can
+ *  group them. Order within each group follows the server's sort_order. */
+const globalFormats = computed(() => formats.value.filter((f) => f.club_id == null))
+const customFormats = computed(() => formats.value.filter((f) => f.club_id != null))
+const hasCustomFormats = computed(() => customFormats.value.length > 0)
 
 async function deleteCategory(cat: HonourCategory) {
   const cid = clubId.value
@@ -558,7 +789,7 @@ watch(activeCategoryId, () => {
         </p>
       </div>
       <div class="hb__actions">
-        <button v-if="categories.length" class="btn btn--ghost" @click="seedDefaults" title="Adds standard bowls categories, safely skipping any that already exist.">
+        <button v-if="categories.length" class="btn btn--ghost" @click="openPresetModal" title="Pick from the standard set for your sport.">
           + Standard set
         </button>
         <button class="btn btn--primary" @click="openCatCreate">+ Add category</button>
@@ -604,7 +835,10 @@ watch(activeCategoryId, () => {
         Bowls clubs usually keep an honour board of every championship — Men's Singles, Ladies Pairs, Champion of Champions, and so on. We can seed the standard set in one click, or start with just the ones your club runs.
       </p>
       <div class="empty-state__actions">
-        <button class="btn btn--primary" @click="seedDefaults">Seed standard categories</button>
+        <!-- Brief 128 §4.2 — presets modal lets admins cherry-pick
+             the standard set per sport. Legacy seedDefaults still
+             works but the pickable UI is better UX. -->
+        <button class="btn btn--primary" @click="openPresetModal">Pick standard categories</button>
         <button class="btn btn--ghost" @click="openCatCreate">+ Add one manually</button>
       </div>
     </div>
@@ -759,10 +993,38 @@ watch(activeCategoryId, () => {
         <div class="form__row">
           <label class="field">
             <span class="field__label">Format</span>
-            <select v-model="catForm.format_id">
-              <option :value="null">— none —</option>
-              <option v-for="f in formats" :key="f.format_id" :value="f.format_id">{{ f.label }}</option>
+            <!-- Brief 128 §4.1 — globals + club-owned grouped. Sentinel
+                 `__new__` value opens the custom-format editor; on save
+                 it auto-selects the new row. -->
+            <select
+              :value="catForm.format_id == null ? '' : String(catForm.format_id)"
+              @change="onFormatSelect(($event.target as HTMLSelectElement).value === '' ? null : ($event.target as HTMLSelectElement).value === '__new__' ? '__new__' : Number(($event.target as HTMLSelectElement).value))"
+            >
+              <option value="">— none —</option>
+              <optgroup v-if="globalFormats.length" label="Standard">
+                <option v-for="f in globalFormats" :key="f.format_id" :value="String(f.format_id)">{{ f.label }}</option>
+              </optgroup>
+              <optgroup v-if="hasCustomFormats" label="Your club's formats">
+                <option v-for="f in customFormats" :key="f.format_id" :value="String(f.format_id)">{{ f.label }}</option>
+              </optgroup>
+              <option value="__new__">+ Add a new format…</option>
             </select>
+            <!-- Quick-edit affordance for the currently selected custom
+                 format. Visible only when the dropdown points at a
+                 club-owned row so admins can rename / tweak without
+                 having to leave the form. -->
+            <div v-if="formatFor(catForm.format_id)?.is_editable" class="field__inline-actions">
+              <button
+                type="button"
+                class="field__inline-btn"
+                @click="openFormatEdit(formatFor(catForm.format_id)!)"
+              >Edit format</button>
+              <button
+                type="button"
+                class="field__inline-btn field__inline-btn--danger"
+                @click="removeFormat(formatFor(catForm.format_id)!)"
+              >Delete format</button>
+            </div>
           </label>
           <label class="field">
             <span class="field__label">Grade</span>
@@ -899,6 +1161,99 @@ watch(activeCategoryId, () => {
         <button type="button" class="modal-btn modal-btn--primary" :disabled="!canSubmitEntry || entrySubmitting" @click="submitEntry">
           <CrmSpinner v-if="entrySubmitting" size="sm" label="Saving" />
           <span>{{ entrySubmitting ? 'Saving…' : editingEntry ? 'Save changes' : 'Add entry' }}</span>
+        </button>
+      </template>
+    </CrmModal>
+
+    <!-- Brief 128 §3 — "Pick standard categories" modal. Fetches the
+         per-sport presets on open, pre-checks every row, materialises
+         the selection via POST /apply-presets. -->
+    <CrmModal
+      v-if="presetModalOpen"
+      :open="presetModalOpen"
+      :title="presetSportLabel ? `Standard ${presetSportLabel} categories` : 'Standard categories'"
+      width="md"
+      @close="presetModalOpen = false"
+    >
+      <div v-if="presetsLoading" class="preset-list preset-list--loading">
+        <CrmSpinner size="sm" label="Loading presets" />
+        <span>Loading…</span>
+      </div>
+      <div v-else-if="presets.length === 0" class="preset-list preset-list--empty">
+        <p>No standard set is available for your sport yet — add categories manually below.</p>
+      </div>
+      <div v-else class="preset-list">
+        <p class="preset-list__hint">
+          Tick the categories your club runs. Anything already in your honour board is skipped automatically.
+        </p>
+        <label
+          v-for="preset in presets"
+          :key="preset.preset_id"
+          class="preset-row"
+        >
+          <input
+            type="checkbox"
+            :checked="presetSelection.has(preset.preset_id)"
+            @change="togglePreset(preset.preset_id)"
+          />
+          <span class="preset-row__name">{{ preset.name }}</span>
+          <span v-if="preset.description" class="preset-row__sub">{{ preset.description }}</span>
+        </label>
+      </div>
+      <template #footer>
+        <button class="btn btn--ghost" @click="presetModalOpen = false">Cancel</button>
+        <button
+          class="btn btn--primary"
+          :disabled="presetApplying || presetSelection.size === 0 || presetsLoading"
+          @click="applySelectedPresets"
+        >
+          <CrmSpinner v-if="presetApplying" size="sm" label="Adding" />
+          <span>{{ presetApplying ? 'Adding…' : `Add ${presetSelection.size} categor${presetSelection.size === 1 ? 'y' : 'ies'}` }}</span>
+        </button>
+      </template>
+    </CrmModal>
+
+    <!-- Brief 128 §2 — custom format editor. Handles create + edit; the
+         mode flag + form.format_id drive the POST vs PATCH choice. -->
+    <CrmModal
+      v-if="formatEditorOpen"
+      :open="formatEditorOpen"
+      :title="formatEditorMode === 'create' ? 'New format' : 'Edit format'"
+      width="sm"
+      @close="formatEditorOpen = false"
+    >
+      <form class="form" @submit.prevent="saveFormat">
+        <label class="field">
+          <span class="field__label">Label</span>
+          <input v-model="formatEditorForm.label" type="text" maxlength="60" placeholder="XI, Service Award, Senior Seven" />
+        </label>
+        <label class="field">
+          <span class="field__label">Players per team</span>
+          <input
+            v-model="formatEditorForm.player_count"
+            type="number"
+            min="1"
+            placeholder="Leave blank for unsized formats like Service Award"
+          />
+        </label>
+        <label class="field">
+          <span class="field__label">Code (optional)</span>
+          <input
+            v-model="formatEditorForm.code"
+            type="text"
+            maxlength="60"
+            placeholder="Auto-generated from label if blank"
+          />
+        </label>
+        <div v-if="formatEditorError" class="form__error" role="alert">
+          {{ formatEditorError }}
+        </div>
+      </form>
+      <template #footer>
+        <button class="btn btn--ghost" @click="formatEditorOpen = false">Cancel</button>
+        <button class="btn btn--primary" :disabled="formatSaving" @click="saveFormat">
+          <CrmSpinner v-if="formatSaving" size="sm" label="Saving" />
+          <span>{{ formatSaving ? 'Saving…' : formatEditorMode === 'create' ? 'Create format' : 'Save format' }}</span>
         </button>
       </template>
     </CrmModal>
@@ -1047,6 +1402,22 @@ watch(activeCategoryId, () => {
 .modal-btn--primary:hover:not(:disabled) { background: var(--color-graphite); }
 .modal-btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .modal-btn--outline { background: transparent; color: var(--color-ink); border: 1px solid var(--color-hairline); }
+
+.field__inline-actions { display: flex; gap: 8px; margin-top: 6px; }
+.field__inline-btn { padding: 4px 10px; border: 1px solid var(--color-hairline); background: #fff; color: var(--color-ink); border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 600; cursor: pointer; }
+.field__inline-btn:hover { background: var(--color-mist); }
+.field__inline-btn--danger { color: #991B1B; border-color: #FECACA; }
+.field__inline-btn--danger:hover { background: #FEE2E2; }
+
+.preset-list { display: flex; flex-direction: column; gap: 8px; }
+.preset-list--loading, .preset-list--empty { align-items: center; justify-content: center; padding: 24px 0; color: var(--color-fog); font-family: var(--font-body); font-size: 13px; }
+.preset-list--loading { flex-direction: row; gap: 10px; }
+.preset-list__hint { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); margin: 0 0 4px; }
+.preset-row { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; align-items: start; padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: 8px; cursor: pointer; }
+.preset-row:hover { background: var(--color-mist); }
+.preset-row input { grid-row: span 2; align-self: center; margin: 0; }
+.preset-row__name { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--color-ink); }
+.preset-row__sub { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
 
 @media (max-width: 900px) {
   .grid { grid-template-columns: 1fr; }

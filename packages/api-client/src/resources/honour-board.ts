@@ -1,16 +1,19 @@
 // Honour board — categories + multi-player entries.
-// See docs/backend-briefs/28-honour-board-crud.md (shipped 2026-08-24).
+// See docs/backend-briefs/28-honour-board-crud.md (shipped 2026-08-24)
+// and 128-honour-board-sport-agnostic-formats.md (shipped 2026-11-30).
 //
-// Two base URLs are in play:
-//   MEDIA_BASE — primary CDK stack, hosts the CRUD endpoints (categories,
-//                entries, formats). Reused here rather than adding a fourth
-//                constant; the "media" name is legacy — see config.ts.
-//   CRM_BASE   — reverse index at `/players/:userId/honour-board` and the
-//                club `/site` payload live here.
+// Base URLs in play:
+//   MEDIA_BASE — primary legacy CRUD (categories, entries). Name is
+//                historical — see config.ts.
+//   SAM_BASE   — brief 128 §1: GET /honour-board-formats (TornyCdkStack).
+//   VENUE_BASE — brief 128 §1: writes on formats + category presets
+//                (TornyVenueStack).
+//   CRM_BASE   — reverse index at `/players/:userId/honour-board` and
+//                the club `/site` payload.
 //
 // Backend returns envelopes as `{ status: 'success', data: T }`.
 
-import { CRM_BASE, MEDIA_BASE } from '../config'
+import { CRM_BASE, MEDIA_BASE, SAM_BASE, VENUE_BASE } from '../config'
 import { authedFetch, publicFetch } from '../http'
 
 // ── Types ─────────────────────────────────────────────────────────
@@ -94,12 +97,81 @@ export type HonourEntryUpdateInput = Partial<Omit<HonourEntryCreateInput, 'categ
 export interface HonourFormat {
   format_id: number
   sport_id: number | null
+  /** Brief 128 — null when the row is a global preset shared across
+   *  every club on the sport; set to the owning club's id when the
+   *  row was authored by that club. */
+  club_id?: number | null
   code: string
   label: string
   player_count: number | null
   sort_order: number
   is_active: boolean | number
+  /** Brief 128 — true for club-owned rows the current caller may edit
+   *  or delete. Global rows always return false. Absent on pre-brief-128
+   *  responses; FE should treat absent as `club_id === club's id`. */
+  is_editable?: boolean
 }
+
+/** Brief 128 §2.2 — POST body. All fields optional except label. */
+export interface HonourFormatCreateInput {
+  label: string
+  code?: string
+  player_count?: number | null
+  sort_order?: number | null
+}
+
+/** Brief 128 §2.3 — PATCH body. Server rejects empty_patch; at least
+ *  one field must be provided. */
+export interface HonourFormatPatchInput {
+  label?: string
+  code?: string
+  player_count?: number | null
+  sort_order?: number
+  is_active?: boolean
+}
+
+/** Brief 128 §3 — per-sport seed category. Served from the Venue stack
+ *  so admins can bulk-add the standard set in one click. */
+export interface HonourCategoryPreset {
+  preset_id: number
+  name: string
+  format_code: string
+  gender: 'mens' | 'womens' | 'mixed' | 'open' | 'na' | string
+  description: string | null
+  sort_order: number
+}
+
+/** Brief 128 §3.1 — presets wrapped in sport metadata. `sport_id: null`
+ *  + empty presets is the valid "no sport" / "no presets yet" shape. */
+export interface HonourCategoryPresetList {
+  sport_id: number | null
+  sport_label: string | null
+  presets: HonourCategoryPreset[]
+}
+
+/** Brief 128 §3.2 — apply-presets response. Skipped rows tell the FE
+ *  what was rejected and why so toasts can explain per-item. */
+export interface ApplyPresetsResult {
+  created: Array<{ category_id: number; name: string }>
+  skipped: Array<{
+    name: string
+    reason: 'already_exists' | 'not_found' | 'wrong_sport' | 'format_missing' | string
+  }>
+}
+
+/** Every brief 128 error code the FE should know how to surface. */
+export type HonourFormatErrorCode =
+  | 'bad_label'
+  | 'bad_player_count'
+  | 'bad_sort_order'
+  | 'label_conflict'
+  | 'code_conflict'
+  | 'empty_patch'
+  | 'preset_readonly'
+  | 'format_in_use'
+  | 'not_found'
+
+export type ApplyPresetsErrorCode = 'bad_preset_ids'
 
 /** Public honour-board category shape (from GET /public/clubs/:slug/honour-categories). */
 export interface PublicHonourCategory {
@@ -249,7 +321,16 @@ export async function deleteCategory(
   )
 }
 
-/** Seeds the standard bowls categories. Safe to re-run (skips duplicates). */
+/** Seeds the standard categories for the club's sport. Safe to re-run
+ *  (skips duplicates).
+ *
+ *  Brief 128 §3.3 — legacy path kept alive. Now reads the same
+ *  per-sport preset table as `listCategoryPresets` / `applyCategoryPresets`,
+ *  so behaviour is sport-agnostic even though the URL still says
+ *  "honour-categories/seed-defaults". New code should prefer the pair
+ *  of presets endpoints (the admin gets a multi-select); this stays
+ *  as a one-click shortcut and for backwards-compat with any existing
+ *  call-site. */
 export async function seedDefaults(
   clubId: number,
   opts: { signal?: AbortSignal } = {},
@@ -327,15 +408,101 @@ export async function deleteEntry(
   )
 }
 
-// ── Formats (lookup) ──────────────────────────────────────────────
+// ── Formats (lookup + brief 128 custom CRUD) ─────────────────────
 
+/** GET /clubs/:clubId/honour-board-formats — returns the dedup'd union
+ *  of globals (visible to the club's sport) + club-owned custom rows.
+ *  Brief 128 §1 pins this to SAM_BASE (TornyCdkStack). */
 export async function listFormats(
   clubId: number,
   opts: { signal?: AbortSignal } = {},
 ): Promise<HonourFormat[]> {
   const res = await authedFetch<Envelope<HonourFormat[]>>(
-    `${MEDIA_BASE}/clubs/${clubId}/honour-board-formats`,
+    `${SAM_BASE}/clubs/${clubId}/honour-board-formats`,
     { method: 'GET', signal: opts.signal },
+  )
+  return res.data
+}
+
+/** POST /clubs/:clubId/honour-board-formats — brief 128 §2.2. Creates a
+ *  club-owned custom format. Writes live on VENUE_BASE because the CDK
+ *  stack is at the 500-resource cap. */
+export async function createFormat(
+  clubId: number,
+  input: HonourFormatCreateInput,
+  opts: { signal?: AbortSignal } = {},
+): Promise<HonourFormat> {
+  const res = await authedFetch<Envelope<HonourFormat>>(
+    `${VENUE_BASE}/clubs/${clubId}/honour-board-formats`,
+    { method: 'POST', body: JSON.stringify(input), signal: opts.signal },
+  )
+  return res.data
+}
+
+/** PATCH /clubs/:clubId/honour-board-formats/:formatId — brief 128
+ *  §2.3. Rename / recode / repopulate player_count / toggle is_active.
+ *  Only works on club-owned rows (403 preset_readonly for globals). */
+export async function patchFormat(
+  clubId: number,
+  formatId: number,
+  patch: HonourFormatPatchInput,
+  opts: { signal?: AbortSignal } = {},
+): Promise<HonourFormat> {
+  const res = await authedFetch<Envelope<HonourFormat>>(
+    `${VENUE_BASE}/clubs/${clubId}/honour-board-formats/${formatId}`,
+    { method: 'PATCH', body: JSON.stringify(patch), signal: opts.signal },
+  )
+  return res.data
+}
+
+/** DELETE /clubs/:clubId/honour-board-formats/:formatId — brief 128
+ *  §2.4. Soft-deletes. 409 format_in_use when any category still
+ *  references it; the error body carries `data.category_count` so the
+ *  FE can say "Reassign the 3 categories using this format first". */
+export async function removeFormat(
+  clubId: number,
+  formatId: number,
+  opts: { signal?: AbortSignal } = {},
+): Promise<void> {
+  await authedFetch(
+    `${VENUE_BASE}/clubs/${clubId}/honour-board-formats/${formatId}`,
+    { method: 'DELETE', signal: opts.signal },
+  )
+}
+
+// ── Category presets (brief 128 Phase 2) ──────────────────────────
+
+/** GET /clubs/:clubId/honour-board/category-presets — brief 128 §3.1.
+ *  Returns the seed list for the club's sport. `sport_id: null` and
+ *  empty presets is the valid "no sport" / "no presets yet" shape;
+ *  FE should surface fallback copy rather than treat as error. */
+export async function listCategoryPresets(
+  clubId: number,
+  opts: { signal?: AbortSignal } = {},
+): Promise<HonourCategoryPresetList> {
+  const res = await authedFetch<Envelope<HonourCategoryPresetList>>(
+    `${VENUE_BASE}/clubs/${clubId}/honour-board/category-presets`,
+    { method: 'GET', signal: opts.signal },
+  )
+  return res.data
+}
+
+/** POST /clubs/:clubId/honour-board/categories/apply-presets — brief 128
+ *  §3.2. Materialises selected presets into club_honour_categories.
+ *  `created` is authoritative; `skipped` carries per-row reasons so
+ *  the FE can report partial results in one toast. */
+export async function applyCategoryPresets(
+  clubId: number,
+  presetIds: number[],
+  opts: { signal?: AbortSignal } = {},
+): Promise<ApplyPresetsResult> {
+  const res = await authedFetch<Envelope<ApplyPresetsResult>>(
+    `${VENUE_BASE}/clubs/${clubId}/honour-board/categories/apply-presets`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ preset_ids: presetIds }),
+      signal: opts.signal,
+    },
   )
   return res.data
 }

@@ -396,6 +396,9 @@ defineExpose({ unreadCount })
   margin: 0;
   overflow-y: auto;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .notif-dd__row {
   display: grid;

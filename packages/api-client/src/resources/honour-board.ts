@@ -1,19 +1,20 @@
 // Honour board — categories + multi-player entries.
 // See docs/backend-briefs/28-honour-board-crud.md (shipped 2026-08-24)
-// and 128-honour-board-sport-agnostic-formats.md (shipped 2026-11-30).
+// and 128-honour-board-sport-agnostic-formats-live.md (shipped 2026-11-30).
 //
 // Base URLs in play:
-//   MEDIA_BASE — primary legacy CRUD (categories, entries). Name is
-//                historical — see config.ts.
-//   SAM_BASE   — brief 128 §1: GET /honour-board-formats (TornyCdkStack).
-//   VENUE_BASE — brief 128 §1: writes on formats + category presets
-//                (TornyVenueStack).
+//   MEDIA_BASE — categories + entries CRUD and the legacy
+//                `/honour-categories/seed-defaults` endpoint
+//                (TornyCdkStack, `s3vagc0pma...`). Name is historical.
+//   VENUE_BASE — brief 128 §1: every honour-board-formats route (GET
+//                / POST / PATCH / DELETE) + the new category-presets
+//                routes live here (TornyVenueStack, `tbqlfxlc0e...`).
 //   CRM_BASE   — reverse index at `/players/:userId/honour-board` and
 //                the club `/site` payload.
 //
 // Backend returns envelopes as `{ status: 'success', data: T }`.
 
-import { CRM_BASE, MEDIA_BASE, SAM_BASE, VENUE_BASE } from '../config'
+import { CRM_BASE, MEDIA_BASE, VENUE_BASE } from '../config'
 import { authedFetch, publicFetch } from '../http'
 
 // ── Types ─────────────────────────────────────────────────────────
@@ -412,13 +413,15 @@ export async function deleteEntry(
 
 /** GET /clubs/:clubId/honour-board-formats — returns the dedup'd union
  *  of globals (visible to the club's sport) + club-owned custom rows.
- *  Brief 128 §1 pins this to SAM_BASE (TornyCdkStack). */
+ *  Brief 128 §1 cheat-sheet pins this to VENUE_BASE (TornyVenueStack);
+ *  a CdkStack mirror exists for non-browser callers but the FE has no
+ *  reason to use it now that every write sits on VenueStack too. */
 export async function listFormats(
   clubId: number,
   opts: { signal?: AbortSignal } = {},
 ): Promise<HonourFormat[]> {
   const res = await authedFetch<Envelope<HonourFormat[]>>(
-    `${SAM_BASE}/clubs/${clubId}/honour-board-formats`,
+    `${VENUE_BASE}/clubs/${clubId}/honour-board-formats`,
     { method: 'GET', signal: opts.signal },
   )
   return res.data

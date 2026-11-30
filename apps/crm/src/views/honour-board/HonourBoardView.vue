@@ -300,7 +300,9 @@ const formatEditorForm = reactive<{
   format_id: number | null
   label: string
   code: string
-  player_count: string
+  // <input type="number"> gives us Number when filled and '' when cleared;
+  // allow both so TS stops complaining about the v-model shape.
+  player_count: number | ''
 }>({
   format_id: null,
   label: '',
@@ -324,7 +326,7 @@ function openFormatEdit(f: HonourFormat) {
   formatEditorForm.format_id = f.format_id
   formatEditorForm.label = f.label
   formatEditorForm.code = f.code
-  formatEditorForm.player_count = f.player_count == null ? '' : String(f.player_count)
+  formatEditorForm.player_count = f.player_count ?? ''
   formatEditorError.value = null
   formatEditorOpen.value = true
 }
@@ -354,12 +356,12 @@ async function saveFormat() {
     formatEditorError.value = 'Label is required.'
     return
   }
-  // Vue coerces <input type="number"> to Number (or '' when cleared), so
-  // normalise both shapes to a trimmed string before parsing.
-  const pc = String(formatEditorForm.player_count ?? '').trim()
-  // Empty string → null (unsized format per brief 128 §2.2).
-  const playerCount = pc === '' ? null : Number(pc)
-  if (pc !== '' && (!Number.isInteger(playerCount) || (playerCount as number) <= 0)) {
+  // Brief 128 §4.4 — pass the raw number from the form; empty → null
+  // (unsized formats like Service Award). <input type="number"> gives us
+  // Number when filled, '' when cleared.
+  const raw = formatEditorForm.player_count
+  const playerCount = raw === '' || raw == null ? null : Number(raw)
+  if (playerCount !== null && (!Number.isInteger(playerCount) || playerCount <= 0)) {
     formatEditorError.value = 'Players per team must be a positive whole number.'
     return
   }

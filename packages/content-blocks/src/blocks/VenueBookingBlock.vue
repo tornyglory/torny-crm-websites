@@ -72,11 +72,17 @@ const clubSlug = computed<string | null>(() => ctx.value?.clubSlug ?? null)
 const brand = computed(() => ctx.value?.brandPrimary ?? '#2563EB')
 
 // ── URL state ─────────────────────────────────────────────────
+// Accept `?package=`, `?space=`, and `?pkg=` — all three are intuitive
+// deep-links from upstream blocks. VenueSpacesBlock CTAs use `space`
+// because that's the block's own terminology, so historically the
+// pre-selection broke when admins authored `/venue-hire/book?space=…`
+// — the booking block silently fell back to the first package.
 const urlPackageSlug = ref<string | null>(null)
 onMounted(() => {
   if (typeof window === 'undefined') return
   const params = new URLSearchParams(window.location.search)
-  urlPackageSlug.value = params.get('package')
+  urlPackageSlug.value =
+    params.get('package') ?? params.get('space') ?? params.get('pkg')
 })
 
 // ── Fetched packages (brief 73 opt-in via `fetchPackages: true`) ──

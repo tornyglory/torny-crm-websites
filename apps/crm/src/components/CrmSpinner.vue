@@ -30,10 +30,17 @@ withDefaults(
   display: inline-block;
   border-radius: 999px;
   border-style: solid;
-  border-color: var(--color-hairline);
+  /* The "track" is 25% of the surrounding text colour so the ring has
+     contrast on dark pill buttons as well as light surfaces — previously
+     it borrowed --color-hairline, which vanished against #fff on a
+     --color-ink button and made the spinner look like a solid disc. */
+  border-color: color-mix(in srgb, currentColor 25%, transparent);
   border-top-color: currentColor;
   animation: crm-spinner-spin 0.8s linear infinite;
   vertical-align: middle;
+  /* Push the spinner to the end of a flex container (buttons, chips).
+     No-op in non-flex contexts, so this is safe as a global default. */
+  order: 1;
 }
 .crm-spinner--sm { width: 12px; height: 12px; border-width: 1.5px; }
 .crm-spinner--md { width: 16px; height: 16px; border-width: 2px; }

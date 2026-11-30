@@ -743,7 +743,11 @@ const activeCoreFields = computed(() =>
 </template>
 
 <style scoped>
-.hbi { max-width: 1120px; display: flex; flex-direction: column; gap: 20px; }
+/* Follow the view-widths convention: no hard cap outside compact mode
+ * (fills the main-column grid cell), 1500px in compact mode via
+ * --crm-content-max. The wizard's payload + preview-table views
+ * benefit from the extra horizontal breathing room. */
+.hbi { max-width: var(--crm-content-max); display: flex; flex-direction: column; gap: 20px; }
 .hbi__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .hbi__eyebrow { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; color: var(--color-fog); text-transform: uppercase; }
 .hbi__heading { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 4px 0 6px; color: var(--color-ink); }

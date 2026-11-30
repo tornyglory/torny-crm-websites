@@ -1004,8 +1004,8 @@ const descLen = computed(() => form.description.length)
 .ct__actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .ghost-link { padding: 10px 16px; background: transparent; border: 0; font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--color-fog); cursor: pointer; white-space: nowrap; }
 .ghost-link:hover { color: var(--color-ink); }
-.btn-secondary { padding: 10px 18px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--color-ink); cursor: pointer; white-space: nowrap; }
-.btn-primary { padding: 10px 18px; background: var(--color-ink); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn-secondary { padding: 10px 18px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--color-ink); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { padding: 10px 18px; background: var(--color-ink); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .btn-primary:disabled, .btn-secondary:disabled, .ghost-link:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .ct__body { display: flex; flex-direction: column; gap: 24px; }

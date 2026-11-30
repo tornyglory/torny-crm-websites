@@ -784,8 +784,8 @@ function goBack() {
 .td__meta-dot { opacity: 0.5; }
 
 .td__actions { display: flex; gap: 8px; flex-shrink: 0; }
-.ghost-btn { padding: 8px 14px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--color-ink); cursor: pointer; }
-.primary-btn { padding: 8px 14px; background: var(--color-ink); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; cursor: pointer; }
+.ghost-btn { padding: 8px 14px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--color-ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.primary-btn { padding: 8px 14px; background: var(--color-ink); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--color-hairline); }
 .tab { padding: 10px 4px; margin-right: 20px; background: transparent; border: 0; font-family: var(--font-body); font-size: 13px; color: var(--color-fog); cursor: pointer; text-transform: capitalize; }
@@ -797,7 +797,7 @@ function goBack() {
 
 .filter-row { padding: 10px 16px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 12px; margin-bottom: 16px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { padding: 6px 12px; background: transparent; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 500; color: var(--color-fog); cursor: pointer; }
+.chip { padding: 6px 12px; background: transparent; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 500; color: var(--color-fog); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .chip.is-on { background: var(--color-ink); color: #fff; font-weight: 600; }
 
 .table { background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; overflow: hidden; }
@@ -846,7 +846,7 @@ function goBack() {
 .status-pill--fog .status-pill-dot { background: var(--color-fog); }
 
 .col-actions { width: 100px; flex-shrink: 0; }
-.row-btn { padding: 6px 12px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--color-ink); cursor: pointer; }
+.row-btn { padding: 6px 12px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--color-ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .row-btn--primary { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
 .row-btn--danger { background: transparent; color: var(--color-danger); border-color: var(--color-hairline); }
 .row-btn--danger:hover:not(:disabled) { border-color: var(--color-danger); background: color-mix(in oklab, var(--color-danger) 6%, #fff); }

@@ -1100,7 +1100,7 @@ function goBack() {
 .tag--home { background: var(--color-accent-soft); color: var(--color-accent-strong); }
 .tag--away { background: var(--color-hairline); color: var(--color-graphite); }
 
-.btn { padding: 9px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+.btn { padding: 9px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; }
 .btn--primary { background: var(--color-ink); color: #fff; }
 .btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn--outline { background: transparent; color: var(--color-ink); border: 1px solid var(--color-hairline); }

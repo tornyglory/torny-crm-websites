@@ -4185,7 +4185,7 @@ const lastSavedLabel = computed(() => {
 .web__live-link { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--color-accent); text-decoration: none; padding: 4px 10px; border-radius: 8px; }
 .web__live-link:hover { background: var(--color-accent-soft); }
 
-.btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; white-space: nowrap; }
+.btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .btn--primary { background: var(--color-ink); color: #fff; }
 .btn--primary:hover:not(:disabled) { background: var(--color-graphite); }
 .btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -4832,7 +4832,7 @@ const lastSavedLabel = computed(() => {
 .page-modal__eyebrow { font-family: var(--font-body); font-size: 10px; font-weight: 700; letter-spacing: 0.16em; color: var(--color-fog); text-transform: uppercase; }
 .page-modal__eyebrow--danger { color: var(--color-danger); }
 .page-modal__title { font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--color-ink); margin: 4px 0 0; }
-.page-modal__close { width: 30px; height: 30px; border-radius: 999px; background: var(--color-surface); border: 0; color: var(--color-ink); font-size: 18px; line-height: 1; cursor: pointer; padding: 0; flex-shrink: 0; }
+.page-modal__close { width: 30px; height: 30px; border-radius: 999px; background: var(--color-surface); border: 0; color: var(--color-ink); font-size: 18px; line-height: 1; cursor: pointer; padding: 0; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; }
 .page-modal__close:hover { background: var(--color-hairline); }
 .page-modal__body { display: flex; flex-direction: column; gap: 14px; padding: 12px 22px 6px; }
 .page-modal__field { display: flex; flex-direction: column; gap: 6px; }

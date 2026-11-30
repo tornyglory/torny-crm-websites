@@ -1685,7 +1685,7 @@ function toggleIntegration(id: string) {
 .badge--muted { background: var(--color-hairline); color: var(--color-graphite); }
 .badge--soft { background: var(--color-accent-soft); color: var(--color-accent-strong); }
 
-.btn { padding: 9px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+.btn { padding: 9px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; }
 .btn--primary { background: var(--color-ink); color: #fff; }
 .btn--outline { background: transparent; color: var(--color-ink); border: 1px solid var(--color-hairline); }
 .btn--danger { background: var(--color-danger); color: #fff; }
@@ -1739,7 +1739,7 @@ function toggleIntegration(id: string) {
 .form .field input, .form .field select, .form .field textarea { padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-ink); background: #fff; resize: vertical; }
 .form .field input:focus, .form .field select:focus, .form .field textarea:focus { outline: none; border-color: var(--color-ink); }
 .form .field__label { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-fog); }
-.modal-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; }
+.modal-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; display: inline-flex; align-items: center; gap: 6px; }
 .modal-btn--primary { background: var(--color-ink); color: #fff; }
 .modal-btn--primary:hover:not(:disabled) { background: var(--color-graphite); }
 .modal-btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -1795,10 +1795,10 @@ function toggleIntegration(id: string) {
 
 .tier__saving--pending { color: var(--color-accent-strong); }
 .tier__head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.primary-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; background: var(--color-ink); color: #fff; }
+.primary-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; background: var(--color-ink); color: #fff; display: inline-flex; align-items: center; gap: 6px; }
 .primary-btn:hover:not(:disabled) { background: var(--color-graphite); }
 .primary-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.ghost-btn { padding: 9px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--color-hairline); background: transparent; color: var(--color-ink); }
+.ghost-btn { padding: 9px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--color-hairline); background: transparent; color: var(--color-ink); display: inline-flex; align-items: center; gap: 6px; }
 .ghost-btn:hover:not(:disabled) { background: var(--color-surface); border-color: var(--color-ink); }
 .ghost-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 

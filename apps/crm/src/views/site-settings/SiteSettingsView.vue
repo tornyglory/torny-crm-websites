@@ -550,7 +550,7 @@ const statusTone = (s: string) => (s === 'ok' || s === 'live' || s === 'issued' 
 .ss-field input { padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-ink); background: #fff; }
 .ss-field input:focus { outline: none; border-color: var(--color-ink); }
 .ss-check { display: flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-graphite); }
-.modal-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; }
+.modal-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; display: inline-flex; align-items: center; gap: 6px; }
 .modal-btn--primary { background: var(--color-ink); color: #fff; }
 .modal-btn--primary:hover:not(:disabled) { background: var(--color-graphite); }
 .modal-btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }

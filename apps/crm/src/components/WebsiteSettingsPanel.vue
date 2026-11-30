@@ -1634,7 +1634,7 @@ function dnsCheckKind(key: string): string {
 .ws-colour__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .ws-colour__body div { font-family: var(--font-body); font-size: 12px; color: var(--color-ink); font-weight: 600; }
 .ws-colour__row { display: flex; align-items: center; gap: 8px; }
-.ws-colour__reset { padding: 2px 10px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 10px; font-weight: 600; color: var(--color-fog); cursor: pointer; }
+.ws-colour__reset { padding: 2px 10px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 10px; font-weight: 600; color: var(--color-fog); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .ws-colour__reset:hover:not(:disabled) { border-color: var(--color-ink); color: var(--color-ink); }
 .ws-colour__reset:disabled { opacity: 0.5; cursor: not-allowed; }
 .ws-colour__badge { padding: 2px 8px; background: var(--color-surface); border-radius: 999px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-fog); font-weight: 700; }
@@ -1880,7 +1880,7 @@ function dnsCheckKind(key: string): string {
 .ws-form-field input { padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-ink); background: #fff; }
 .ws-form-field input:focus { outline: none; border-color: var(--color-ink); }
 .ws-check { display: flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-graphite); }
-.ws-modal-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; }
+.ws-modal-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; display: inline-flex; align-items: center; gap: 6px; }
 .ws-modal-btn--primary { background: var(--color-ink); color: #fff; }
 .ws-modal-btn--primary:hover:not(:disabled) { background: var(--color-graphite); }
 .ws-modal-btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }

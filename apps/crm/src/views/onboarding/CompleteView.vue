@@ -142,7 +142,7 @@ function enterDashboard() {
 .actions { display: inline-flex; align-items: center; gap: 14px; margin-top: 8px; }
 .actions__primary { display: inline-flex; align-items: center; gap: 10px; padding: 16px 32px; background: var(--color-ink); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease; }
 .actions__primary:hover { background: var(--color-graphite); }
-.actions__ghost { padding: 16px 24px; background: transparent; color: var(--color-graphite); border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; }
+.actions__ghost { padding: 16px 24px; background: transparent; color: var(--color-graphite); border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 .actions__ghost:hover { background: #fff; color: var(--color-ink); }
 
 .foot { font-family: var(--font-body); font-size: 12px; color: var(--color-mute); text-align: center; margin-top: 0; }

@@ -966,7 +966,7 @@ onBeforeUnmount(() => {
 .events__sub { font-family: var(--font-body); font-size: 14px; color: var(--color-fog); margin: 0; }
 .events__actions { display: flex; gap: 8px; }
 
-.btn { padding: 9px 14px; border: none; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn { padding: 9px 14px; border: none; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .btn--primary { background: var(--color-ink); color: #fff; }
 .btn--primary:hover { background: var(--color-graphite); }
 .btn--ghost { background: transparent; color: var(--color-ink); border: 1px solid var(--color-hairline); }
@@ -1073,7 +1073,7 @@ onBeforeUnmount(() => {
 .switch__knob { width: 18px; height: 18px; border-radius: 999px; background: #fff; transition: transform 0.15s ease; }
 .switch.is-on .switch__knob { transform: translateX(16px); }
 
-.modal-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; }
+.modal-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; display: inline-flex; align-items: center; gap: 6px; }
 .modal-btn--primary { background: var(--color-ink); color: #fff; }
 .modal-btn--primary:hover:not(:disabled) { background: var(--color-graphite); }
 .modal-btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }

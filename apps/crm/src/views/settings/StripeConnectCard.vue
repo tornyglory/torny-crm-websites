@@ -294,7 +294,7 @@ const variant = computed<Variant>(() => {
 .pill--danger { background: #FEE2E2; color: #991B1B; }
 .pill--mute { background: var(--color-surface); color: var(--color-fog); border: 1px solid var(--color-hairline); }
 
-.btn { padding: 10px 18px; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn { padding: 10px 18px; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn--ink { background: var(--color-ink); color: #fff; }
 .btn--ink:hover:not(:disabled) { background: var(--color-graphite); }

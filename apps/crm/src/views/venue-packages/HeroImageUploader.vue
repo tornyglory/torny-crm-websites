@@ -157,7 +157,7 @@ function onAltInput(e: Event): void {
 
 .hu__file-input { display: none; }
 
-.hu__btn { padding: 7px 14px; border-radius: 999px; border: 0; background: #fff; color: var(--color-ink); font-family: var(--font-body); font-size: 12px; font-weight: 600; cursor: pointer; }
+.hu__btn { padding: 7px 14px; border-radius: 999px; border: 0; background: #fff; color: var(--color-ink); font-family: var(--font-body); font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .hu__btn:hover:not(:disabled) { background: var(--color-surface); }
 .hu__btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .hu__btn--ghost { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.4); }

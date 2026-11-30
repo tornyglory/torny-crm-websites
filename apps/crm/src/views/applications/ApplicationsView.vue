@@ -270,7 +270,7 @@ function openDetail(row: ApplicationRow) {
 .row__actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
 .row__chev { color: var(--color-mute); font-size: 20px; padding-left: 4px; flex-shrink: 0; }
 
-.btn { padding: 8px 14px; border: none; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn { padding: 8px 14px; border: none; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn--approve { background: var(--color-ink); color: #fff; }
 .btn--approve:hover:not(:disabled) { background: var(--color-graphite); }

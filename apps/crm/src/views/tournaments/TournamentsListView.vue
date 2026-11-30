@@ -356,7 +356,7 @@ const tabCounts = computed<Record<string, number>>(() => backendCounts.value)
 .date-range__label { font-family: var(--font-mono); font-size: 10px; color: var(--color-fog); letter-spacing: 0.12em; font-weight: 600; text-transform: uppercase; }
 .date-range__sep { color: var(--color-mute); }
 .date-range__picker { width: 160px; }
-.reset-btn { padding: 8px 14px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--color-fog); cursor: pointer; }
+.reset-btn { padding: 8px 14px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--color-fog); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .reset-btn:hover { color: var(--color-ink); border-color: var(--color-ink); }
 .tabs { display: flex; gap: 4px; margin-bottom: 20px; padding: 4px; background: var(--color-surface); border-radius: 999px; width: fit-content; }
 .tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: transparent; border: 0; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-fog); cursor: pointer; text-transform: capitalize; }

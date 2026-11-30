@@ -961,7 +961,7 @@ watch(() => clubStore.current?.id, loadTemplate)
 .wz__status-num { font-family: var(--font-mono); font-weight: 600; color: var(--color-ink); letter-spacing: 0.02em; }
 
 /* Buttons (list mode + legacy) */
-.btn { padding: 9px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+.btn { padding: 9px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; }
 .btn--primary { background: var(--color-ink); color: #fff; }
 .btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn--outline { background: transparent; color: var(--color-ink); border: 1px solid var(--color-hairline); }
@@ -970,7 +970,7 @@ watch(() => clubStore.current?.id, loadTemplate)
 /* Modal contents */
 .confirm__body { font-family: var(--font-body); font-size: 14px; color: var(--color-graphite); line-height: 1.55; margin: 0 0 8px; }
 .confirm__hint { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); margin: 0; }
-.modal-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; }
+.modal-btn { padding: 9px 16px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; display: inline-flex; align-items: center; gap: 6px; }
 .modal-btn--primary { background: var(--color-ink); color: #fff; }
 .modal-btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .modal-btn--outline { background: transparent; color: var(--color-ink); border: 1px solid var(--color-hairline); }

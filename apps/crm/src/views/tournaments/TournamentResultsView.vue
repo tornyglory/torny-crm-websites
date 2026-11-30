@@ -356,6 +356,6 @@ function teamLabel(entry: TournamentResultEntry): string {
 .tr__complete input { cursor: pointer; }
 .tr__complete-hint { color: var(--color-fog); font-size: 11px; }
 .tr__footer-actions { display: flex; gap: 8px; }
-.primary-btn { padding: 10px 18px; background: var(--color-ink); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; }
+.primary-btn { padding: 10px 18px; background: var(--color-ink); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

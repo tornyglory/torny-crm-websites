@@ -198,7 +198,7 @@ const visibleCount = computed(() => selections.value.length)
 .badge--muted { background: var(--color-hairline); color: var(--color-graphite); }
 .badge--danger { background: #FEE2E2; color: #991B1B; }
 
-.btn { padding: 9px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+.btn { padding: 9px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; }
 .btn--primary { background: var(--color-ink); color: #fff; }
 
 @media (max-width: 767px) {

@@ -132,7 +132,7 @@ async function submit() {
 
 .susp__error { font-family: var(--font-body); font-size: 13px; color: var(--color-danger); background: color-mix(in oklab, var(--color-danger) 8%, #fff); padding: 10px 12px; border-radius: 8px; }
 
-.susp__btn { padding: 10px 20px; font-family: var(--font-body); font-size: 13px; font-weight: 600; background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-hairline); border-radius: 999px; cursor: pointer; }
+.susp__btn { padding: 10px 20px; font-family: var(--font-body); font-size: 13px; font-weight: 600; background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-hairline); border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .susp__btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .susp__btn--primary { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
 .susp__btn--danger { background: var(--color-danger); color: #fff; border-color: var(--color-danger); }

@@ -1025,6 +1025,20 @@ export interface BlockContext {
     display_order: number
     is_active: boolean
   }>
+  /** Public venue packages with their hero image URLs. Populated from
+   *  `GET /public/clubs/:slug/venue-packages` on the host side. Blocks
+   *  that display spaces / packages visually (VenueSpacesBlock) can
+   *  match by slug or name and fall back to the package's
+   *  `hero_image_url` when their own `imageUrl` isn't populated —
+   *  so admins don't have to re-upload images they've already
+   *  attached in the Venue Packages page. */
+  venuePackages?: Array<{
+    id: number
+    slug: string
+    name: string
+    hero_image_url: string | null
+    hero_image_alt?: string | null
+  }>
 }
 
 /** Injection key. Use `Symbol.for` so multiple package versions share the same key. */

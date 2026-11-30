@@ -29,6 +29,10 @@ const { facets: publicFacets } = usePublicFacets()
 // drives per-section visibility on the public MembershipJoinFormBlock
 // (admins can hide About you / Address / etc. from the modal).
 const { variant: publicVariant } = useVariant()
+// Venue packages — surface the hero images so VenueSpacesBlock can
+// fall back to a package's hero when a space's own `imageUrl` is
+// empty. Avoids admins having to re-upload the same image twice.
+const { packages: publicVenuePackages } = useVenuePackages()
 
 const blocks = computed<Block[] | null>(() => {
   const raw = site.value?.pages?.[props.slug]?.blocks
@@ -77,6 +81,7 @@ provide(BLOCK_CONTEXT_KEY, computed<BlockContext>(() => ({
   hours: site.value?.hours ?? [],
   customFacets: publicFacets.value ?? [],
   joinFormSections: publicVariant.value?.join_form_sections ?? [],
+  venuePackages: publicVenuePackages.value ?? [],
 })))
 </script>
 

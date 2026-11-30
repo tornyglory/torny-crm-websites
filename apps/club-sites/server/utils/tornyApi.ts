@@ -420,6 +420,34 @@ export async function fetchCustomFacets(slug: string): Promise<CustomFacet[]> {
   }
 }
 
+/** Minimal venue-package shape the public blocks need for image +
+ *  name matching. The real `/venue-packages` response is richer but
+ *  blocks that just want an image fallback only care about these. */
+export interface PublicVenuePackageSummary {
+  id: number
+  slug: string
+  name: string
+  hero_image_url: string | null
+  hero_image_alt?: string | null
+}
+
+export async function fetchVenuePackages(
+  slug: string,
+): Promise<PublicVenuePackageSummary[]> {
+  const config = useRuntimeConfig()
+  try {
+    const res = await $fetch<Envelope<{ packages: PublicVenuePackageSummary[] }>>(
+      `/public/clubs/${encodeURIComponent(slug)}/venue-packages`,
+      // Venue-stack endpoint — keys on the canonical slug (brief 110).
+      { baseURL: config.tornyVenueBaseUrl as string },
+    )
+    const packages = res?.data?.packages
+    return Array.isArray(packages) ? packages : []
+  } catch {
+    return []
+  }
+}
+
 // Generic passthrough for anything else on the public surface.
 //
 // Nitro's `$fetch<T>()` overloads treat known internal paths as

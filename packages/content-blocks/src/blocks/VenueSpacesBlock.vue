@@ -39,13 +39,32 @@ const TONE_GRADIENTS: Record<VenueTone, string> = {
 }
 const TONE_ROTATION: VenueTone[] = ['tangerine', 'mint', 'ink', 'violet', 'sky', 'accent']
 
+/** Look up a venue package by matching the space's name (case-insensitive,
+ *  trimmed). Admins who've uploaded a hero image on the Venue Packages
+ *  page don't need to re-upload it into the block — if the names match,
+ *  the block falls back to the package's hero_image_url. */
+function matchingPackageImage(space: VenueSpaceItem): string | null {
+  const packages = ctx.value?.venuePackages
+  if (!packages || packages.length === 0) return null
+  const norm = (s: string) => s.trim().toLowerCase()
+  const name = norm(space.name)
+  const match = packages.find((p) => norm(p.name) === name)
+  return match?.hero_image_url ?? null
+}
+
 /** Image goes on --slab-image so it can be filtered via a ::before
  *  pseudo without affecting the slab's children. Gradient fallback
- *  stays on the element. Brief 79. */
+ *  stays on the element. Brief 79.
+ *
+ *  Resolution order: explicit `space.imageUrl` → matching Venue Package
+ *  hero image (by name) → coloured tone gradient. The package fallback
+ *  means admins who've already uploaded a hero on the Venue Packages
+ *  page get it reflected on the website block automatically. */
 function slabStyle(space: VenueSpaceItem, index: number): Record<string, string> {
   const out: Record<string, string> = {}
-  if (space.imageUrl) {
-    out['--slab-image'] = `linear-gradient(160deg, rgba(0,0,0,0.05), rgba(0,0,0,0.28)), url("${space.imageUrl}")`
+  const imageUrl = space.imageUrl || matchingPackageImage(space)
+  if (imageUrl) {
+    out['--slab-image'] = `linear-gradient(160deg, rgba(0,0,0,0.05), rgba(0,0,0,0.28)), url("${imageUrl}")`
   } else {
     const tone = space.tone ?? TONE_ROTATION[index % TONE_ROTATION.length]!
     out.background = TONE_GRADIENTS[tone] ?? TONE_GRADIENTS.tangerine!

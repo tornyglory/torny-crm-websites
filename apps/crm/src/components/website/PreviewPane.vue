@@ -25,7 +25,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Block, BlockContext } from '@torny/content-blocks'
-import { CRM_BASE, publicFetch } from '@torny/api-client'
+import { CRM_BASE, publicFetch, venuePackages as venuePackagesApi } from '@torny/api-client'
 import {
   PREVIEW_ORIGIN_TAG,
   isTornyPreviewMessage,
@@ -166,6 +166,10 @@ interface PublicSitePayload {
 
 const sitePayload = ref<PublicSitePayload | null>(null)
 const sitePayloadLoading = ref(false)
+/** Venue packages carry hero images that VenueSpacesBlock can use as a
+ *  fallback when a space's own `imageUrl` is empty. Fetched off the
+ *  Venue stack (brief 110 — keys on canonical slug). */
+const venuePkgs = ref<NonNullable<BlockContext['venuePackages']>>([])
 
 /** Fetch the public /site payload for the current club. Called on mount
  *  + whenever the subdomain changes. Silent on failure — the preview
@@ -185,6 +189,27 @@ async function fetchSitePayload(): Promise<void> {
     sitePayload.value = null
   } finally {
     sitePayloadLoading.value = false
+  }
+}
+
+/** Fetch the public venue-packages list for the current club. Fires in
+ *  parallel with the /site fetch. Silent on failure — empty list just
+ *  means VenueSpacesBlock renders the gradient fallback. */
+async function fetchVenuePackages(): Promise<void> {
+  const slug = clubStore.current?.slug ?? clubStore.current?.subdomain ?? null
+  if (!slug) { venuePkgs.value = []; return }
+  try {
+    const res = await venuePackagesApi.listPublic(slug)
+    // listPublic returns { packages }; we only need the summary fields.
+    venuePkgs.value = (res.packages ?? []).map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      hero_image_url: p.hero_image_url ?? null,
+      hero_image_alt: p.hero_image_alt ?? null,
+    }))
+  } catch {
+    venuePkgs.value = []
   }
 }
 
@@ -211,6 +236,7 @@ function buildContext(): HostContextMessage | null {
     hours: site?.hours ?? [],
     customFacets: [],
     joinFormSections: [],
+    venuePackages: venuePkgs.value,
   }
   return { kind: 'context', origin: PREVIEW_ORIGIN_TAG, context }
 }
@@ -234,7 +260,9 @@ function postContext() {
 watch(
   () => clubStore.current?.subdomain ?? clubStore.current?.slug ?? null,
   async () => {
-    await fetchSitePayload()
+    // Both fetches are independent — fire in parallel and post context
+    // after both settle so blocks get the full picture in one update.
+    await Promise.all([fetchSitePayload(), fetchVenuePackages()])
     postContext()
   },
   { immediate: true },

@@ -219,7 +219,14 @@ function formatBond(cents: number): string {
 .card:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .card--archived { opacity: 0.75; }
 
-.card__media { position: relative; aspect-ratio: 16 / 9; background: var(--color-surface); display: flex; align-items: center; justify-content: center; color: var(--color-fog); }
+/* `flex-shrink: 0` is load-bearing. Without it, the media can shrink
+ * below its aspect-ratio-calculated height when the card's flex column
+ * has a defined height (from `height: 100%` on `.card`) and the body
+ * wants to grow — the browser resolves the conflict by squeezing the
+ * media, which produced the inconsistent image heights across the grid.
+ * Locking flex-shrink to 0 forces the body to take the remaining space
+ * instead. */
+.card__media { position: relative; aspect-ratio: 16 / 9; width: 100%; flex-shrink: 0; background: var(--color-surface); display: flex; align-items: center; justify-content: center; color: var(--color-fog); }
 .card__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .card__media-placeholder { color: var(--color-fog); }
 .card__status { position: absolute; top: 10px; right: 10px; padding: 3px 8px; border-radius: 999px; font-family: var(--font-body); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }

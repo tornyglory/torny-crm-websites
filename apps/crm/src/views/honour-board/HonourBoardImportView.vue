@@ -199,31 +199,72 @@ function handleDrop(e: DragEvent) {
   if (file) readFile(file)
 }
 
+/** CSV-escape a value — quote if it contains comma, quote, or newline. */
+function csvCell(value: string): string {
+  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`
+  return value
+}
+
+/** Build a sample CSV that uses the club's real categories (preset-seeded
+ *  + any custom categories added via brief 128's format editor) so the
+ *  owner sees the exact category spellings they should be using. Falls
+ *  back to generic placeholders when the club has no categories yet. */
+function buildSampleCsv(): string {
+  // Pick up to three of the club's categories; stable ordering by
+  // sort_order so re-opening the view gives the same sample.
+  const picks = [...clubCategories.value]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .slice(0, 3)
+    .map((c) => c.name)
+  const [c1, c2, c3] = [
+    picks[0] ?? "Men's Singles",
+    picks[1] ?? picks[0] ?? "Men's Pairs",
+    picks[2] ?? picks[0] ?? "Men's Fours",
+  ]
+
+  if (mode.value === 'wide') {
+    return [
+      'Category,Year,Awarded date,Note,Runner-up,Score,Player 1,Position 1,Player 2,Position 2,Player 3,Position 3,Player 4,Position 4',
+      [csvCell(c1), '1998', '1998-11-14', "First win since '87", 'B. Patel', '21-18', 'Arthur Keene', '', '', '', '', '', '', ''].join(','),
+      [csvCell(c2), '2001', '', '', '', '', 'Arthur Keene', 'Skip', 'Peter Lau', 'Lead', '', '', '', ''].join(','),
+      [csvCell(c3), '2001', '', '', '', '', 'Arthur Keene', 'Skip', 'Peter Lau', 'Third', 'Mani Patel', 'Second', 'Toby Vercoe', 'Lead'].join(','),
+      [csvCell(c1), '2010', '', '', '', '', 'Nev Rodda', '', '', '', '', '', '', ''].join(','),
+    ].join('\n')
+  }
+  return [
+    'Category,Year,Entry key,Awarded date,Note,Runner-up,Score,Player,Position',
+    [csvCell(c1), '2024', '2024-A', '', '', 'St Kilda', '241/8 d 237', 'A. Kumar', 'Captain'].join(','),
+    [csvCell(c1), '2024', '2024-A', '', '', 'St Kilda', '241/8 d 237', 'B. Smith', 'Vice-Captain'].join(','),
+    [csvCell(c1), '2024', '2024-A', '', '', 'St Kilda', '241/8 d 237', 'C. Lee', 'Wicket-keeper'].join(','),
+    [csvCell(c1), '2024', '2024-A', '', '', 'St Kilda', '241/8 d 237', 'D. Nguyen', 'Opener'].join(','),
+    [csvCell(c2), '2024', '2024-R', '', '', 'Hawthorn', '189 d 175', 'F. Patel', 'Captain'].join(','),
+    [csvCell(c2), '2024', '2024-R', '', '', 'Hawthorn', '189 d 175', 'G. Wills', 'Vice-Captain'].join(','),
+  ].join('\n')
+}
+
+function sampleFilename(): string {
+  return `honour-board-sample-${mode.value}.csv`
+}
+
 function loadSample() {
-  const sample = mode.value === 'wide'
-    ? [
-        'Category,Year,Awarded date,Note,Runner-up,Score,Player 1,Position 1,Player 2,Position 2,Player 3,Position 3,Player 4,Position 4',
-        'Men\'s Singles,1998,1998-11-14,First win since \'87,B. Patel,21-18,Arthur Keene,,,,,,,',
-        'Men\'s Pairs,2001,,,,,Arthur Keene,Skip,Peter Lau,Lead,,,,',
-        'Men\'s Fours,2001,,,,,Arthur Keene,Skip,Peter Lau,Third,Mani Patel,Second,Toby Vercoe,Lead',
-        'Women\'s Singles,2003,2003-10-05,,A. Williams,21-14,Rachel Beale,,,,,,,',
-        'Men\'s Singles,2010,,,,,Nev Rodda,,,,,,,',
-      ].join('\n')
-    : [
-        'Category,Year,Entry key,Awarded date,Note,Runner-up,Score,Player,Position',
-        'Premiership XI,2024,2024-A,,,St Kilda,241/8 d 237,A. Kumar,Captain',
-        'Premiership XI,2024,2024-A,,,St Kilda,241/8 d 237,B. Smith,Vice-Captain',
-        'Premiership XI,2024,2024-A,,,St Kilda,241/8 d 237,C. Lee,Wicket-keeper',
-        'Premiership XI,2024,2024-A,,,St Kilda,241/8 d 237,D. Nguyen,Opener',
-        'Premiership XI,2024,2024-A,,,St Kilda,241/8 d 237,E. O\'Shea,Opener',
-        'Reserves,2024,2024-R,,,Hawthorn,189 d 175,F. Patel,Captain',
-        'Reserves,2024,2024-R,,,Hawthorn,189 d 175,G. Wills,Vice-Captain',
-      ].join('\n')
+  const sample = buildSampleCsv()
   rawCsv.value = sample
-  originalFilename.value = mode.value === 'wide'
-    ? 'sample-honour-board-wide.csv'
-    : 'sample-honour-board-long.csv'
+  originalFilename.value = sampleFilename()
   parseCsv(sample)
+}
+
+/** Trigger a browser download of the sample CSV so the owner can open it
+ *  in Excel / Numbers, edit against their own history, and re-upload. */
+function downloadSample() {
+  const blob = new Blob([buildSampleCsv()], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = sampleFilename()
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
 }
 
 // Re-run auto-map when mode toggles mid-session.
@@ -531,7 +572,19 @@ const activeCoreFields = computed(() =>
           @input="handlePasteChange"
           rows="6"
         />
-        <button class="btn btn--ghost" @click="loadSample">Load sample ({{ mode }})</button>
+        <div class="dropzone__samples">
+          <button class="btn btn--ghost" @click="loadSample">Load sample inline</button>
+          <button class="btn btn--ghost" @click="downloadSample">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+            Download sample CSV
+          </button>
+          <span v-if="clubCategories.length > 0" class="dropzone__samples-hint">
+            Uses your club's categor{{ clubCategories.length === 1 ? 'y' : 'ies' }} ({{ Math.min(3, clubCategories.length) }} shown) so the spellings line up.
+          </span>
+          <span v-else class="dropzone__samples-hint">
+            Generic placeholders — add categories first, then re-open this wizard to get a sample that uses your real ones.
+          </span>
+        </div>
       </div>
 
       <div v-if="parseError" class="alert alert--warn">{{ parseError }}</div>
@@ -795,6 +848,8 @@ const activeCoreFields = computed(() =>
 .dropzone__link { color: var(--color-accent); text-decoration: underline; }
 .dropzone__or { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-fog); }
 .dropzone__paste { width: 100%; min-height: 110px; padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; background: #fff; resize: vertical; }
+.dropzone__samples { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dropzone__samples-hint { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); flex-basis: 100%; }
 
 .parsed-summary { font-family: var(--font-body); font-size: 12px; color: var(--color-graphite); }
 

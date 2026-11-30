@@ -31,3 +31,8 @@ coverage/
 .nyc_output/
 
 *.tsbuildinfo
+
+# Playwright MCP + ad-hoc screenshots left behind from live preview work.
+.playwright-mcp/
+/preview-*.png
+/sign-in-check.png

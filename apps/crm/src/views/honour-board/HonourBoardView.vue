@@ -205,18 +205,6 @@ async function submitCategory() {
   }
 }
 
-async function seedDefaults() {
-  const cid = clubId.value
-  if (cid == null) return
-  try {
-    const added = await honourBoard.seedDefaults(cid)
-    toast.success(`Seeded ${added.length} standard categories.`)
-    await loadCategories()
-  } catch (err) {
-    toast.error(errMessage(err, 'Could not seed defaults.'))
-  }
-}
-
 // ── Category presets (brief 128 §3) ──────────────────────────
 //
 // Replaces the blind "seed defaults" flow with a modal that lets admins
@@ -850,8 +838,7 @@ watch(activeCategoryId, () => {
       </p>
       <div class="empty-state__actions">
         <!-- Brief 128 §4.2 — presets modal lets admins cherry-pick
-             the standard set per sport. Legacy seedDefaults still
-             works but the pickable UI is better UX. -->
+             the standard set per sport. -->
         <button class="btn btn--primary" @click="openPresetModal">Pick standard categories</button>
         <button class="btn btn--ghost" @click="openCatCreate">+ Add one manually</button>
       </div>

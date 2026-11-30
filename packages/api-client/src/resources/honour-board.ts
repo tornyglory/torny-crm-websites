@@ -322,27 +322,6 @@ export async function deleteCategory(
   )
 }
 
-/** Seeds the standard categories for the club's sport. Safe to re-run
- *  (skips duplicates).
- *
- *  Brief 128 §3.3 — legacy path kept alive. Now reads the same
- *  per-sport preset table as `listCategoryPresets` / `applyCategoryPresets`,
- *  so behaviour is sport-agnostic even though the URL still says
- *  "honour-categories/seed-defaults". New code should prefer the pair
- *  of presets endpoints (the admin gets a multi-select); this stays
- *  as a one-click shortcut and for backwards-compat with any existing
- *  call-site. */
-export async function seedDefaults(
-  clubId: number,
-  opts: { signal?: AbortSignal } = {},
-): Promise<HonourCategory[]> {
-  const res = await authedFetch<Envelope<HonourCategory[]>>(
-    `${MEDIA_BASE}/clubs/${clubId}/honour-categories/seed-defaults`,
-    { method: 'POST', body: '{}', signal: opts.signal },
-  )
-  return res.data
-}
-
 // ── Entries ───────────────────────────────────────────────────────
 
 export async function listEntries(

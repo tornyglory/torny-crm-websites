@@ -354,7 +354,9 @@ async function saveFormat() {
     formatEditorError.value = 'Label is required.'
     return
   }
-  const pc = formatEditorForm.player_count.trim()
+  // Vue coerces <input type="number"> to Number (or '' when cleared), so
+  // normalise both shapes to a trimmed string before parsing.
+  const pc = String(formatEditorForm.player_count ?? '').trim()
   // Empty string → null (unsized format per brief 128 §2.2).
   const playerCount = pc === '' ? null : Number(pc)
   if (pc !== '' && (!Number.isInteger(playerCount) || (playerCount as number) <= 0)) {

@@ -11,9 +11,10 @@
  * When the backend ships, the stubbed step 4/5 can be swapped for real
  * `honourBoardImport.preview()` / `.commit()` calls.
  */
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { honourBoard, ApiError, type HonourCategory } from '@torny/api-client'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -356,6 +357,67 @@ const assembledRows = computed<AssembledRow[]>(() => {
   return mode.value === 'wide' ? assembleWide() : assembleLong()
 })
 
+// ── Category resolution — brief 127 §6 steps 1 + 2, client-side ──
+// Fetches the club's full category list (globals + any custom
+// categories the club has set up) and auto-accepts a CSV category
+// that matches exactly or case-insensitively. Step 3 (slug match)
+// stays on the backend because the authed HonourCategory doesn't
+// expose `slug`. Rows that don't resolve here surface as "Unknown
+// category" so the owner fixes them before shipping to backend.
+const clubCategories = ref<HonourCategory[]>([])
+const categoriesLoading = ref(false)
+const categoriesError = ref<string | null>(null)
+
+onMounted(async () => {
+  const cid = targetClubId.value
+  if (cid == null) return
+  categoriesLoading.value = true
+  try {
+    clubCategories.value = await honourBoard.listCategories(cid)
+  } catch (err) {
+    categoriesError.value = err instanceof ApiError
+      ? err.message
+      : 'Could not load your honour-board categories.'
+  } finally {
+    categoriesLoading.value = false
+  }
+})
+
+type CategoryMatch =
+  | { matched: true; categoryId: number; name: string; matchedVia: 'exact' | 'case_insensitive' }
+  | { matched: false }
+
+function resolveCategory(name: string): CategoryMatch {
+  const trimmed = name.trim()
+  if (!trimmed) return { matched: false }
+  // 1. exact match (case-sensitive) — brief §6.1
+  const exact = clubCategories.value.find((c) => c.name === trimmed)
+  if (exact) return { matched: true, categoryId: exact.category_id, name: exact.name, matchedVia: 'exact' }
+  // 2. case-insensitive — brief §6.2
+  const lower = trimmed.toLowerCase()
+  const ci = clubCategories.value.find((c) => c.name.toLowerCase() === lower)
+  if (ci) return { matched: true, categoryId: ci.category_id, name: ci.name, matchedVia: 'case_insensitive' }
+  return { matched: false }
+}
+
+interface ResolvedRow extends AssembledRow { resolution: CategoryMatch }
+
+const resolvedRows = computed<ResolvedRow[]>(() =>
+  assembledRows.value.map((r) => ({ ...r, resolution: resolveCategory(r.category) })),
+)
+
+/** Unique CSV category strings that didn't resolve, deduped and sorted.
+ *  Surfaced in the review step so the owner sees the exact spellings
+ *  that need fixing — either in the spreadsheet or by adding a new
+ *  category on the honour board first. */
+const unknownCategoryNames = computed<string[]>(() => {
+  const set = new Set<string>()
+  for (const r of resolvedRows.value) {
+    if (!r.resolution.matched && r.category) set.add(r.category)
+  }
+  return [...set].sort()
+})
+
 const payloadJson = computed(() => {
   const rows = assembledRows.value.map((r) => {
     const { _entryKey, ...rest } = r
@@ -366,13 +428,15 @@ const payloadJson = computed(() => {
 })
 
 const summary = computed(() => {
-  const rows = assembledRows.value
+  const rows = resolvedRows.value
   return {
     rows: rows.length,
     playersTotal: rows.reduce((a, r) => a + r.players.length, 0),
     missingCategory: rows.filter((r) => !r.category).length,
     missingYear: rows.filter((r) => r.year == null).length,
     noPlayers: rows.filter((r) => r.players.length === 0).length,
+    unknownCategory: rows.filter((r) => r.category && !r.resolution.matched).length,
+    autoAccepted: rows.filter((r) => r.resolution.matched).length,
   }
 })
 
@@ -563,6 +627,9 @@ const activeCoreFields = computed(() =>
       <h2 class="card__title">Review before you look at the payload</h2>
       <p class="card__sub">Sanity-check what the wizard assembled. Red counters below are rows the backend will reject — fix the spreadsheet or the mapping before you ship this for real.</p>
 
+      <div v-if="categoriesLoading" class="parsed-summary">Loading your honour-board categories…</div>
+      <div v-else-if="categoriesError" class="alert alert--warn">{{ categoriesError }}</div>
+
       <div class="summary">
         <div class="summary__stat">
           <div class="summary__value">{{ summary.rows }}</div>
@@ -571,6 +638,14 @@ const activeCoreFields = computed(() =>
         <div class="summary__stat">
           <div class="summary__value">{{ summary.playersTotal }}</div>
           <div class="summary__label">Player rows</div>
+        </div>
+        <div class="summary__stat summary__stat--ok">
+          <div class="summary__value">{{ summary.autoAccepted }}</div>
+          <div class="summary__label">Auto-matched category</div>
+        </div>
+        <div class="summary__stat" :class="{ 'summary__stat--danger': summary.unknownCategory > 0 }">
+          <div class="summary__value">{{ summary.unknownCategory }}</div>
+          <div class="summary__label">Unknown category</div>
         </div>
         <div class="summary__stat" :class="{ 'summary__stat--danger': summary.missingCategory > 0 }">
           <div class="summary__value">{{ summary.missingCategory }}</div>
@@ -591,6 +666,20 @@ const activeCoreFields = computed(() =>
         <span v-if="targetClubId == null" class="target__warn">
           — no owner / admin club found; fix roles before importing.
         </span>
+        <span v-else class="target__hint">
+          · {{ clubCategories.length }} categor{{ clubCategories.length === 1 ? 'y' : 'ies' }} already exist, including any custom ones you've added
+        </span>
+      </div>
+
+      <!-- Spell-check — the exact CSV strings the backend would reject with
+           `unknown_category`. Owner's fix is either to correct the
+           spreadsheet or to create the category on the honour board first. -->
+      <div v-if="unknownCategoryNames.length" class="alert alert--warn">
+        <strong>{{ unknownCategoryNames.length }}</strong> categor{{ unknownCategoryNames.length === 1 ? 'y was' : 'ies were' }} not recognised:
+        <ul class="unknown-list">
+          <li v-for="name in unknownCategoryNames" :key="name"><code>{{ name }}</code></li>
+        </ul>
+        Fix the spelling in your CSV, or add the missing categor{{ unknownCategoryNames.length === 1 ? 'y' : 'ies' }} to your honour board first — the backend will refuse rows that don't resolve.
       </div>
 
       <table class="preview-table">
@@ -598,9 +687,19 @@ const activeCoreFields = computed(() =>
           <tr><th>Row</th><th>Category</th><th>Year</th><th>Players</th><th>Note</th></tr>
         </thead>
         <tbody>
-          <tr v-for="r in assembledRows.slice(0, 20)" :key="r.rowNumber">
+          <tr v-for="r in resolvedRows.slice(0, 20)" :key="r.rowNumber">
             <td class="preview-table__num">{{ r.rowNumber }}</td>
-            <td :class="{ 'preview-table__err': !r.category }">{{ r.category || '—' }}</td>
+            <td :class="{ 'preview-table__err': !r.category || !r.resolution.matched }">
+              {{ r.category || '—' }}
+              <span
+                v-if="r.resolution.matched"
+                class="chip chip--ok"
+                :title="r.resolution.matchedVia === 'exact' ? 'Exact match against an existing category.' : 'Case-insensitive match — backend will accept but flag with category_matched_loose.'"
+              >
+                {{ r.resolution.matchedVia === 'exact' ? 'matched' : 'close match' }}
+              </span>
+              <span v-else-if="r.category" class="chip chip--err" title="No existing category matched this string.">unknown</span>
+            </td>
             <td :class="{ 'preview-table__err': r.year == null }">{{ r.year ?? '—' }}</td>
             <td>
               <span v-for="(p, i) in r.players" :key="i" class="player-chip">
@@ -612,8 +711,8 @@ const activeCoreFields = computed(() =>
           </tr>
         </tbody>
       </table>
-      <p v-if="assembledRows.length > 20" class="preview-table__more">
-        …and {{ assembledRows.length - 20 }} more rows. Full payload on the next step.
+      <p v-if="resolvedRows.length > 20" class="preview-table__more">
+        …and {{ resolvedRows.length - 20 }} more rows. Full payload on the next step.
       </p>
 
       <div class="foot">
@@ -718,10 +817,17 @@ const activeCoreFields = computed(() =>
 .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
 .summary__stat { padding: 12px 14px; border: 1px solid var(--color-hairline); border-radius: 10px; background: #fff; }
 .summary__stat--danger { border-color: #FCA5A5; background: #FEF2F2; }
+.summary__stat--ok { border-color: #86EFAC; background: #F0FDF4; }
 .summary__value { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--color-ink); }
 .summary__label { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-fog); margin-top: 2px; }
 
 .target { font-family: var(--font-body); font-size: 13px; color: var(--color-graphite); }
+.target__hint { color: var(--color-fog); }
+.unknown-list { margin: 6px 0 2px; padding-left: 20px; font-family: var(--font-body); font-size: 12px; }
+.unknown-list code { font-family: var(--font-mono); font-size: 11px; background: #fff; padding: 1px 4px; border-radius: 4px; border: 1px solid #FCA5A5; }
+.chip { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-family: var(--font-body); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: middle; }
+.chip--ok { background: #DCFCE7; color: #166534; }
+.chip--err { background: #FEE2E2; color: #991B1B; }
 .target__warn { color: #B91C1C; margin-left: 6px; }
 
 .preview-table { width: 100%; border-collapse: collapse; font-family: var(--font-body); font-size: 12px; }

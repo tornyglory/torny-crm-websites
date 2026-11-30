@@ -313,6 +313,10 @@ Per row, given the CSV's `category` string and the club's existing categories:
 
 **Why no auto-create:** categories are long-lived structural data; letting the importer invent "Mn's Sinlges" because of a typo would poison every future block that pins to a category slug. Force a curation step. Same reasoning as event-type creation in brief 28.
 
+**Globals vs custom are equal citizens.** The club's existing categories list — fetched via `GET /clubs/{club_id}/honour-categories` — already contains the union of (standard preset-seeded categories like "Men's Singles") and (any custom categories the club added, including those backed by club-owned formats from brief 128 like "Service Award" or "Premiership XI"). The resolver treats them identically; there is no "standard-only" fast-path. If a club has added a custom "Senior Seven" category, a CSV row with `category: "Senior Seven"` auto-resolves without any extra configuration.
+
+**FE pre-flight.** The wizard calls `listCategories` on mount and runs steps 1 + 2 of this algorithm client-side before it ever POSTs to `/preview`. Rows that resolve show a "matched" / "close match" chip in the review table; rows that don't surface in an "Unknown categories" callout with the exact spellings that would be rejected. This turns the preview step into a confirmation rather than a discovery; the backend's §4.2 `resolvedCategory.matchedVia` is treated as authoritative on commit, but the FE has already caught the typos. Step 3 (slug match) stays server-side — the authed `HonourCategory` shape doesn't currently expose `slug`.
+
 ---
 
 ## 7. Player match algorithm

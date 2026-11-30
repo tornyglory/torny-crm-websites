@@ -796,6 +796,16 @@ watch(activeCategoryId, () => {
         <button v-if="categories.length" class="btn btn--ghost" @click="openPresetModal" title="Pick from the standard set for your sport.">
           + Standard set
         </button>
+        <!-- Brief 127 client-side prototype — the CSV wizard is live but
+             preview/commit stubs don't call anything real yet. -->
+        <router-link
+          v-if="categories.length"
+          :to="{ name: 'honour-board-import' }"
+          class="btn btn--ghost"
+          title="Bulk import past winners from a spreadsheet (preview only — backend not yet live)."
+        >
+          Import from CSV
+        </router-link>
         <button class="btn btn--primary" @click="openCatCreate">+ Add category</button>
       </div>
     </header>

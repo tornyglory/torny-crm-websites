@@ -82,6 +82,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'teams', name: 'teams', component: () => import('@/views/teams/TeamsView.vue'), meta: { permission: 'team_selections:read', requiresPro: true } },
       { path: 'teams/:id', name: 'team-editor', component: () => import('@/views/teams/TeamEditorView.vue'), meta: { permission: 'team_selections:read', requiresPro: true } },
       { path: 'honour-board', name: 'honour-board', component: () => import('@/views/honour-board/HonourBoardView.vue'), meta: { permission: 'honour_board:read', requiresPro: true } },
+      { path: 'honour-board/import', name: 'honour-board-import', component: () => import('@/views/honour-board/HonourBoardImportView.vue'), meta: { permission: 'honour_board:edit', requiresPro: true } },
       { path: 'tournaments', name: 'tournaments', component: () => import('@/views/tournaments/TournamentsListView.vue'), meta: { permission: 'tournaments:read', requiresPro: true } },
       { path: 'tournaments/settings', name: 'tournament-settings', component: () => import('@/views/tournaments/TournamentSettingsView.vue'), meta: { permission: 'tournaments:edit', requiresPro: true } },
       { path: 'tournaments/new', name: 'tournament-new', component: () => import('@/views/tournaments/TournamentFormView.vue'), meta: { permission: 'tournaments:edit', requiresPro: true } },

@@ -40,7 +40,23 @@ const navLinks = computed<NavLink[]>(() => {
   return header && header.length > 0 ? (header as NavLink[]) : FALLBACK_HEADER
 })
 
-const headerSticky = computed<boolean>(() => Boolean(site.value?.club?.navigation?.headerSticky))
+/** Brief 129 — chrome variants. Pulls header + footer layout slugs
+ *  from `club.chrome.{header,footer}.slug`, falling back to the
+ *  platform defaults when the backend hasn't shipped the field yet.
+ *  SiteHeader / SiteFooter are slug routers that pick the matching
+ *  variant component from this slug. */
+const chrome = computed(() => site.value?.club?.chrome)
+const headerVariantSlug = computed<string>(() => chrome.value?.header?.slug ?? 'classic')
+const footerVariantSlug = computed<string>(() => chrome.value?.footer?.slug ?? 'columns')
+/** Brief 129 §5.2 — sticky mixin no-ops when the variant isn't
+ *  sticky-safe (e.g. billboard's 180 px chrome would dominate the
+ *  viewport on scroll). */
+const headerStickyCapable = computed<boolean>(
+  () => chrome.value?.header?.capabilities?.sticky_safe ?? true,
+)
+const headerSticky = computed<boolean>(
+  () => Boolean(site.value?.club?.navigation?.headerSticky) && headerStickyCapable.value,
+)
 /** @deprecated Legacy prop — pass `headerDisplay` instead. Kept here
  *  as the fallback input to SiteHeader until every published site
  *  rolls over. */
@@ -356,6 +372,7 @@ const footerContact = computed<FooterContact>(() => {
       :logo-only="headerLogoOnly"
       :header-display="headerDisplay"
       :header-name="headerName"
+      :variant-slug="headerVariantSlug"
       @toggle-drawer="drawerOpen = !drawerOpen"
     />
 
@@ -381,6 +398,7 @@ const footerContact = computed<FooterContact>(() => {
       :legal-links="legalLinks"
       :header-name="headerName"
       :plan="clubPlan"
+      :variant-slug="footerVariantSlug"
     />
   </div>
 </template>

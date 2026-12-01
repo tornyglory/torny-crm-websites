@@ -120,6 +120,42 @@ export interface SiteClub {
   style?: SiteStyle
   color_scheme?: SiteColorScheme
   navigation?: SiteNavigation
+  /** Brief 129 — resolved chrome variants (header + footer layouts).
+   *  Always populated on the /site payload per the live brief; the
+   *  Nuxt layout dispatches into the matching variant component. */
+  chrome?: SiteChrome
+}
+
+/** Brief 129 variant height hint, used to pre-allocate chrome space
+ *  before hydration (avoids layout shift). */
+export interface SiteChromeHeight {
+  desktop: number
+  mobile: number
+}
+
+export interface SiteChromeHeaderCapabilities {
+  shows_tagline: boolean
+  shows_today_game: boolean
+  sticky_safe: boolean
+}
+
+export interface SiteChromeFooterCapabilities {
+  shows_hours_table: boolean
+  shows_signup_form: boolean
+  shows_status_chip: boolean
+}
+
+export interface SiteChrome {
+  header: {
+    slug: string
+    height: SiteChromeHeight
+    capabilities: SiteChromeHeaderCapabilities
+  }
+  footer: {
+    slug: string
+    height: SiteChromeHeight
+    capabilities: SiteChromeFooterCapabilities
+  }
 }
 
 export interface SiteContact {

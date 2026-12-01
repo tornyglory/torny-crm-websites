@@ -15,6 +15,9 @@
 import { computed } from 'vue'
 import type { SiteHeaderProps } from '../types'
 import ClassicHeader from './headers/ClassicHeader.vue'
+import CenteredHeader from './headers/CenteredHeader.vue'
+import MinimalHeader from './headers/MinimalHeader.vue'
+import BillboardHeader from './headers/BillboardHeader.vue'
 
 type HeaderVariantSlug = 'classic' | 'centered' | 'minimal' | 'billboard'
 
@@ -25,9 +28,12 @@ interface SiteHeaderShellProps extends SiteHeaderProps {
 const props = defineProps<SiteHeaderShellProps>()
 const emit = defineEmits<{ (e: 'toggle-drawer'): void }>()
 
-const map = { classic: ClassicHeader } as const satisfies Partial<
-  Record<HeaderVariantSlug, unknown>
->
+const map = {
+  classic: ClassicHeader,
+  centered: CenteredHeader,
+  minimal: MinimalHeader,
+  billboard: BillboardHeader,
+} as const satisfies Record<HeaderVariantSlug, unknown>
 
 const Component = computed(() => {
   const key = (props.variantSlug ?? 'classic') as HeaderVariantSlug

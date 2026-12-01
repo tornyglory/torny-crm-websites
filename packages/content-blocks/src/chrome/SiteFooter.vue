@@ -13,6 +13,9 @@
 import { computed } from 'vue'
 import type { SiteFooterProps } from '../types'
 import ColumnsFooter from './footers/ColumnsFooter.vue'
+import MinimalFooter from './footers/MinimalFooter.vue'
+import AddressFooter from './footers/AddressFooter.vue'
+import SignupFooter from './footers/SignupFooter.vue'
 
 type FooterVariantSlug = 'columns' | 'minimal' | 'address' | 'signup'
 
@@ -22,9 +25,12 @@ interface SiteFooterShellProps extends SiteFooterProps {
 
 const props = defineProps<SiteFooterShellProps>()
 
-const map = { columns: ColumnsFooter } as const satisfies Partial<
-  Record<FooterVariantSlug, unknown>
->
+const map = {
+  columns: ColumnsFooter,
+  minimal: MinimalFooter,
+  address: AddressFooter,
+  signup: SignupFooter,
+} as const satisfies Record<FooterVariantSlug, unknown>
 
 const Component = computed(() => {
   const key = (props.variantSlug ?? 'columns') as FooterVariantSlug

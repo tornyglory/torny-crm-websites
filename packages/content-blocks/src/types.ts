@@ -1126,6 +1126,13 @@ export interface FooterContact {
   phone?: string
   /** Live status pill (e.g. "Green open now"). Green dot indicator + label. */
   status?: string
+  /** Google Maps / Apple Maps directions URL. Populated by the footer
+   *  config (brief 115) when the admin provides a map link; rendered by
+   *  the AddressFooter variant as the "Get directions →" link. */
+  directionsUrl?: string
+  /** Clubhouse hours as a list of label/time rows. Rendered by the
+   *  AddressFooter variant's hours card. Empty / absent → card hides. */
+  hours?: Array<{ label: string; time: string }>
 }
 
 export interface SiteFooterProps {

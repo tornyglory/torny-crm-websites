@@ -36,13 +36,25 @@ export type BulkEmailRecipients = BulkEmailRecipientsIds | BulkEmailRecipientsFi
 
 // ── Request / response ────────────────────────────────────────────
 
+/** Brief 131 — controls whether the server wraps `body_html` in the
+ *  club's saved header + footer (`"branded"`, the default) or skips the
+ *  chrome and sends `body_html` + personal signature as a Gmail-style
+ *  one-to-one (`"plain"`). Omit the field to inherit the branded
+ *  default without noising up request logs with `template_mode:
+ *  undefined`. */
+export type BulkEmailTemplateMode = 'branded' | 'plain'
+
 export interface BulkEmailInput {
   /** Subject line — `{{tokens}}` substituted per-recipient. */
   subject: string
   /** HTML body — `{{tokens}}` substituted per-recipient. Server wraps
-   *  in the club's saved header + footer before sending. */
+   *  in the club's saved header + footer when `template_mode` is
+   *  `"branded"` (default) or omitted; sent as-is in `"plain"` mode. */
   body_html: string
   recipients: BulkEmailRecipients
+  /** Brief 131 — omit for the branded default. Only the member-record
+   *  quick-reply flow passes `"plain"`; bulk broadcasts stay branded. */
+  template_mode?: BulkEmailTemplateMode
 }
 
 export interface BulkEmailFailedRecipient {
@@ -66,6 +78,8 @@ export type BulkEmailErrorCode =
   | 'missing_subject'
   | 'missing_body'
   | 'no_recipients'
+  /** Brief 131 — `template_mode` wasn't `"branded"` or `"plain"`. */
+  | 'bad_template_mode'
 
 interface Envelope<T> {
   status: 'success'

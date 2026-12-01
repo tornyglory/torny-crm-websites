@@ -14,6 +14,7 @@ import {
   members as membersApi,
   media as mediaApi,
   ApiError,
+  type BulkEmailTemplateMode,
   type MemberRole,
   type MemberStatus,
   type MembershipTierListItem,
@@ -64,6 +65,12 @@ const props = defineProps<{
    *  on an inbound-email row sets this to `Re: <original>`. Brief 100
    *  §10.3. */
   prefillSubject?: string | null
+  /** Brief 131 — selects between branded (default — full club template
+   *  wrap) and plain (Gmail-style: body + signature, no chrome). The
+   *  caller view owns this choice: MemberDetailView's quick-reply flow
+   *  passes `'plain'`; bulk/broadcast surfaces leave it undefined so
+   *  the request omits the field and the server defaults to branded. */
+  templateMode?: BulkEmailTemplateMode
 }>()
 
 const emit = defineEmits<{
@@ -408,6 +415,9 @@ async function send() {
       subject: payload.subject,
       body_html: payload.bodyHtml,
       recipients: { mode: 'ids', user_ids: userIds },
+      // Only forward the field when the caller set it, so legacy call sites
+      // keep logging a lean request body (brief 131 §4 FE note).
+      ...(props.templateMode ? { template_mode: props.templateMode } : {}),
     })
     if (result.sent_count === 0 && result.failed_count > 0) {
       const reason = result.failed[0]?.reason ?? 'Delivery failed.'
@@ -486,6 +496,25 @@ async function uploadEmailImage(file: File): Promise<string> {
     width="lg"
     @close="emit('close')"
   >
+    <!-- Brief 131 — mode indicator. "plain" skips the club header/footer
+         and sends body + signature as a Gmail-style one-to-one. The
+         strip is read-only — caller chooses the mode via the templateMode
+         prop; the modal only reflects it so the admin isn't left
+         guessing which chrome is going out. -->
+    <div class="email__mode" :class="`email__mode--${templateMode ?? 'branded'}`">
+      <div class="email__mode-dot" aria-hidden="true" />
+      <div class="email__mode-copy">
+        <template v-if="templateMode === 'plain'">
+          <strong>Plain email.</strong>
+          Just your body + signature — no club header/footer wrap, like replying from Gmail.
+        </template>
+        <template v-else>
+          <strong>Branded email.</strong>
+          Wrapped in your club's saved header + footer template.
+        </template>
+      </div>
+    </div>
+
     <!-- Address rows (To / From / Subject) sit flush against the modal body
          with 72px label columns so values share one vertical lane. -->
     <section class="email__rows">
@@ -746,6 +775,35 @@ Just a quick note from the club…"
 </template>
 
 <style scoped>
+/* Brief 131 — mode indicator strip. Top of the modal; colour varies by mode
+ * so admins can tell at a glance which chrome is going out. Read-only. */
+.email__mode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+}
+.email__mode--plain { background: #F7F5EF; border-color: #E6DBB6; }
+.email__mode--branded { background: var(--color-accent-soft); border-color: color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.email__mode-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-fog);
+  flex-shrink: 0;
+}
+.email__mode--plain .email__mode-dot { background: #A88A1D; }
+.email__mode--branded .email__mode-dot { background: var(--color-accent); }
+.email__mode-copy { line-height: 1.4; }
+.email__mode-copy strong { font-weight: 600; margin-right: 4px; }
+
 .email__rows { display: flex; flex-direction: column; }
 .email__row {
   display: flex;

@@ -2201,10 +2201,15 @@ async function submitEdit() {
       @saved="onNoteSaved"
     />
 
+    <!-- Brief 131 — the member-record quick-reply flow sends in plain
+         mode so the email arrives like a one-to-one Gmail reply (body +
+         signature, no club chrome). MembersView's bulk compose and
+         ComposeView stay branded by omitting template-mode. -->
     <SendEmailModal
       :open="sendEmailOpen"
       :club-id="clubStore.current?.id ?? null"
       :member="member"
+      template-mode="plain"
       @close="sendEmailOpen = false"
       @sent="onEmailSent"
     />

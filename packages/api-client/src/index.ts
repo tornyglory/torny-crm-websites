@@ -308,6 +308,7 @@ export type {
   BulkEmailResult,
   BulkEmailFailedRecipient,
   BulkEmailErrorCode,
+  BulkEmailTemplateMode,
 } from './resources/bulkEmail'
 export * as emailTemplate from './resources/emailTemplate'
 export type {

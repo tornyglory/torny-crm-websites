@@ -16,6 +16,7 @@ import CrmSpinner from '@/components/CrmSpinner.vue'
 import FontPicker from '@/components/FontPicker.vue'
 import StylePicker from '@/components/StylePicker.vue'
 import ColorSchemePicker from '@/components/ColorSchemePicker.vue'
+import ChromeVariantsPicker from '@/components/ChromeVariantsPicker.vue'
 import ImagePicker from '@/components/ImagePicker.vue'
 import FooterConfigEditor from '@/components/website/FooterConfigEditor.vue'
 import {
@@ -50,6 +51,11 @@ const clubStore = useClubStore()
 const fontSlug = computed<string | null>(() => clubStore.current?.fonts?.slug ?? null)
 const styleSlug = computed<string | null>(() => clubStore.current?.style?.slug ?? null)
 const colorSchemeSlug = computed<string | null>(() => clubStore.current?.colorScheme?.slug ?? null)
+// Brief 129 — chrome variants. Pulled from the club's chrome block
+// when it's been hydrated; undefined until then (picker falls back to
+// its API's default_header_slug / default_footer_slug).
+const headerVariantSlug = computed<string | null | undefined>(() => clubStore.current?.chrome?.header?.slug ?? undefined)
+const footerVariantSlug = computed<string | null | undefined>(() => clubStore.current?.chrome?.footer?.slug ?? undefined)
 
 function onFontSlugChange(_slug: string | null) {
   void clubStore.hydrateFull()
@@ -58,6 +64,12 @@ function onStyleSlugChange(_slug: string | null) {
   void clubStore.hydrateFull()
 }
 function onColorSchemeSlugChange(_slug: string | null) {
+  void clubStore.hydrateFull()
+}
+function onHeaderVariantChange(_slug: string | null) {
+  void clubStore.hydrateFull()
+}
+function onFooterVariantChange(_slug: string | null) {
   void clubStore.hydrateFull()
 }
 
@@ -1209,6 +1221,20 @@ function dnsCheckKind(key: string): string {
           :club-id="clubStore.current?.id ?? null"
           :current-slug="colorSchemeSlug"
           @update:slug="onColorSchemeSlugChange"
+        />
+      </div>
+      <!-- Brief 129 — chrome layout pickers. Header + footer each pick from
+           a curated list of 4 variants. Autosaves via the shared debounce
+           the other brand pickers use; same stored-slug + resolved payload
+           pattern. -->
+      <div class="ws-card">
+        <div class="ws-card__eyebrow">Chrome layout</div>
+        <ChromeVariantsPicker
+          :club-id="clubStore.current?.id ?? null"
+          :header-slug="headerVariantSlug"
+          :footer-slug="footerVariantSlug"
+          @update:header-slug="onHeaderVariantChange"
+          @update:footer-slug="onFooterVariantChange"
         />
       </div>
       <!-- Image style — applies one treatment to every image on the public

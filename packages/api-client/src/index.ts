@@ -521,6 +521,21 @@ export type {
   ColorSchemeTokens,
   ClubColorScheme,
 } from './types'
+export * as chromeVariants from './resources/chromeVariants'
+export type {
+  ChromeVariantHeight,
+  ChromeHeaderCapabilities,
+  ChromeFooterCapabilities,
+  ChromeHeaderVariant,
+  ChromeFooterVariant,
+  ChromeVariantsResponse,
+  ChromeHeaderResolved,
+  ChromeFooterResolved,
+  ClubChrome,
+  ChromeVariantsPatchInput,
+  ChromeVariantsPatchResult,
+  ChromeVariantsErrorCode,
+} from './resources/chromeVariants'
 export * as navigation from './resources/navigation'
 export type {
   UpdateNavigationInput,

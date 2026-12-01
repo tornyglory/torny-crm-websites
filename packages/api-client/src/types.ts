@@ -223,6 +223,10 @@ export interface Club {
   colorScheme?: ClubColorScheme
   /** Present on `/site` payloads; header + footer link trees. */
   navigation?: ClubNavigation
+  /** Resolved chrome variants per brief 129 — always populated on
+   *  `/site` and `/clubs/:id`, falls back to platform defaults
+   *  (`classic` / `columns`) when the club has stored nulls. */
+  chrome?: import('./resources/chromeVariants').ClubChrome
 }
 
 export interface Member {

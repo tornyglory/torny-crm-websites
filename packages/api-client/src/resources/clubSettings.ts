@@ -81,6 +81,12 @@ export interface SettingsBrand {
   style_preset_resolved: ClubStyle
   color_scheme: string | null
   color_scheme_resolved: SettingsBrandColorSchemeResolved
+  /** Brief 129 — chrome variants. Stored slug may be null; resolved
+   *  object is always populated. Absent on pre-brief-129 responses. */
+  header_variant?: string | null
+  header_variant_resolved?: import('./chromeVariants').ChromeHeaderResolved
+  footer_variant?: string | null
+  footer_variant_resolved?: import('./chromeVariants').ChromeFooterResolved
 }
 
 export interface SettingsNavigation {

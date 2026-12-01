@@ -13,20 +13,17 @@
  */
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
+import { useClubStore } from '@/stores/club'
 import { honourBoard, ApiError, type HonourCategory } from '@torny/api-client'
 
 const router = useRouter()
-const auth = useAuthStore()
-
-const targetClubId = computed<number | null>(() => {
-  const club = auth.user?.clubs?.find((c) => c.role === 'owner' || c.role === 'admin')
-  return club?.id ?? null
-})
-const targetClubName = computed<string>(() => {
-  const club = auth.user?.clubs?.find((c) => c.role === 'owner' || c.role === 'admin')
-  return club?.name ?? 'your club'
-})
+// Target the *currently selected* club from the shell's club switcher.
+// Using the first owner/admin club from auth.user.clubs is wrong here:
+// a multi-club admin who switches into Naenae should get Naenae's
+// categories, not Daylesford's (which was the first row in the list).
+const club = useClubStore()
+const targetClubId = computed<number | null>(() => club.current?.id ?? null)
+const targetClubName = computed<string>(() => club.current?.name ?? 'your club')
 
 type WizardStep = 1 | 2 | 3 | 4
 type ImportMode = 'wide' | 'long'
@@ -409,19 +406,31 @@ const clubCategories = ref<HonourCategory[]>([])
 const categoriesLoading = ref(false)
 const categoriesError = ref<string | null>(null)
 
-onMounted(async () => {
-  const cid = targetClubId.value
-  if (cid == null) return
+async function loadClubCategories(cid: number) {
   categoriesLoading.value = true
   try {
     clubCategories.value = await honourBoard.listCategories(cid)
+    categoriesError.value = null
   } catch (err) {
     categoriesError.value = err instanceof ApiError
       ? err.message
       : 'Could not load your honour-board categories.'
+    clubCategories.value = []
   } finally {
     categoriesLoading.value = false
   }
+}
+
+onMounted(() => {
+  const cid = targetClubId.value
+  if (cid != null) void loadClubCategories(cid)
+})
+
+// If the user flips clubs via the shell switcher while this view is
+// open, refetch so category resolution doesn't stale.
+watch(targetClubId, (cid) => {
+  if (cid != null) void loadClubCategories(cid)
+  else clubCategories.value = []
 })
 
 type CategoryMatch =

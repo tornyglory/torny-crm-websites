@@ -310,7 +310,28 @@ Each uses the file's design tokens (`--color-ground`, `--color-ink`, `--color-ac
 
 ### 7.4 CRM picker
 
-Settings → Brand grows a **Chrome** section below Site style + Image style + Colours. Two picker cards (header + footer), each rendering the curated list as a grid of preview tiles. Hovering a tile shows the capability badges (`has today's game`, `has hours table`, etc.). "Current pick" chip stays on the active variant; clicking any other tile triggers a `PATCH /chrome-variants`. Both pickers share a single autosave debounce so rapid-fire toggling doesn't fire two writes.
+The two pickers live in **`apps/crm/src/components/WebsiteSettingsPanel.vue`**, slotted directly after `ColorSchemePicker` (currently around line 1211). The existing stack is `FontPicker` → `StylePicker` → `ColorSchemePicker`; the new `ChromeVariantsPicker` extends that stack so clubs change every brand + layout decision in one scroll of the Brand panel. No new nav slot, no new route — reuses the same panel owners already know for brand decisions.
+
+Component boundary:
+
+```
+apps/crm/src/components/
+  ChromeVariantsPicker.vue       (new — wraps the two sub-pickers)
+```
+
+`ChromeVariantsPicker.vue` renders two labelled sections ("Header layout" + "Footer layout"), each a grid of preview tiles. Props + emits mirror `StylePicker` exactly:
+
+```ts
+defineProps<{ headerSlug: string | null; footerSlug: string | null }>()
+defineEmits<{
+  (e: 'update:headerSlug', slug: string | null): void
+  (e: 'update:footerSlug', slug: string | null): void
+}>()
+```
+
+Each tile = preview image (or JS-drawn fallback until `preview_image_url` lands) + name + capability badges (`has today's game`, `has hours table`, `sticky`, etc.). "Current pick" chip stays on the active variant; clicking any other tile emits the update event; `WebsiteSettingsPanel` wires that to `PATCH /chrome-variants` via the same debounced autosave pattern it uses for font-pair + style-preset changes.
+
+**Secondary surface (P1):** a condensed version of the picker in the Website editor top bar (`apps/crm/src/views/website/WebsiteEditorView.vue`) so owners can flip chrome without leaving the editor. Dropdown of 4 headers + 4 footers with the preview thumbnails inline. Reads/writes the same CRM endpoints — just a different entry point into the same state.
 
 ### 7.5 Sticky behaviour
 

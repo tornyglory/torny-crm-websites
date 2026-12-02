@@ -4693,9 +4693,14 @@ const lastSavedLabel = computed(() => {
 .inspector__reset { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 6px; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-fog); cursor: pointer; white-space: nowrap; transition: color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease; }
 .inspector__reset:hover { color: var(--color-ink); border-color: var(--color-ink); background: var(--color-surface); }
 
-.field { display: flex; flex-direction: column; gap: 6px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field__label { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-fog); }
-.field input, .field textarea, .field select { padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-ink); background: #fff; resize: vertical; }
+/* `min-width: 0` + `max-width: 100%` are load-bearing — without them, a
+ * flex item's default `min-width: auto` keeps it as wide as its intrinsic
+ * content (placeholder text, selected option label), which blows the
+ * narrow block-props inspector sidebar open horizontally. These rules
+ * let every input in every block panel shrink to its flex basis. */
+.field input, .field textarea, .field select { width: 100%; min-width: 0; max-width: 100%; padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-ink); background: #fff; resize: vertical; }
 .field textarea { line-height: 1.5; }
 .field__mono { font-family: var(--font-mono); font-size: 12px; }
 .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
@@ -4787,10 +4792,13 @@ const lastSavedLabel = computed(() => {
 .switch.is-on { background: var(--color-ink); justify-content: flex-end; }
 .switch__knob { width: 16px; height: 16px; border-radius: 999px; background: #fff; }
 
-.gallery-item { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 10px; margin-top: 8px; }
-.gallery-item__row { display: flex; gap: 8px; align-items: center; }
+.gallery-item { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 10px; margin-top: 8px; min-width: 0; }
+/* Rows wrap when the sidebar is narrower than the combined flex basis
+ * of both inputs — stops the row from overflowing the panel edge. */
+.gallery-item__row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.gallery-item__row > * { flex-basis: 0; }
 .gallery-item textarea.gallery-item__alt { resize: vertical; min-height: 44px; font-family: var(--font-body); }
-.gallery-item__alt { padding: 8px 10px; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 12px; color: var(--color-ink); background: #fff; }
+.gallery-item__alt { width: 100%; min-width: 0; max-width: 100%; padding: 8px 10px; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 12px; color: var(--color-ink); background: #fff; }
 .gallery-item__alt:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
 .gallery-item__remove { align-self: flex-start; background: transparent; border: 0; padding: 0; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-danger); cursor: pointer; }
 .gallery-item__remove:hover { text-decoration: underline; }

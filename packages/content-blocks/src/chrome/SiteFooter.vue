@@ -23,7 +23,15 @@ interface SiteFooterShellProps extends SiteFooterProps {
   variantSlug?: FooterVariantSlug | string
 }
 
-const props = defineProps<SiteFooterShellProps>()
+// `withDefaults` here is load-bearing — the template does `v-bind="$props"`
+// to forward every key to the variant. Without a default on the shell,
+// `poweredBy` enters here as `undefined` and gets spread to the variant
+// as an explicit `undefined`, which bypasses the variant's own
+// `withDefaults({ poweredBy: true })`. Result: no "Powered by Torny" mark.
+// Keep every forwardable default here in sync with the variant defaults.
+const props = withDefaults(defineProps<SiteFooterShellProps>(), {
+  poweredBy: true,
+})
 
 const map = {
   columns: ColumnsFooter,

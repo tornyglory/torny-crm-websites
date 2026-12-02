@@ -1223,20 +1223,6 @@ function dnsCheckKind(key: string): string {
           @update:slug="onColorSchemeSlugChange"
         />
       </div>
-      <!-- Brief 129 — chrome layout pickers. Header + footer each pick from
-           a curated list of 4 variants. Autosaves via the shared debounce
-           the other brand pickers use; same stored-slug + resolved payload
-           pattern. -->
-      <div class="ws-card">
-        <div class="ws-card__eyebrow">Chrome layout</div>
-        <ChromeVariantsPicker
-          :club-id="clubStore.current?.id ?? null"
-          :header-slug="headerVariantSlug"
-          :footer-slug="footerVariantSlug"
-          @update:header-slug="onHeaderVariantChange"
-          @update:footer-slug="onFooterVariantChange"
-        />
-      </div>
       <!-- Image style — applies one treatment to every image on the public
            site (heroes, event covers, member avatars, etc). Brief 79. -->
       <div class="ws-card">
@@ -1307,7 +1293,7 @@ function dnsCheckKind(key: string): string {
     <template v-else-if="props.section === 'navigation'">
       <div class="ws-nav-toolbar">
         <div class="ws-nav-toolbar__hint">
-          Header links show in the top nav on every page. Give a parent link one or more sub-links to turn it into a dropdown. Footer links show at the bottom of every page.
+          Header links show in the top nav on every page. Give a parent link one or more sub-links to turn it into a dropdown. Footer links show at the bottom of every page. Pick the header + footer shape itself at the bottom of this tab.
         </div>
         <div class="ws-nav-toolbar__actions">
           <button
@@ -1383,6 +1369,22 @@ function dnsCheckKind(key: string): string {
            (separate endpoint, separate dirty state) so header-nav saves
            stay independent of footer saves. -->
       <FooterConfigEditor />
+
+      <!-- Brief 129 — chrome layout pickers. Moved to the end of Navigation
+           so "pick a different header / footer shape" sits below the
+           pages/links editor rather than above it (less noise on first open).
+           Each picker still autosaves on its own via the brand-assets
+           debounce; no explicit save needed. -->
+      <div class="ws-card">
+        <div class="ws-card__eyebrow">Chrome layout</div>
+        <ChromeVariantsPicker
+          :club-id="clubStore.current?.id ?? null"
+          :header-slug="headerVariantSlug"
+          :footer-slug="footerVariantSlug"
+          @update:header-slug="onHeaderVariantChange"
+          @update:footer-slug="onFooterVariantChange"
+        />
+      </div>
     </template>
 
     <!-- Forms -->

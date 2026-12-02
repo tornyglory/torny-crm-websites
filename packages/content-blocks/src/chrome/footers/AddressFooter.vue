@@ -88,7 +88,12 @@ const hours = computed(() => props.contact?.hours ?? [])
             class="address-footer__legal-link"
           >{{ link.label }}</a>
           <span v-if="poweredBy" class="address-footer__powered">
-            Powered by Torny <span class="address-footer__tag">{{ planTag }}</span>
+            <span class="address-footer__powered-label">Powered by</span>
+            <span class="address-footer__powered-mark">
+              <span class="address-footer__powered-dot" />
+              <span class="address-footer__powered-wordmark">Torny</span>
+              <span class="address-footer__tag">{{ planTag }}</span>
+            </span>
           </span>
         </div>
       </div>
@@ -226,20 +231,50 @@ const hours = computed(() => props.contact?.hours ?? [])
 .address-footer__powered {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+.address-footer__powered-label {
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: var(--weight-medium);
-  letter-spacing: var(--track-label);
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--color-graphite);
+}
+.address-footer__powered-mark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--color-ground);
+}
+/* Torny-brand blue — hardcoded per the original SiteFooter rationale:
+ * club accents can be black on a dark footer, which would hide the dot.
+ * This mark is Torny's, not the club's. */
+.address-footer__powered-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: #2563EB;
+  align-self: center;
+}
+.address-footer__powered-wordmark {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--track-tight);
+  color: var(--color-ground);
 }
 .address-footer__tag {
   padding: 2px 6px;
   border-radius: var(--radius-xs);
   background: var(--color-graphite);
   color: var(--color-ground);
+  font-family: var(--font-body);
   font-size: 9px;
   letter-spacing: 0.08em;
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  margin-left: 2px;
 }
 
 /* Mobile: stack the cards with horizontal rules instead of vertical ones. */

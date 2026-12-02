@@ -26,12 +26,15 @@ import {
   type RosterMember,
 } from '@torny/api-client'
 import CrmModal from '@/components/modals/CrmModal.vue'
+import TornySelect from '@/components/TornySelect.vue'
 import { useToast } from '@/composables/useToast'
 import { useClubStore } from '@/stores/club'
+import { useMembershipTiersStore } from '@/stores/membershipTiers'
 import { sanitizeEmailHtml } from '@/utils/sanitizeHtml'
 
 const toast = useToast()
 const clubStore = useClubStore()
+const tiersStore = useMembershipTiersStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -94,6 +97,20 @@ const composerMemberSearch = ref('')
 const composerMemberResults = ref<RosterMember[]>([])
 const composerMemberSearching = ref(false)
 const composerSelectedMembers = ref<RosterMember[]>([])
+
+/** Filters for the hand-pick picker. Default to `status=active` so a
+ *  fresh open shows live members only — the compose target audience is
+ *  almost always active members unless the owner explicitly widens. */
+const pickerStatus = ref<'all' | 'active' | 'pending' | 'lapsed' | 'prospect' | 'visitor'>('active')
+const pickerRole = ref<'any' | 'owner' | 'admin' | 'member' | 'player'>('any')
+/** Tier filter: numeric id, `'none'` sentinel for members with no active
+ *  tier, or `'any'` for no filter. Matches `membership_type_id` wire format. */
+const pickerTier = ref<'any' | 'none' | number>('any')
+const pickerPage = ref(1)
+const pickerHasMore = ref(false)
+const pickerTotal = ref<number | null>(null)
+const pickerLoading = ref(false)
+const PICKER_PAGE_SIZE = 20
 
 const previewDevice = ref<'desktop' | 'mobile'>('desktop')
 
@@ -213,39 +230,126 @@ async function refreshComposerCount() {
 watch(composerPreset, () => { void refreshComposerCount() })
 watch(composerSelectedMembers, () => { void refreshComposerCount() }, { deep: true })
 
-// ── Member search (specific mode) ─────────────────────────────────
+// ── Member picker (specific mode) ─────────────────────────────────
+//
+// The hand-pick picker shows the full roster as a scrollable list — no
+// "type to see anything" dead state. Filters + search narrow the list;
+// pagination appends with "Show more". `membersApi.listRoster` already
+// accepts every filter we need (status / role / membership_type_id /
+// search) so this is a thin wrapper that owns pagination + append.
 
-let searchAbort: AbortController | null = null
-async function runMemberSearch() {
+let pickerAbort: AbortController | null = null
+
+async function loadPicker(opts: { append?: boolean } = {}): Promise<void> {
   const cid = clubStore.current?.id
   if (typeof cid !== 'number') return
-  const q = composerMemberSearch.value.trim()
-  if (q.length < 2) {
-    composerMemberResults.value = []
-    return
-  }
-  searchAbort?.abort()
-  searchAbort = new AbortController()
-  composerMemberSearching.value = true
+
+  pickerAbort?.abort()
+  pickerAbort = new AbortController()
+  pickerLoading.value = true
+  composerMemberSearching.value = !opts.append
+
   try {
+    const page = opts.append ? pickerPage.value + 1 : 1
+    const search = composerMemberSearch.value.trim()
     const res = await membersApi.listRoster(cid, {
-      search: q,
-      status: 'active',
-      limit: 10,
+      search: search.length > 0 ? search : undefined,
+      status: pickerStatus.value,
+      role: pickerRole.value === 'any' ? undefined : pickerRole.value,
+      membership_type_id: pickerTier.value === 'any' ? undefined : pickerTier.value,
+      limit: PICKER_PAGE_SIZE,
+      page,
       include_invites: false,
-    }, { signal: searchAbort.signal })
-    composerMemberResults.value = res.members
+    }, { signal: pickerAbort.signal })
+
+    composerMemberResults.value = opts.append
+      ? [...composerMemberResults.value, ...res.members]
+      : res.members
+    pickerPage.value = res.pagination.page
+    pickerHasMore.value = res.pagination.has_next_page
+    pickerTotal.value = res.pagination.total_items
   } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') return
     if (err instanceof ApiError) toast.error(err.message)
   } finally {
+    pickerLoading.value = false
     composerMemberSearching.value = false
   }
 }
 
+// Debounced reload on search typing (replaces old 2-char-minimum logic).
 let searchDebounce: number | null = null
 watch(composerMemberSearch, () => {
   if (searchDebounce) window.clearTimeout(searchDebounce)
-  searchDebounce = window.setTimeout(() => { void runMemberSearch() }, 220)
+  searchDebounce = window.setTimeout(() => { void loadPicker() }, 220)
+})
+
+// Any filter change → reset to page 1 and reload.
+watch([pickerStatus, pickerRole, pickerTier], () => {
+  void loadPicker()
+})
+
+// Entering specific mode → initial load so the list isn't blank.
+// Also hydrate tiers so the tier filter dropdown has labels.
+watch(() => composerPreset.value, (next) => {
+  if (next === 'specific') {
+    const cid = clubStore.current?.id
+    if (typeof cid === 'number') void tiersStore.fetch(cid)
+    void loadPicker()
+  }
+})
+
+// ── Filter option lists ───────────────────────────────────────────
+
+const STATUS_OPTIONS: { value: string; label: string }[] = [
+  { value: 'active',   label: 'Active' },
+  { value: 'all',      label: 'All statuses' },
+  { value: 'pending',  label: 'Pending' },
+  { value: 'lapsed',   label: 'Lapsed' },
+  { value: 'prospect', label: 'Prospects' },
+  { value: 'visitor',  label: 'Visitors' },
+]
+
+const ROLE_OPTIONS: { value: string; label: string }[] = [
+  { value: 'any',    label: 'Any role' },
+  { value: 'owner',  label: 'Owners' },
+  { value: 'admin',  label: 'Admins' },
+  { value: 'member', label: 'CRM members' },
+  { value: 'player', label: 'Players' },
+]
+
+/** Tier filter options — `'any'`, `'none'` (no tier), then every tier
+ *  from the membership tiers store. Store is lazy-hydrated in the
+ *  specific-mode watcher above. */
+const tierOptions = computed<{ value: string; label: string }[]>(() => {
+  const opts: { value: string; label: string }[] = [
+    { value: 'any',  label: 'Any tier' },
+    { value: 'none', label: 'No active tier' },
+  ]
+  for (const t of tiersStore.sortedTiers) {
+    opts.push({ value: String(t.id), label: t.type_name })
+  }
+  return opts
+})
+
+// TornySelect is string-typed, so wrap tier state in a string proxy.
+const pickerTierStr = computed({
+  get: (): string => pickerTier.value === 'any' || pickerTier.value === 'none'
+    ? pickerTier.value
+    : String(pickerTier.value),
+  set: (v: string) => {
+    if (v === 'any' || v === 'none') pickerTier.value = v
+    else pickerTier.value = Number(v)
+  },
+})
+
+const pickerStatusStr = computed({
+  get: (): string => pickerStatus.value,
+  set: (v: string) => { pickerStatus.value = v as typeof pickerStatus.value },
+})
+const pickerRoleStr = computed({
+  get: (): string => pickerRole.value,
+  set: (v: string) => { pickerRole.value = v as typeof pickerRole.value },
 })
 
 function toggleMember(m: RosterMember) {
@@ -492,18 +596,31 @@ watch(() => clubStore.current?.id, loadTemplate)
               </span>
             </button>
 
-            <!-- Specific-members picker (unchanged logic, re-skinned) -->
+            <!-- Specific-members picker: the full roster, always visible,
+                 with filter chips + search + pagination. Replaces the
+                 earlier "type ≥2 chars to see anything" dead state. -->
             <div v-if="isSpecificMode" class="wz-picker">
               <div class="wz-picker__input">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                 <input
                   v-model="composerMemberSearch"
                   type="text"
-                  placeholder="Search by name or email…"
+                  placeholder="Search by name, email, or phone…"
                   autocomplete="off"
                   spellcheck="false"
                 />
                 <span v-if="composerMemberSearching" class="wz-picker__spin">…</span>
+              </div>
+
+              <div class="wz-picker__filters">
+                <TornySelect v-model="pickerStatusStr" :options="STATUS_OPTIONS" class="wz-picker__select" aria-label="Filter by status" />
+                <TornySelect v-model="pickerRoleStr"   :options="ROLE_OPTIONS"   class="wz-picker__select" aria-label="Filter by role" />
+                <TornySelect v-model="pickerTierStr"   :options="tierOptions"    class="wz-picker__select" aria-label="Filter by membership tier" />
+                <span class="wz-picker__total">
+                  <template v-if="pickerTotal != null">
+                    {{ pickerTotal }} match{{ pickerTotal === 1 ? '' : 'es' }}
+                  </template>
+                </span>
               </div>
 
               <ul v-if="composerMemberResults.length > 0" class="wz-picker__results">
@@ -521,9 +638,16 @@ watch(() => clubStore.current?.id, loadTemplate)
                   <div class="wz-picker__row-check">{{ isSelected(m) ? '✓' : '+' }}</div>
                 </li>
               </ul>
-              <p v-else-if="composerMemberSearch.length >= 2 && !composerMemberSearching" class="wz-picker__empty">
-                No matches for "{{ composerMemberSearch }}".
+              <p v-else-if="!pickerLoading" class="wz-picker__empty">
+                <template v-if="composerMemberSearch.length > 0">No matches for "{{ composerMemberSearch }}".</template>
+                <template v-else>No members match the current filters.</template>
               </p>
+
+              <div v-if="pickerHasMore && composerMemberResults.length > 0" class="wz-picker__more-row">
+                <button type="button" class="wz-picker__more" :disabled="pickerLoading" @click="loadPicker({ append: true })">
+                  {{ pickerLoading ? 'Loading…' : 'Show more' }}
+                </button>
+              </div>
 
               <div v-if="composerSelectedMembers.length > 0" class="wz-picker__selected">
                 <div class="wz-picker__selected-head">Selected · {{ composerSelectedMembers.length }}</div>
@@ -901,6 +1025,33 @@ watch(() => clubStore.current?.id, loadTemplate)
 .wz-picker__row-check { width: 24px; height: 24px; border-radius: 999px; background: var(--color-surface); color: var(--color-fog); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 12px; }
 .wz-picker__row--on .wz-picker__row-check { background: var(--color-ink); color: #fff; }
 .wz-picker__empty { margin: 0; padding: 24px; text-align: center; font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
+
+.wz-picker__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wz-picker__select { min-width: 150px; max-width: 200px; }
+.wz-picker__total {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-fog);
+  font-weight: 700;
+}
+
+.wz-picker__more-row { display: flex; justify-content: center; padding-top: 4px; }
+.wz-picker__more {
+  padding: 7px 18px;
+  background: #fff;
+  border: 1px solid var(--color-hairline);
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.wz-picker__more:hover:not(:disabled) { border-color: var(--color-ink); }
+.wz-picker__more:disabled { opacity: 0.5; cursor: wait; }
 .wz-picker__selected { display: flex; flex-direction: column; gap: 8px; }
 .wz-picker__selected-head { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-fog); }
 .wz-picker__chips { display: flex; flex-wrap: wrap; gap: 6px; }

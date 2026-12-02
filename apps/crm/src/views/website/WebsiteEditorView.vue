@@ -148,7 +148,7 @@ const SETTINGS_LABELS: Record<WebsiteSettingsSection, string> = {
   analytics: 'Analytics',
 }
 const SETTINGS_SUBTITLES: Record<WebsiteSettingsSection, string> = {
-  navigation: 'Header + footer links. Same on every page.',
+  navigation: 'Header + footer layout and links. Same on every page.',
   brand: 'Logo, favicon, colours, and typography.',
   seo: 'Meta title, description, share card, search visibility.',
   domain: 'Custom domain, DNS records, fallback subdomain.',

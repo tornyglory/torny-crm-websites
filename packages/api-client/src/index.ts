@@ -189,6 +189,10 @@ export type {
   ChangeEmailHandleErrorCode,
   ChangeEmailHandleResult,
   EmailHandleCheckResult,
+  // Brief 100 — analytics (GA4 + GTM + consent banner)
+  AnalyticsSettings,
+  AnalyticsPatch,
+  AnalyticsErrorCode,
 } from './resources/clubs'
 export * as directory from './resources/directory'
 export type { DirectoryClub, ClubSearchParams, ClubSearchResult } from './resources/directory'

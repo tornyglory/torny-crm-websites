@@ -42,6 +42,11 @@ export { default as CustomAiBlock } from './blocks/CustomAiBlock.vue'
 export { default as SiteHeader } from './chrome/SiteHeader.vue'
 export { default as SiteMobileDrawer } from './chrome/SiteMobileDrawer.vue'
 export { default as SiteFooter } from './chrome/SiteFooter.vue'
+// Brief 100 — GA4 + GTM loader + Consent Mode v2 defaults + minimal
+// consent bar. Reads the `analytics` block from `/site`; renders nothing
+// when no ids are configured.
+export { default as AnalyticsHead } from './chrome/AnalyticsHead.vue'
+export type { AnalyticsSettingsProp } from './chrome/AnalyticsHead.vue'
 
 // Shared primitives.
 export { default as Skeleton } from './components/Skeleton.vue'

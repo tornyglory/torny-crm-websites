@@ -24,6 +24,8 @@ import {
   clubs,
   clubOnboarding,
   navigation as navigationApi,
+  type AnalyticsErrorCode,
+  type AnalyticsSettings,
   type ChangeSubdomainErrorCode,
   type NavItem,
   type SubdomainCheckResult,
@@ -638,11 +640,149 @@ const forms = ref([
   { id: 'form-rsvp', label: 'Event RSVPs', recipients: 'events@kelburnbowls.co.nz', autoReply: false, spamFilter: 'moderate' },
 ])
 
-const analytics = ref({
+// ── Analytics (brief 100) ─────────────────────────────────────
+//
+// GA4 + GTM + consent-banner config. Hydrated from GET /analytics on
+// mount and on club switch; PATCHed on blur for each id (regex is
+// strict, so autosaving per-keystroke would flash 422s during typing).
+// Cookie-banner toggle PATCHes immediately (boolean, no validation
+// surface to get wrong).
+
+interface AnalyticsState {
+  gaId: string
+  gtmId: string
+  cookieBanner: boolean
+}
+
+const analytics = ref<AnalyticsState>({
   gaId: '',
   gtmId: '',
   cookieBanner: false,
 })
+
+/** Server-side committed values — used to tell whether a blur PATCH is
+ *  actually a change (don't re-PATCH identical strings on focus-out). */
+const analyticsCommitted = ref<AnalyticsState>({
+  gaId: '',
+  gtmId: '',
+  cookieBanner: false,
+})
+
+/** Field-level validation errors surfaced inline. `null` means the
+ *  field is clean; a string is the one-liner shown under the input. */
+const analyticsErrors = ref<{ ga4: string | null; gtm: string | null; banner: string | null }>({
+  ga4: null,
+  gtm: null,
+  banner: null,
+})
+
+const analyticsSaving = ref<{ ga4: boolean; gtm: boolean; banner: boolean }>({
+  ga4: false,
+  gtm: false,
+  banner: false,
+})
+
+function applyAnalyticsFromServer(res: AnalyticsSettings) {
+  const next: AnalyticsState = {
+    gaId: res.ga4_measurement_id ?? '',
+    gtmId: res.gtm_container_id ?? '',
+    cookieBanner: res.cookie_banner,
+  }
+  analytics.value = next
+  analyticsCommitted.value = { ...next }
+  analyticsErrors.value = { ga4: null, gtm: null, banner: null }
+}
+
+async function loadAnalytics() {
+  const cid = clubStore.current?.id
+  if (typeof cid !== 'number') return
+  try {
+    const res = await clubs.getAnalytics(cid)
+    applyAnalyticsFromServer(res)
+  } catch (err) {
+    // Backend brief 100 ships separately from this FE wiring — a 404
+    // here means the endpoint hasn't gone live yet. Keep the UI usable
+    // (local-only state) and log quietly so we don't scare owners.
+    if (err instanceof ApiError && (err.status === 404 || err.status === 501)) return
+    toast.error(err instanceof Error ? err.message : 'Could not load analytics.')
+  }
+}
+
+function analyticsErrorCopy(code: AnalyticsErrorCode | string): string {
+  switch (code) {
+    case 'ga4_invalid':            return 'Must look like G-ABC123XYZ4 (G- + 8–10 upper-case letters or digits).'
+    case 'gtm_invalid':            return 'Must look like GTM-ABC1234 (GTM- + 7–8 upper-case letters or digits).'
+    case 'cookie_banner_invalid':  return 'Cookie-banner toggle got a bad value — refresh and try again.'
+    case 'forbidden':              return 'You don\'t have access to this club\'s settings.'
+    case 'forbidden_permission':   return 'You need the "settings:integrations" permission to change analytics.'
+    case 'not_found':              return 'This club no longer exists on the backend.'
+    case 'account_suspended':      return 'This club is suspended — settings can\'t be changed right now.'
+    case 'bad_json':               return 'Could not save that change — try again.'
+    default:                       return 'Could not save that change.'
+  }
+}
+
+/** Commit one field to the server. Trims + treats "" as "clear" (null).
+ *  No-op if the committed value already matches the new one. */
+async function saveAnalyticsField(field: 'ga4Id' | 'gtmId' | 'cookieBanner') {
+  const cid = clubStore.current?.id
+  if (typeof cid !== 'number') return
+
+  if (field === 'cookieBanner') {
+    if (analytics.value.cookieBanner === analyticsCommitted.value.cookieBanner) return
+    analyticsSaving.value.banner = true
+    analyticsErrors.value.banner = null
+    try {
+      const res = await clubs.patchAnalytics(cid, { cookie_banner: analytics.value.cookieBanner })
+      applyAnalyticsFromServer(res)
+      toast.success(res.cookie_banner ? 'Cookie banner turned on.' : 'Cookie banner turned off.')
+    } catch (err) {
+      // Revert the toggle so the UI matches what's actually on the server.
+      analytics.value.cookieBanner = analyticsCommitted.value.cookieBanner
+      if (err instanceof ApiError) analyticsErrors.value.banner = analyticsErrorCopy(err.code ?? '')
+      else analyticsErrors.value.banner = 'Could not save that change.'
+    } finally {
+      analyticsSaving.value.banner = false
+    }
+    return
+  }
+
+  const key = field === 'ga4Id' ? 'gaId' : 'gtmId'
+  const raw = analytics.value[key].trim()
+  const committedKey = analyticsCommitted.value[key]
+  if (raw === committedKey) return
+
+  const patch = field === 'ga4Id'
+    ? { ga4_measurement_id: raw.length === 0 ? null : raw }
+    : { gtm_container_id: raw.length === 0 ? null : raw }
+
+  const errorField = field === 'ga4Id' ? 'ga4' : 'gtm'
+  analyticsSaving.value[errorField] = true
+  analyticsErrors.value[errorField] = null
+
+  try {
+    const res = await clubs.patchAnalytics(cid, patch)
+    applyAnalyticsFromServer(res)
+    const isGa4 = field === 'ga4Id'
+    if (raw.length === 0) {
+      toast.success(isGa4 ? 'GA4 tracking turned off.' : 'GTM container removed.')
+    } else {
+      toast.success(isGa4 ? 'GA4 Measurement ID saved.' : 'GTM Container ID saved.')
+    }
+  } catch (err) {
+    if (err instanceof ApiError) {
+      analyticsErrors.value[errorField] = analyticsErrorCopy(err.code ?? '')
+    } else {
+      analyticsErrors.value[errorField] = 'Could not save that change.'
+    }
+  } finally {
+    analyticsSaving.value[errorField] = false
+  }
+}
+
+watch(() => clubStore.current?.id, (id) => {
+  if (typeof id === 'number') void loadAnalytics()
+}, { immediate: true })
 
 function copyToClipboard(value: string) {
   if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -1426,10 +1566,19 @@ function dnsCheckKind(key: string): string {
     <template v-else-if="props.section === 'analytics'">
       <div class="ws-card">
         <div class="ws-card__eyebrow">Google Analytics 4</div>
-        <p class="ws-card__body">Paste your Measurement ID to turn on GA4 tracking across the public site.</p>
+        <p class="ws-card__body">Paste your Measurement ID to turn on GA4 tracking across the public site. Clear the field and blur to turn it off.</p>
         <div class="ws-field">
-          <label>GA4 Measurement ID</label>
-          <input v-model="analytics.gaId" placeholder="G-XXXXXXXXXX" />
+          <label>
+            GA4 Measurement ID
+            <span v-if="analyticsSaving.ga4" class="ws-field__saving">Saving…</span>
+          </label>
+          <input
+            v-model="analytics.gaId"
+            placeholder="G-XXXXXXXXXX"
+            :aria-invalid="analyticsErrors.ga4 ? true : undefined"
+            @blur="saveAnalyticsField('ga4Id')"
+          />
+          <div v-if="analyticsErrors.ga4" class="ws-field__error" role="alert">{{ analyticsErrors.ga4 }}</div>
         </div>
       </div>
 
@@ -1437,8 +1586,17 @@ function dnsCheckKind(key: string): string {
         <div class="ws-card__eyebrow">Google Tag Manager</div>
         <p class="ws-card__body">Paste your GTM container ID to load Tag Manager — use this if you manage conversion pixels, ads, or additional tracking through GTM.</p>
         <div class="ws-field">
-          <label>GTM Container ID</label>
-          <input v-model="analytics.gtmId" placeholder="GTM-XXXXXXX" />
+          <label>
+            GTM Container ID
+            <span v-if="analyticsSaving.gtm" class="ws-field__saving">Saving…</span>
+          </label>
+          <input
+            v-model="analytics.gtmId"
+            placeholder="GTM-XXXXXXX"
+            :aria-invalid="analyticsErrors.gtm ? true : undefined"
+            @blur="saveAnalyticsField('gtmId')"
+          />
+          <div v-if="analyticsErrors.gtm" class="ws-field__error" role="alert">{{ analyticsErrors.gtm }}</div>
         </div>
       </div>
 
@@ -1446,12 +1604,18 @@ function dnsCheckKind(key: string): string {
         <div class="ws-row-switch">
           <div>
             <h3>Show cookie banner</h3>
-            <p>Torny injects a consent banner before any GA4 / GTM tags fire.</p>
+            <p>Torny injects a consent banner before any GA4 / GTM tags fire. Required under NZ law and EU GDPR for non-essential cookies.</p>
           </div>
-          <button class="ws-switch" :class="{ 'is-on': analytics.cookieBanner }" @click="analytics.cookieBanner = !analytics.cookieBanner">
+          <button
+            class="ws-switch"
+            :class="{ 'is-on': analytics.cookieBanner }"
+            :disabled="analyticsSaving.banner"
+            @click="analytics.cookieBanner = !analytics.cookieBanner; saveAnalyticsField('cookieBanner')"
+          >
             <span class="ws-switch__knob" />
           </button>
         </div>
+        <div v-if="analyticsErrors.banner" class="ws-field__error" role="alert">{{ analyticsErrors.banner }}</div>
       </div>
     </template>
 
@@ -1789,6 +1953,25 @@ function dnsCheckKind(key: string): string {
 .ws-field label { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-fog); }
 .ws-field input, .ws-field select, .ws-field textarea { padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-ink); background: #fff; resize: vertical; }
 .ws-field input:focus, .ws-field select:focus, .ws-field textarea:focus { outline: none; border-color: var(--color-ink); }
+.ws-field input[aria-invalid="true"] { border-color: #B91C1C; }
+.ws-field__saving {
+  font-family: var(--font-body);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  color: var(--color-fog);
+  margin-left: 8px;
+  text-transform: none;
+}
+.ws-field__error {
+  margin-top: 2px;
+  padding: 6px 10px;
+  background: #FEE2E2;
+  color: #991B1B;
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 12px;
+}
 
 /* Navigation editor */
 .ws-nav-toolbar {

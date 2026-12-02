@@ -140,6 +140,96 @@ export async function getEmailHandle(
   return res.data.email_handle ?? null
 }
 
+// ── Analytics (brief 100) ────────────────────────────────────────
+
+/**
+ * GA4 / GTM / consent banner config. All three fields are nullable or
+ * default-false — a club with zero analytics returns `{ null, null, false }`.
+ */
+export interface AnalyticsSettings {
+  club_id: number
+  /** `G-` prefix + 8–10 uppercase alphanumerics. */
+  ga4_measurement_id: string | null
+  /** `GTM-` prefix + 7–8 uppercase alphanumerics. */
+  gtm_container_id: string | null
+  /** When true, public site renders the consent bar + defers tracking
+   *  until the visitor opts in (Consent Mode v2 denied-state defaults). */
+  cookie_banner: boolean
+}
+
+/**
+ * Partial update payload for PATCH /analytics. Omit a field to leave
+ * unchanged; send `null` to clear a configured id. `cookie_banner` must
+ * be an explicit boolean when provided.
+ */
+export interface AnalyticsPatch {
+  ga4_measurement_id?: string | null
+  gtm_container_id?: string | null
+  cookie_banner?: boolean
+}
+
+/** Machine-readable error codes returned by PATCH /analytics (brief 100 §3). */
+export type AnalyticsErrorCode =
+  | 'ga4_invalid'
+  | 'gtm_invalid'
+  | 'cookie_banner_invalid'
+  | 'forbidden'
+  /** Role is high enough but `settings:integrations` isn't granted. Response
+   *  body carries `{ required: 'settings:integrations' }`. */
+  | 'forbidden_permission'
+  | 'not_found'
+  | 'account_suspended'
+  | 'bad_json'
+
+/**
+ * GET /clubs/{clubId}/analytics — any member of the club can read.
+ *
+ * Returns `{ ga4_measurement_id: null, gtm_container_id: null,
+ * cookie_banner: false }` when the club has never configured analytics —
+ * never 404s on an unconfigured club.
+ *
+ * Routed through VENUE_BASE: CrmStack is at the CFN 500-resource cap, so
+ * the new routes landed on TornyVenueStack. Same JWT works on both bases.
+ */
+export async function getAnalytics(
+  clubId: number,
+  opts: { signal?: AbortSignal } = {},
+): Promise<AnalyticsSettings> {
+  const res = await authedFetch<Envelope<AnalyticsSettings>>(
+    `${VENUE_BASE}/clubs/${clubId}/analytics`,
+    { method: 'GET', signal: opts.signal },
+  )
+  return res.data
+}
+
+/**
+ * PATCH /clubs/{clubId}/analytics — admin+ with `settings:integrations`.
+ *
+ * Partial-patch semantics: omit a key to leave it unchanged, send `null`
+ * to clear, send a value to set. Server validates regexes strictly
+ * (`^G-[A-Z0-9]{8,10}$` / `^GTM-[A-Z0-9]{7,8}$`) and returns `422` with a
+ * typed `AnalyticsErrorCode` on validation failure.
+ *
+ * On any successful write the backend fires `revalidateClubSite({
+ * purge: 'all', reason: 'settings.analytics_updated' })` — the public site
+ * re-renders with the new scripts immediately, no FE coordination needed.
+ */
+export async function patchAnalytics(
+  clubId: number,
+  patch: AnalyticsPatch,
+  opts: { signal?: AbortSignal } = {},
+): Promise<AnalyticsSettings> {
+  const res = await authedFetch<Envelope<AnalyticsSettings>>(
+    `${VENUE_BASE}/clubs/${clubId}/analytics`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+      signal: opts.signal,
+    },
+  )
+  return res.data
+}
+
 /** PATCH /clubs/{clubId}/email-handle — owner-only. Flips the mailbox
  *  the club sends from AND receives at. Brief 100 §4.2 / §10.2.
  *  Routed through the Venue API because the CRM stack hit the CFN

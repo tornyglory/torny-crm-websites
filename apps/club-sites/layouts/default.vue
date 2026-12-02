@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { SiteHeader, SiteMobileDrawer, SiteFooter } from '@torny/content-blocks'
+import { SiteHeader, SiteMobileDrawer, SiteFooter, AnalyticsHead } from '@torny/content-blocks'
 import type {
   SiteChromeClub,
   NavLink,
   FooterNavColumn,
   SocialLink,
   FooterContact,
+  AnalyticsSettingsProp,
 } from '@torny/content-blocks'
 
 const club = useClub()
@@ -306,6 +307,29 @@ const FALLBACK_FOOTER_DESCRIPTION =
 
 const footerConfig = computed(() => site.value?.footer ?? null)
 
+// Brief 100 — analytics block from /site. Backend sends null when the
+// club hasn't configured anything; `<AnalyticsHead>` renders nothing in
+// that case. The payload shape isn't in the SiteResponse type yet (lands
+// with brief 100's backend ship), so pull via an unknown cast.
+const analyticsConfig = computed<AnalyticsSettingsProp | null>(() => {
+  const raw = (site.value as unknown as { analytics?: AnalyticsSettingsProp | null } | null)?.analytics
+  return raw ?? null
+})
+
+// Suppress analytics on preview URLs (brief 100 §7.4) — don't flood the
+// owner's own stats while they're editing. Query param from the CRM
+// preview iframe; harmless for a public visitor who manually appends it.
+const isPreview = computed(() => {
+  const q = route.query.preview
+  if (q == null) return false
+  if (Array.isArray(q)) return q.some((v) => v === '1' || v === 'true')
+  return q === '1' || q === 'true'
+})
+
+const effectiveAnalytics = computed<AnalyticsSettingsProp | null>(
+  () => (isPreview.value ? null : analyticsConfig.value),
+)
+
 const footerDescription = computed<string>(
   () => footerConfig.value?.description ?? FALLBACK_FOOTER_DESCRIPTION,
 )
@@ -400,6 +424,11 @@ const footerContact = computed<FooterContact>(() => {
       :plan="clubPlan"
       :variant-slug="footerVariantSlug"
     />
+
+    <!-- Brief 100 — GA4 + GTM + Consent Mode v2 injector. Mounts invisibly
+         when `effectiveAnalytics` is null (preview mode or unconfigured);
+         teleports scripts to <head> and the consent bar to <body>. -->
+    <AnalyticsHead :settings="effectiveAnalytics" />
   </div>
 </template>
 

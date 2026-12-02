@@ -785,13 +785,16 @@ const bottomTabs = computed<TabItem[]>(() => {
          with a slide-in transform below that, opened by the hamburger. -->
     <aside class="sidebar" :class="{ 'is-open': drawerOpen, 'is-compact': compactShell }">
       <div class="sidebar__brand">
-        <!-- Brand row. Expanded: blue dot + "Torny" wordmark + plan tag.
-             Compact: blue dot + single-letter T (wordmark + tag hide
-             via CSS). Dot is the consistent brand touchpoint across
-             both modes. -->
+        <!-- Brand row.
+               Expanded: blue dot + "Torny" wordmark + plan tag.
+               Compact: single-letter T + blue dot (wordmark + tag hide
+               via CSS).
+             Dot is the consistent brand touchpoint across both modes;
+             in compact mode the T leads so the mark reads "T •" with
+             the dot acting as a trailing accent rather than a prefix. -->
         <span class="sidebar__brand-inner">
-          <span class="sidebar__dot" />
           <span class="sidebar__brand-letter" aria-hidden="true">T</span>
+          <span class="sidebar__dot" />
           <span class="sidebar__wordmark">Torny</span>
           <span class="sidebar__tag">{{ planBadge }}</span>
         </span>

@@ -23,6 +23,9 @@ export { default as GalleryBlock } from './blocks/GalleryBlock.vue'
 export { default as BistroMenuBlock } from './blocks/BistroMenuBlock.vue'
 export { default as SponsorsBlock } from './blocks/SponsorsBlock.vue'
 export { default as ContactFormBlock } from './blocks/ContactFormBlock.vue'
+// Brief 137 — Leaflet + OSM pin map for the contact rail. Reads
+// lat/lng from the public /site payload; lazy-loads Leaflet client-side.
+export { default as ContactMap } from './blocks/ContactMap.vue'
 export { default as MembershipCtaBlock } from './blocks/MembershipCtaBlock.vue'
 export { default as CtaBannerBlock } from './blocks/CtaBannerBlock.vue'
 export { default as MediaSplitBlock } from './blocks/MediaSplitBlock.vue'

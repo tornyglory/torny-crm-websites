@@ -660,6 +660,11 @@ const clubExtra = ref({
   legalName: '',
   incorporationNumber: '',
   timeZone: 'Pacific/Auckland',
+  // Brief 137 — map pin coordinates. Kept as strings so empty = null;
+  // parsed to numbers at patch-build time. Admins typing partials
+  // (e.g. "-41.1" halfway through) don't trigger validation until Save.
+  latitude: '',
+  longitude: '',
 })
 
 /** Full postal address as one line — the wizard splits this into
@@ -976,7 +981,18 @@ function currentProfileSnapshot(): ClubProfilePatch {
     phone:                (onboarding.data.phone ?? '').trim() || null,
     address:              (onboarding.data.address ?? '').trim() || null,
     google_maps_url:      null,  // No input exists for this field today.
+    latitude:             parseCoord(clubExtra.value.latitude),
+    longitude:            parseCoord(clubExtra.value.longitude),
   }
+}
+
+/** Parse a user-typed coordinate string. Empty / whitespace / NaN → null
+ *  so the server's "both or neither" rule gracefully handles half-filled
+ *  inputs via the pair guard in `buildProfilePatch`. */
+function parseCoord(raw: string | number | null | undefined): number | null {
+  if (raw == null) return null
+  const n = typeof raw === 'number' ? raw : Number(String(raw).trim())
+  return Number.isFinite(n) ? n : null
 }
 
 /** Year can be an onboarding-store string ("1945") or already a number;
@@ -995,11 +1011,19 @@ function buildProfilePatch(): ClubProfilePatch {
     'name', 'tagline', 'short_description', 'year_founded',
     'legal_name', 'incorporation_number', 'time_zone',
     'email', 'phone', 'address', 'google_maps_url',
+    'latitude', 'longitude',
   ]
   for (const k of keys) {
     if ((next[k] ?? null) !== (base[k] ?? null)) {
       ;(patch as Record<string, unknown>)[k] = next[k]
     }
+  }
+  // Brief 137 both-or-neither guard. The server rejects `{ latitude: … }`
+  // without `longitude` (or vice versa) with 422 coordinates_incomplete,
+  // so if either coordinate is dirty, send both to pass validation.
+  if (('latitude' in patch) !== ('longitude' in patch)) {
+    patch.latitude = next.latitude
+    patch.longitude = next.longitude
   }
   return patch
 }
@@ -1018,6 +1042,9 @@ function clubProfileErrorCopy(code: ClubProfileErrorCode | string): string {
     case 'phone_too_long':               return 'Phone number is too long.'
     case 'address_too_long':             return 'Address is too long.'
     case 'google_maps_url_invalid':      return 'Google Maps URL must start with https://.'
+    case 'latitude_invalid':             return 'Latitude must be a number between -90 and 90.'
+    case 'longitude_invalid':            return 'Longitude must be a number between -180 and 180.'
+    case 'coordinates_incomplete':       return 'Enter both latitude and longitude, or leave both blank.'
     case 'forbidden':                    return 'You don\'t have access to this club\'s profile.'
     case 'forbidden_permission':         return 'You need the "settings:profile" permission to edit club identity.'
     case 'not_found':                    return 'This club no longer exists on the backend.'
@@ -1061,7 +1088,14 @@ async function saveClubProfile() {
       phone: res.phone,
       address: res.address,
       google_maps_url: res.google_maps_url,
+      latitude: res.latitude,
+      longitude: res.longitude,
     }
+    // Brief 137 — the response may carry server-derived coordinates the
+    // FE didn't send (parsed from google_maps_url or geocoded from the
+    // address via Nominatim). Sync the inputs so admins see what landed.
+    clubExtra.value.latitude  = res.latitude  == null ? '' : String(res.latitude)
+    clubExtra.value.longitude = res.longitude == null ? '' : String(res.longitude)
     toast.success('Club profile saved.')
     // Refresh the club store so the top-bar / sidebar name picks up
     // any identity edits. Fire-and-forget.
@@ -1231,6 +1265,18 @@ function toggleIntegration(id: string) {
               <div class="field field--wide">
                 <label>Postal address</label>
                 <input v-model="fullAddress" />
+              </div>
+              <!-- Brief 137 — map pin coordinates. Both or neither. Leave
+                   blank and the backend derives them from the address
+                   (parsed from google_maps_url if present, else geocoded
+                   via Nominatim). Response may fill these in. -->
+              <div class="field">
+                <label>Latitude</label>
+                <input v-model="clubExtra.latitude" type="text" inputmode="decimal" placeholder="-41.1725" />
+              </div>
+              <div class="field">
+                <label>Longitude</label>
+                <input v-model="clubExtra.longitude" type="text" inputmode="decimal" placeholder="174.9530" />
               </div>
             </div>
           </div>

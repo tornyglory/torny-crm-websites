@@ -12,6 +12,7 @@ import {
   type BlockContext,
   type ContactFormProps,
 } from '../types'
+import ContactMap from './ContactMap.vue'
 
 const props = withDefaults(defineProps<ContactFormProps>(), {
   eyebrow: 'CONTACT',
@@ -221,7 +222,15 @@ function enquiryErrorMessage(err: unknown): string {
             <span>FIND US</span>
           </div>
           <div v-if="contact.address" class="cf__address">{{ contact.address }}</div>
-          <div class="cf__map">
+          <!-- Brief 137 — real Leaflet + OSM map when coords are set,
+               decorative SVG placeholder otherwise. -->
+          <ContactMap
+            v-if="contact.latitude != null && contact.longitude != null"
+            :latitude="contact.latitude"
+            :longitude="contact.longitude"
+            :label="contact.address ?? null"
+          />
+          <div v-else class="cf__map">
             <div class="cf__map-grid" />
             <div class="cf__map-road cf__map-road--a" />
             <div class="cf__map-road cf__map-road--b" />

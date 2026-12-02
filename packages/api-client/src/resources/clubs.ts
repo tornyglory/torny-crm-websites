@@ -160,6 +160,12 @@ export interface ClubProfile {
   phone: string | null
   address: string | null
   google_maps_url: string | null
+  /** Brief 137 — map pin coordinates. Always numeric-or-null and
+   *  always a pair: both set or both null. Server may derive them
+   *  from `google_maps_url` or geocode `address` via Nominatim —
+   *  treat the response as source of truth. */
+  latitude: number | null
+  longitude: number | null
 }
 
 /** Partial update — omit a field to leave it unchanged. `null` clears
@@ -180,6 +186,10 @@ export type ClubProfileErrorCode =
   | 'phone_too_long'
   | 'address_too_long'
   | 'google_maps_url_invalid'
+  // Brief 137 — map coordinates
+  | 'latitude_invalid'
+  | 'longitude_invalid'
+  | 'coordinates_incomplete'
   | 'forbidden'
   | 'forbidden_permission'
   | 'not_found'

@@ -955,6 +955,12 @@ export interface BlockContext {
     phone?: string | null
     address?: string | null
     google_maps_url?: string | null
+    /** Brief 137 — map pin coordinates. Both-or-neither; either both
+     *  numeric or both null. ContactFormBlock reads these to render
+     *  the Leaflet + OSM tile map when both are set, falling back to
+     *  the decorative SVG placeholder when they're null. */
+    latitude?: number | null
+    longitude?: number | null
   }
   /** Weekly opening hours — one row per day, keeps day order. */
   hours?: Array<{

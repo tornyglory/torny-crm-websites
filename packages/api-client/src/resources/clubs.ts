@@ -140,6 +140,76 @@ export async function getEmailHandle(
   return res.data.email_handle ?? null
 }
 
+// ── Profile — identity + public contact (brief 136) ──────────────
+
+/**
+ * Canonical club profile — the identity + public-contact fields the
+ * public `/site` payload reads. Separate from the onboarding wizard's
+ * staging table (brief 11) — they write to different places.
+ */
+export interface ClubProfile {
+  club_id: number
+  name: string | null
+  tagline: string | null
+  short_description: string | null
+  year_founded: number | null
+  legal_name: string | null
+  incorporation_number: string | null
+  time_zone: string | null
+  email: string | null
+  phone: string | null
+  address: string | null
+  google_maps_url: string | null
+}
+
+/** Partial update — omit a field to leave it unchanged. `null` clears
+ *  (except `name`, which rejects null — see brief 136 §2.2). */
+export type ClubProfilePatch = Partial<Omit<ClubProfile, 'club_id'>>
+
+/** Machine-readable error codes returned by PATCH /profile (brief 136 §2.2). */
+export type ClubProfileErrorCode =
+  | 'name_invalid'
+  | 'name_too_long'
+  | 'tagline_too_long'
+  | 'short_description_too_long'
+  | 'year_founded_out_of_range'
+  | 'legal_name_too_long'
+  | 'incorporation_number_too_long'
+  | 'time_zone_invalid'
+  | 'email_invalid'
+  | 'phone_too_long'
+  | 'address_too_long'
+  | 'google_maps_url_invalid'
+  | 'forbidden'
+  | 'forbidden_permission'
+  | 'not_found'
+  | 'account_suspended'
+  | 'bad_json'
+
+/**
+ * PATCH /clubs/{clubId}/profile — admin+ with `settings:profile`.
+ *
+ * Partial-patch semantics. Routed through VENUE_BASE because CrmStack
+ * hit the CFN 500-resource cap. On any successful write the backend
+ * fires `revalidateClubSite({ purge: 'all', reason: 'settings.profile_updated' })`
+ * so the public `/site` cache picks up the change on the next render.
+ */
+export async function updateProfile(
+  clubId: number,
+  patch: ClubProfilePatch,
+  opts: { signal?: AbortSignal } = {},
+): Promise<ClubProfile> {
+  const res = await authedFetch<Envelope<ClubProfile>>(
+    `${VENUE_BASE}/clubs/${clubId}/profile`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+      signal: opts.signal,
+    },
+  )
+  return res.data
+}
+
 // ── Analytics (brief 100) ────────────────────────────────────────
 
 /**

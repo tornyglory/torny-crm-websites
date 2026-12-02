@@ -20,6 +20,8 @@ import {
   billing as billingApi,
   clubs,
   enquiries as enquiriesApi,
+  type ClubProfileErrorCode,
+  type ClubProfilePatch,
   type EmailDigest,
   type EnquirySettings,
   type EnquiryTopic,
@@ -943,7 +945,137 @@ const integrations = ref([
 ])
 
 // ── Simple button handlers ─────────────────────────────────────
-function saveClubProfile() { toast.success('Club profile saved.') }
+/** Save handler for the Club profile card — brief 136.
+ *
+ *  Writes to the canonical `clubs_data` columns the public `/site`
+ *  payload reads. PATCHes only the fields that changed since the last
+ *  save (or since load, if this is the first save in the session) so
+ *  the server's revalidate reason stays specific.
+ *
+ *  Inputs still bind to the existing refs (`onboarding.data.*` for
+ *  wizard-tracked fields, `clubExtra.*` for FE-local ones) — those are
+ *  the display source. This handler just reads their current values,
+ *  diffs against the committed snapshot, and ships the delta. */
+const clubProfileSaving = ref(false)
+
+/** Snapshot of the last-saved profile values. Used for dirty detection
+ *  in `saveClubProfile()`. Seeded from the current input state on first
+ *  load and replaced with the server echo after every successful save. */
+const clubProfileCommitted = ref<ClubProfilePatch>({})
+
+function currentProfileSnapshot(): ClubProfilePatch {
+  return {
+    name:                 (onboarding.data.clubName ?? '').trim() || null,
+    tagline:              (onboarding.data.tagline  ?? '').trim() || null,
+    short_description:    (onboarding.data.shortDescription ?? '').trim() || null,
+    year_founded:         parseYearFounded(onboarding.data.yearFounded),
+    legal_name:           clubExtra.value.legalName.trim() || null,
+    incorporation_number: clubExtra.value.incorporationNumber.trim() || null,
+    time_zone:            clubExtra.value.timeZone.trim() || null,
+    email:                (onboarding.data.email ?? '').trim() || null,
+    phone:                (onboarding.data.phone ?? '').trim() || null,
+    address:              (onboarding.data.address ?? '').trim() || null,
+    google_maps_url:      null,  // No input exists for this field today.
+  }
+}
+
+/** Year can be an onboarding-store string ("1945") or already a number;
+ *  "" / NaN → null so the backend doesn't 422 on empty-but-present. */
+function parseYearFounded(raw: string | number | null | undefined): number | null {
+  if (raw == null) return null
+  const n = typeof raw === 'number' ? raw : Number(String(raw).trim())
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+function buildProfilePatch(): ClubProfilePatch {
+  const next = currentProfileSnapshot()
+  const base = clubProfileCommitted.value
+  const patch: ClubProfilePatch = {}
+  const keys: (keyof ClubProfilePatch)[] = [
+    'name', 'tagline', 'short_description', 'year_founded',
+    'legal_name', 'incorporation_number', 'time_zone',
+    'email', 'phone', 'address', 'google_maps_url',
+  ]
+  for (const k of keys) {
+    if ((next[k] ?? null) !== (base[k] ?? null)) {
+      ;(patch as Record<string, unknown>)[k] = next[k]
+    }
+  }
+  return patch
+}
+
+function clubProfileErrorCopy(code: ClubProfileErrorCode | string): string {
+  switch (code) {
+    case 'name_invalid':                 return 'Club name is required.'
+    case 'name_too_long':                return 'Club name is too long (max 120 characters).'
+    case 'tagline_too_long':             return 'Tagline is too long (max 160 characters).'
+    case 'short_description_too_long':   return 'Description is too long.'
+    case 'year_founded_out_of_range':    return 'Founding year must be between 1800 and now.'
+    case 'legal_name_too_long':          return 'Legal name is too long.'
+    case 'incorporation_number_too_long': return 'Incorporation number is too long.'
+    case 'time_zone_invalid':            return 'That isn\'t a valid time zone (try "Pacific/Auckland").'
+    case 'email_invalid':                return 'That doesn\'t look like a valid email address.'
+    case 'phone_too_long':               return 'Phone number is too long.'
+    case 'address_too_long':             return 'Address is too long.'
+    case 'google_maps_url_invalid':      return 'Google Maps URL must start with https://.'
+    case 'forbidden':                    return 'You don\'t have access to this club\'s profile.'
+    case 'forbidden_permission':         return 'You need the "settings:profile" permission to edit club identity.'
+    case 'not_found':                    return 'This club no longer exists on the backend.'
+    case 'account_suspended':            return 'This club is suspended — settings can\'t be changed right now.'
+    case 'bad_json':                     return 'Could not save that change — try again.'
+    default:                             return 'Could not save club profile.'
+  }
+}
+
+async function saveClubProfile() {
+  const cid = clubStore.current?.id
+  if (typeof cid !== 'number' || clubProfileSaving.value) return
+
+  // Seed the committed baseline the first time we save in a session so
+  // the dirty diff doesn't try to send every field.
+  if (Object.keys(clubProfileCommitted.value).length === 0) {
+    clubProfileCommitted.value = currentProfileSnapshot()
+  }
+
+  const patch = buildProfilePatch()
+  if (Object.keys(patch).length === 0) {
+    toast.info('No changes to save.')
+    return
+  }
+
+  clubProfileSaving.value = true
+  try {
+    const res = await clubs.updateProfile(cid, patch)
+    // Replace the committed snapshot with the server echo so the next
+    // diff is based on true server state, not the client's optimistic
+    // read.
+    clubProfileCommitted.value = {
+      name: res.name,
+      tagline: res.tagline,
+      short_description: res.short_description,
+      year_founded: res.year_founded,
+      legal_name: res.legal_name,
+      incorporation_number: res.incorporation_number,
+      time_zone: res.time_zone,
+      email: res.email,
+      phone: res.phone,
+      address: res.address,
+      google_maps_url: res.google_maps_url,
+    }
+    toast.success('Club profile saved.')
+    // Refresh the club store so the top-bar / sidebar name picks up
+    // any identity edits. Fire-and-forget.
+    void clubStore.hydrateFull({ force: true })
+  } catch (err) {
+    if (err instanceof ApiError) {
+      toast.error(clubProfileErrorCopy(err.code ?? ''))
+    } else {
+      toast.error(err instanceof Error ? err.message : 'Could not save club profile.')
+    }
+  } finally {
+    clubProfileSaving.value = false
+  }
+}
 function signOutSession(id: string) {
   security.value.sessions = security.value.sessions.filter((s) => s.id !== id)
   toast.info('Session signed out.')
@@ -1067,7 +1199,9 @@ function toggleIntegration(id: string) {
                 <div class="card__eyebrow">Public identity</div>
                 <h2 class="card__title">Club profile</h2>
               </div>
-              <button class="btn btn--outline" @click="saveClubProfile">Save changes</button>
+              <button class="btn btn--outline" :disabled="clubProfileSaving" @click="saveClubProfile">
+                {{ clubProfileSaving ? 'Saving…' : 'Save changes' }}
+              </button>
             </div>
             <div class="grid">
               <div class="field">

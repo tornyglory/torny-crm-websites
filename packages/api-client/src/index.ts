@@ -193,6 +193,10 @@ export type {
   AnalyticsSettings,
   AnalyticsPatch,
   AnalyticsErrorCode,
+  // Brief 136 — canonical club profile (identity + public contact)
+  ClubProfile,
+  ClubProfilePatch,
+  ClubProfileErrorCode,
 } from './resources/clubs'
 export * as directory from './resources/directory'
 export type { DirectoryClub, ClubSearchParams, ClubSearchResult } from './resources/directory'

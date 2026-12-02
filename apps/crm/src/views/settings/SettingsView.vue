@@ -8,6 +8,7 @@ import TeamAccessCard from '@/views/settings/TeamAccessCard.vue'
 import EmailSignaturesPanel from '@/views/settings/EmailSignaturesPanel.vue'
 import ClubInboxCard from '@/views/settings/ClubInboxCard.vue'
 import CustomFieldsPanel from '@/views/settings/CustomFieldsPanel.vue'
+import SettingsMediaPanel from '@/components/SettingsMediaPanel.vue'
 import { useToast } from '@/composables/useToast'
 import { useOnboardingStore } from '@/stores/onboarding'
 import { useClubStore } from '@/stores/club'
@@ -56,6 +57,7 @@ watch(() => clubStore.current?.id, () => { void loadSettings(); void loadTiers()
 
 type SectionKey =
   | 'club'
+  | 'media'
   | 'membership'
   | 'custom-fields'
   | 'hours'
@@ -70,6 +72,10 @@ type SectionKey =
 
 const SECTIONS: { key: SectionKey; label: string; hint: string }[] = [
   { key: 'club', label: 'Club & brand', hint: 'Logo, colour, tagline, contact, address.' },
+  // Briefs 132 + 133 — the media library. Sits next to brand so "where's
+  // my logo?" and "where's everything I've uploaded?" live together.
+  // Panel owns Images / Videos tab state (`?tab=videos` deep-link).
+  { key: 'media', label: 'Media', hint: 'Images, videos, and uploaded assets.' },
   { key: 'membership', label: 'Membership types', hint: 'Tiers, pricing, cadence.' },
   // Brief 105 — custom facets. Club-level config: define once, surfaces
   // pick up automatically (join form renders active ones; Members list
@@ -91,7 +97,7 @@ const SECTIONS: { key: SectionKey; label: string; hint: string }[] = [
 // to the right panel. `active` is a reactive view of the URL.
 const route = useRoute()
 const router = useRouter()
-const VALID_SECTIONS: SectionKey[] = ['club', 'membership', 'custom-fields', 'hours', 'billing', 'team', 'security', 'notifications', 'enquiries', 'email', 'integrations', 'danger']
+const VALID_SECTIONS: SectionKey[] = ['club', 'media', 'membership', 'custom-fields', 'hours', 'billing', 'team', 'security', 'notifications', 'enquiries', 'email', 'integrations', 'danger']
 const active = computed<SectionKey>(() => {
   const s = route.params.section
   if (typeof s === 'string' && (VALID_SECTIONS as string[]).includes(s)) return s as SectionKey
@@ -1224,6 +1230,11 @@ function toggleIntegration(id: string) {
               </div>
             </div>
           </template>
+        </template>
+
+        <!-- Media — briefs 132 + 133; Images / Videos tabs inside -->
+        <template v-else-if="active === 'media'">
+          <SettingsMediaPanel />
         </template>
 
         <!-- Membership types -->

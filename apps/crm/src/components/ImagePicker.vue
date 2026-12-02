@@ -2,7 +2,7 @@
 /**
  * Reusable image picker.
  *
- * Two modes, chosen at prop level:
+ * Two upload modes, chosen at prop level:
  *
  *   1. Block-scoped (page builder) — pass `pageSlug` + `blockId`. Uploads
  *      go through the block-images API (brief 18): upload-url → CF POST
@@ -11,8 +11,21 @@
  *      later PATCH/DELETE.
  *
  *   2. Legacy club-scoped — omit `pageSlug` and `blockId`. Uploads use
- *      the old `media.uploadClubImage()` flow. Used by the club logo /
+ *      the `media.uploadClubImage()` flow. Used by the club logo /
  *      avatar picker and anywhere that isn't a block prop yet.
+ *
+ * Plus a "From library" launcher (brief 132) — opens a full-screen modal
+ * over every call-site so the thumbnail grid isn't cramped by the host
+ * sidebar / card. Picking from the library skips the Cloudflare
+ * round-trip:
+ *   - Block-scoped: POST confirm with `reuse_from_library: true` so the
+ *     backend writes a new reference row against the existing CF asset.
+ *   - Legacy: emit the picked `public_url` directly; parent persists the
+ *     URL to its own record, same as it does for an upload today.
+ *
+ * `libraryEnabled={false}` opts out of the library launcher for
+ * PII-sensitive slots (member avatars, if those ever route through this
+ * component).
  *
  * v-modelled on the URL string. `v-model:imageId` gets you the row id
  * for block-scoped mode. Empty string / null / undefined = no image.
@@ -22,10 +35,14 @@ import {
   blockImages,
   media,
   ApiError,
+  type LibraryImage,
   type MediaContentType,
   type PageSlug,
 } from '@torny/api-client'
 import { useClubStore } from '@/stores/club'
+import ClubImageLibraryGrid from '@/components/ClubImageLibraryGrid.vue'
+import ClubVideoLibraryGrid from '@/components/ClubVideoLibraryGrid.vue'
+import CrmModal from '@/components/modals/CrmModal.vue'
 
 const props = withDefaults(defineProps<{
   modelValue: string | null | undefined
@@ -39,6 +56,8 @@ const props = withDefaults(defineProps<{
   caption?: string
   /** Cloudflare content_type slot for the legacy club-scoped flow. */
   contentType?: MediaContentType
+  /** Opt out of the "From library" tab (brief 132). Defaults on. */
+  libraryEnabled?: boolean
   aspect?: string
   maxSizeMb?: number
   label?: string
@@ -46,6 +65,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   imageId: null,
   contentType: 'gallery',
+  libraryEnabled: true,
   aspect: '16 / 9',
   maxSizeMb: 10,
   label: '',
@@ -64,6 +84,17 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
 const error = ref<string | null>(null)
 const localPreview = ref<string | null>(null)
+/** Full-screen library modal is launched from a secondary button next to
+ *  Choose file / Replace, rather than rendered inline. Pickers live inside
+ *  tight panels (website editor sidebar, settings cards) where an inline
+ *  thumbnail grid gets cramped. */
+const libraryOpen = ref(false)
+
+/** Active library tab inside the picker's media modal. Defaults to the
+ *  picker's native type; users can switch to Videos to browse them, but
+ *  picking a video in an image slot shows an inline notice rather than
+ *  firing — see the grid's `canPick` prop. */
+const libraryTab = ref<'images' | 'videos'>('images')
 
 const previewUrl = computed(() => localPreview.value ?? props.modelValue ?? null)
 
@@ -114,7 +145,6 @@ async function onFile(e: Event) {
         caption: props.caption,
       })
       if (prevId != null) {
-        // Fire-and-forget — a failed delete here isn't user-facing.
         blockImages
           .remove(clubId, props.pageSlug!, props.blockId!, prevId)
           .catch(() => { /* ignore */ })
@@ -144,6 +174,61 @@ async function onFile(e: Event) {
   }
 }
 
+async function pickFromLibrary(image: LibraryImage): Promise<void> {
+  if (uploading.value) return
+  const clubId = clubStore.current?.id
+  if (clubId == null || typeof clubId !== 'number') {
+    error.value = 'No active club — refresh and try again.'
+    return
+  }
+
+  // Close the modal right away for a snappy perceived response. The
+  // backend confirm / emit can finish in the background without blocking
+  // the host surface from refreshing.
+  libraryOpen.value = false
+  error.value = null
+  uploading.value = true
+
+  try {
+    if (isBlockScoped.value) {
+      // Block-scoped reuse: register a new reference row against the
+      // existing Cloudflare asset. The previous image on this block (if
+      // any) gets soft-deleted the same way as a fresh upload.
+      const prevId = props.imageId
+      const confirmed = await blockImages.confirmFromLibrary(
+        clubId,
+        props.pageSlug!,
+        props.blockId!,
+        image.cloudflare_image_id,
+        { alt: props.alt, caption: props.caption },
+      )
+      if (prevId != null) {
+        blockImages
+          .remove(clubId, props.pageSlug!, props.blockId!, prevId)
+          .catch(() => { /* ignore */ })
+      }
+      emit('update:modelValue', confirmed.public_url)
+      emit('update:imageId', confirmed.id)
+    } else {
+      // Legacy club-scoped: parent holds the URL on its own record. Just
+      // emit it — no backend call required here; the parent will PATCH.
+      emit('update:modelValue', image.public_url)
+    }
+    if (localPreview.value) URL.revokeObjectURL(localPreview.value)
+    localPreview.value = null
+  } catch (err) {
+    if (err instanceof ApiError) {
+      error.value = err.status === 403
+        ? "You don't have access to that image."
+        : (err.message || 'Could not reuse that image.')
+    } else {
+      error.value = err instanceof Error ? err.message : 'Could not reuse that image.'
+    }
+  } finally {
+    uploading.value = false
+  }
+}
+
 async function remove() {
   if (uploading.value) return
   const clubId = clubStore.current?.id
@@ -156,8 +241,6 @@ async function remove() {
   emit('update:modelValue', '')
   emit('update:imageId', null)
 
-  // Best-effort clean up server-side. Publish reconciliation would catch
-  // this eventually — this just makes it immediate.
   if (isBlockScoped.value && typeof clubId === 'number' && prevId != null) {
     try {
       await blockImages.remove(clubId, props.pageSlug!, props.blockId!, prevId)
@@ -192,13 +275,72 @@ async function remove() {
 
     <div class="picker__actions">
       <button type="button" class="picker__btn" :disabled="uploading" @click="openPicker">
-        {{ uploading ? 'Uploading…' : previewUrl ? 'Replace' : 'Choose file' }}
+        {{ uploading ? 'Uploading…' : previewUrl ? 'Replace' : 'Upload new' }}
+      </button>
+      <button
+        v-if="libraryEnabled"
+        type="button"
+        class="picker__btn picker__btn--ghost"
+        :disabled="uploading"
+        @click="libraryOpen = true"
+      >
+        From library
       </button>
       <button v-if="previewUrl && !uploading" type="button" class="picker__remove" @click="remove">Remove</button>
     </div>
 
     <div v-if="hint && !error" class="picker__hint">{{ hint }}</div>
     <div v-if="error" class="picker__error" role="alert">{{ error }}</div>
+
+    <!-- Full-screen media library modal. Images + Videos tabs so the user
+         can browse everything, even though this picker only accepts images.
+         The Videos tab is `canPick={false}` — clicking shows an inline hint
+         rather than emitting a pick the parent can't handle. -->
+    <CrmModal
+      v-if="libraryEnabled"
+      :open="libraryOpen"
+      eyebrow="Media library"
+      title="Pick media"
+      width="xl"
+      @close="libraryOpen = false"
+    >
+      <div class="picker-modal">
+        <div class="picker-modal__tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="picker-modal__tab"
+            :class="{ 'picker-modal__tab--active': libraryTab === 'images' }"
+            :aria-selected="libraryTab === 'images'"
+            @click="libraryTab = 'images'"
+          >Images</button>
+          <button
+            type="button"
+            role="tab"
+            class="picker-modal__tab"
+            :class="{ 'picker-modal__tab--active': libraryTab === 'videos' }"
+            :aria-selected="libraryTab === 'videos'"
+            @click="libraryTab = 'videos'"
+          >Videos</button>
+        </div>
+
+        <!-- Default to "all" images — the picker's own `contentType` is
+             the upload slot's hint, not a browse filter. The user can
+             re-filter inside the grid if they want. -->
+        <ClubImageLibraryGrid
+          v-if="libraryOpen && libraryTab === 'images'"
+          mode="pick"
+          :selected-url="modelValue ?? null"
+          @pick="pickFromLibrary"
+        />
+        <ClubVideoLibraryGrid
+          v-else-if="libraryOpen && libraryTab === 'videos'"
+          mode="pick"
+          :can-pick="false"
+          pick-disabled-message="Videos can't be used in an image slot — switch to a video block to attach one."
+        />
+      </div>
+    </CrmModal>
   </div>
 </template>
 
@@ -216,13 +358,40 @@ async function remove() {
 .picker__spinner { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 999px; animation: pkr-spin 0.8s linear infinite; background: rgba(0,0,0,0.35); box-sizing: border-box; }
 @keyframes pkr-spin { to { transform: rotate(360deg); } }
 
-.picker__actions { display: flex; align-items: center; gap: 10px; }
+/* `flex-wrap` so narrow sidebar embeddings (e.g. Website editor's block
+ * props pane) wrap the Upload / From library / Remove row rather than
+ * overflow horizontally once brief 132 added the library launcher. */
+.picker__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .picker__btn { padding: 7px 14px; background: var(--color-ink); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .picker__btn:hover:not(:disabled) { background: var(--color-graphite); }
 .picker__btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.picker__btn--ghost { background: #fff; color: var(--color-ink); border: 1px solid var(--color-hairline); }
+.picker__btn--ghost:hover:not(:disabled) { background: var(--color-surface); color: var(--color-ink); }
 .picker__remove { background: transparent; border: 0; padding: 0; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-danger); cursor: pointer; }
 .picker__remove:hover { text-decoration: underline; }
 
 .picker__hint { font-family: var(--font-body); font-size: 11px; color: var(--color-fog); }
 .picker__error { padding: 8px 10px; background: #FEE2E2; color: #991B1B; border-radius: 8px; font-family: var(--font-body); font-size: 12px; }
+
+.picker-modal { display: flex; flex-direction: column; gap: 14px; }
+.picker-modal__tabs {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: 999px;
+  align-self: flex-start;
+}
+.picker-modal__tab {
+  padding: 7px 18px;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-fog);
+  cursor: pointer;
+}
+.picker-modal__tab--active { background: #fff; color: var(--color-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
 </style>

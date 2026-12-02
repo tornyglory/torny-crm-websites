@@ -91,12 +91,17 @@ export async function requestUploadUrl(
 /** POST /confirm — record a completed Cloudflare upload. Returns
  *  immediately — if Stream is still transcoding the response carries
  *  `state === 'processing'` and the caller should poll `get()` until the
- *  state flips. */
+ *  state flips.
+ *
+ *  Brief 133 §3 — `original_filename` (optional). The browser's
+ *  `file.name` goes through here so the library search can match by it.
+ *  Server strips path components and caps at 255. Omit on library reuses
+ *  (not currently supported for videos — see brief §4). */
 export async function confirmUpload(
   clubId: number,
   pageSlug: PageSlug,
   blockId: string,
-  input: { streamVideoId: string },
+  input: { streamVideoId: string; original_filename?: string },
   opts: { signal?: AbortSignal } = {},
 ): Promise<BlockVideo> {
   const res = await authedFetch<Envelope<BlockVideo>>(
@@ -181,7 +186,42 @@ export async function upload(
     clubId,
     pageSlug,
     blockId,
+    {
+      streamVideoId,
+      // Browsers hand us a basename for file.name but Edge on Windows
+      // occasionally includes a fake path. Strip defensively — the server
+      // does too, but the FE payload should be clean.
+      original_filename: sanitiseFilename(file.name),
+    },
+    { signal: opts.signal },
+  )
+}
+
+/**
+ * Brief 133 — attach an existing library video to a block by registering
+ * a fresh confirm against the library row's `backend_id`. The confirm
+ * handler soft-replaces any prior active row on the block. `page_block_videos`
+ * has a one-video-per-block uniqueness constraint, so this is the natural
+ * "pick from library" path — no `reuse_from_library` flag needed.
+ */
+export async function confirmFromLibrary(
+  clubId: number,
+  pageSlug: PageSlug,
+  blockId: string,
+  streamVideoId: string,
+  opts: { signal?: AbortSignal } = {},
+): Promise<BlockVideo> {
+  return confirmUpload(
+    clubId,
+    pageSlug,
+    blockId,
     { streamVideoId },
     { signal: opts.signal },
   )
+}
+
+/** Strip path components, cap at 255. Server enforces too. */
+function sanitiseFilename(raw: string): string {
+  const basename = raw.split(/[\\/]/).pop() ?? raw
+  return basename.length > 255 ? basename.slice(0, 255) : basename
 }

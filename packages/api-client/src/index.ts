@@ -501,6 +501,26 @@ export type {
   ConfirmParams as BlockPdfConfirmParams,
   PatchParams as BlockPdfPatchParams,
 } from './resources/blockPdfs'
+// Brief 132 — club-wide image library (read + refs-aware delete).
+export * as imageLibrary from './resources/imageLibrary'
+export type {
+  LibraryImage,
+  LibrarySource,
+  ListParams as ImageLibraryListParams,
+  ListResponse as ImageLibraryListResponse,
+  DeleteOutcome as ImageLibraryDeleteOutcome,
+} from './resources/imageLibrary'
+// Brief 133 — club-wide video library (read + refs-aware delete).
+export * as videoLibrary from './resources/videoLibrary'
+export type {
+  LibraryVideo,
+  LibraryVideoSource,
+  VideoBackend,
+  VideoProcessStatus,
+  ListParams as VideoLibraryListParams,
+  ListResponse as VideoLibraryListResponse,
+  DeleteOutcome as VideoLibraryDeleteOutcome,
+} from './resources/videoLibrary'
 export * as fontPairs from './resources/fontPairs'
 export type {
   FontPair,

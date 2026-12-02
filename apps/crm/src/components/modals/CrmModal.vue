@@ -14,7 +14,10 @@ const props = defineProps<{
   open: boolean
   eyebrow?: string
   title: string
-  width?: 'sm' | 'md' | 'lg' | 'xl'
+  /** `full` → near-edge-to-edge, for the media library picker where the
+   *  grid wants every available pixel. Still pads the overlay slightly so
+   *  the modal reads as modal, not as a replacement page. */
+  width?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
 }>()
 
 const emit = defineEmits<{ (e: 'close'): void }>()
@@ -42,6 +45,12 @@ watch(() => props.open, (v) => lockScroll(v))
 </script>
 
 <template>
+  <!-- Teleport to body so `position: fixed` on the overlay is viewport-
+       relative, not pinned to whichever ancestor happens to have a
+       `transform` / `filter` / `will-change`. Without this the Website
+       editor's transformed preview wrapper traps the overlay and the
+       sidebar + topbar leak through. -->
+  <Teleport to="body">
   <transition name="crm-modal-fade">
     <div
       v-if="open"
@@ -85,13 +94,16 @@ watch(() => props.open, (v) => lockScroll(v))
       </transition>
     </div>
   </transition>
+  </Teleport>
 </template>
 
 <style scoped>
 .crm-modal__overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  /* 100 is the CRM's app-chrome ceiling (sidebar 30, impersonation banner 60);
+   * keep modals well above so the scrim covers sidebar + topbar cleanly. */
+  z-index: 1000;
   background: rgba(10, 10, 11, 0.45);
   display: flex;
   align-items: flex-start;
@@ -112,6 +124,7 @@ watch(() => props.open, (v) => lockScroll(v))
 .crm-modal__card--md { max-width: 560px; }
 .crm-modal__card--lg { max-width: 780px; }
 .crm-modal__card--xl { max-width: 1200px; }
+.crm-modal__card--full { max-width: none; width: 100%; }
 
 .crm-modal__head {
   display: flex;

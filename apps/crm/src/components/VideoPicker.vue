@@ -18,9 +18,13 @@ import {
   blockVideos,
   ApiError,
   type BlockVideo,
+  type LibraryVideo,
   type PageSlug,
 } from '@torny/api-client'
 import { useClubStore } from '@/stores/club'
+import ClubVideoLibraryGrid from '@/components/ClubVideoLibraryGrid.vue'
+import ClubImageLibraryGrid from '@/components/ClubImageLibraryGrid.vue'
+import CrmModal from '@/components/modals/CrmModal.vue'
 
 const props = withDefaults(defineProps<{
   /** Video URL (mp4 preferred; HLS fallback written while mp4 is still
@@ -28,9 +32,12 @@ const props = withDefaults(defineProps<{
   modelValue: string | null | undefined
   pageSlug: PageSlug
   blockId: string
+  /** Opt out of the "From library" launcher (brief 133). Defaults on. */
+  libraryEnabled?: boolean
   label?: string
   hint?: string
 }>(), {
+  libraryEnabled: true,
   label: '',
   hint: '',
 })
@@ -46,6 +53,14 @@ const clubStore = useClubStore()
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
 const error = ref<string | null>(null)
+/** Full-screen library modal — opened via "From library" so the grid gets
+ *  room rather than cramming into the embedding card / sidebar. */
+const libraryOpen = ref(false)
+
+/** Active library tab inside the picker's media modal. Defaults to Videos
+ *  (the picker's native type); users can switch to Images but picking
+ *  there is disabled since an image URL can't attach to the video block. */
+const libraryTab = ref<'images' | 'videos'>('videos')
 /** Local state transitions through: idle → uploading → processing → ready.
  *  'idle' with a modelValue set = already uploaded (restored from draft). */
 type UiState = 'idle' | 'uploading' | 'processing' | 'ready' | 'error'
@@ -250,6 +265,61 @@ async function onFile(e: Event) {
   }
 }
 
+/**
+ * Brief 133 §5.3 — pick an existing library video for this block.
+ *
+ * Stream-only today (R2-backed videos aren't attachable to a block via the
+ * existing confirm handler). Soft-replaces any prior active row on the
+ * block through the same `confirm` endpoint a fresh upload uses — no new
+ * backend surface needed.
+ */
+async function pickFromLibrary(video: LibraryVideo): Promise<void> {
+  if (uploading.value) return
+
+  // The grid blocks pick on non-ready videos locally, but double-check in
+  // case a parent surfaces its own picker.
+  if (video.process_status !== 'ready') {
+    libraryOpen.value = false
+    error.value = video.process_status === 'pending'
+      ? 'Video is still processing — try again shortly.'
+      : 'This video failed to transcode. Pick another.'
+    return
+  }
+  if (video.backend !== 'cloudflare_stream') {
+    libraryOpen.value = false
+    error.value = 'Only Cloudflare Stream videos can be used on a block right now.'
+    return
+  }
+
+  const clubId = clubStore.current?.id
+  if (typeof clubId !== 'number') {
+    error.value = 'No active club — refresh and try again.'
+    return
+  }
+
+  libraryOpen.value = false
+  error.value = null
+  uiState.value = 'uploading'
+  localFilename.value = video.original_filename ?? video.title ?? null
+  pollStartMs = Date.now()
+
+  try {
+    const confirmed = await blockVideos.confirmFromLibrary(
+      clubId,
+      props.pageSlug,
+      props.blockId,
+      video.backend_id,
+    )
+    applyVideo(confirmed)
+  } catch (err) {
+    uiState.value = 'error'
+    localFilename.value = null
+    error.value = err instanceof ApiError
+      ? (err.message || 'Could not attach that video.')
+      : err instanceof Error ? err.message : 'Could not attach that video.'
+  }
+}
+
 async function remove() {
   if (uploading.value) return
   const clubId = clubStore.current?.id
@@ -282,20 +352,23 @@ const showReady    = computed(() => uiState.value === 'ready' || (uiState.value 
     <div v-if="label" class="vpk__label">{{ label }}</div>
 
     <!-- Empty state — invites a file pick -->
-    <button
-      v-if="showEmpty"
-      type="button"
-      class="vpk__frame vpk__frame--empty"
-      @click="openPicker"
-    >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-      <div class="vpk__prompt">
-        <div class="vpk__prompt-title">Upload background video</div>
-        <div class="vpk__prompt-sub">.mp4 · .webm · .mov · up to 50 MB · 60s</div>
-      </div>
-    </button>
+    <div v-if="showEmpty" class="vpk__empty">
+      <button type="button" class="vpk__frame vpk__frame--empty" @click="openPicker">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        <div class="vpk__prompt">
+          <div class="vpk__prompt-title">Upload background video</div>
+          <div class="vpk__prompt-sub">.mp4 · .webm · .mov · up to 50 MB · 60s</div>
+        </div>
+      </button>
+      <button
+        v-if="libraryEnabled"
+        type="button"
+        class="vpk__chip vpk__chip--ghost"
+        @click="libraryOpen = true"
+      >From library</button>
+    </div>
 
     <!-- Busy state — uploading or processing on Stream -->
     <div v-else-if="showBusy" class="vpk__frame vpk__frame--busy">
@@ -321,6 +394,12 @@ const showReady    = computed(() => uiState.value === 'ready' || (uiState.value 
       </div>
       <div class="vpk__frame-actions">
         <button type="button" class="vpk__chip" @click="openPicker">Change</button>
+        <button
+          v-if="libraryEnabled"
+          type="button"
+          class="vpk__chip"
+          @click="libraryOpen = true"
+        >From library</button>
         <button type="button" class="vpk__chip vpk__chip--danger" @click="remove">Remove</button>
       </div>
     </div>
@@ -333,6 +412,12 @@ const showReady    = computed(() => uiState.value === 'ready' || (uiState.value 
       </div>
       <div class="vpk__frame-actions">
         <button type="button" class="vpk__chip" @click="openPicker">Try again</button>
+        <button
+          v-if="libraryEnabled"
+          type="button"
+          class="vpk__chip"
+          @click="libraryOpen = true"
+        >From library</button>
       </div>
     </div>
 
@@ -340,6 +425,52 @@ const showReady    = computed(() => uiState.value === 'ready' || (uiState.value 
 
     <div v-if="hint && !error" class="vpk__hint">{{ hint }}</div>
     <div v-if="error && uiState !== 'error'" class="vpk__error" role="alert">{{ error }}</div>
+
+    <!-- Full-screen media library modal. Videos + Images tabs; Images is
+         browsable but non-pickable here since this picker only emits video
+         URLs. Pick-and-close for speed; inspect lives in Settings → Media. -->
+    <CrmModal
+      v-if="libraryEnabled"
+      :open="libraryOpen"
+      eyebrow="Media library"
+      title="Pick media"
+      width="xl"
+      @close="libraryOpen = false"
+    >
+      <div class="vpk-modal">
+        <div class="vpk-modal__tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="vpk-modal__tab"
+            :class="{ 'vpk-modal__tab--active': libraryTab === 'videos' }"
+            :aria-selected="libraryTab === 'videos'"
+            @click="libraryTab = 'videos'"
+          >Videos</button>
+          <button
+            type="button"
+            role="tab"
+            class="vpk-modal__tab"
+            :class="{ 'vpk-modal__tab--active': libraryTab === 'images' }"
+            :aria-selected="libraryTab === 'images'"
+            @click="libraryTab = 'images'"
+          >Images</button>
+        </div>
+
+        <ClubVideoLibraryGrid
+          v-if="libraryOpen && libraryTab === 'videos'"
+          mode="pick"
+          :selected-url="modelValue ?? null"
+          @pick="pickFromLibrary"
+        />
+        <ClubImageLibraryGrid
+          v-else-if="libraryOpen && libraryTab === 'images'"
+          mode="pick"
+          :can-pick="false"
+          pick-disabled-message="Images can't be used in a video slot — switch to an image block to attach one."
+        />
+      </div>
+    </CrmModal>
   </div>
 </template>
 
@@ -374,7 +505,7 @@ const showReady    = computed(() => uiState.value === 'ready' || (uiState.value 
 }
 
 .vpk__frame--busy { cursor: wait; }
-.vpk__frame--filled { background: #fff; }
+.vpk__frame--filled { background: #fff; flex-wrap: wrap; }
 .vpk__frame--error {
   background: #FEF2F2;
   border-color: #FCA5A5;
@@ -423,7 +554,10 @@ const showReady    = computed(() => uiState.value === 'ready' || (uiState.value 
 }
 @keyframes vpk-spin { to { transform: rotate(360deg); } }
 
-.vpk__frame-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+/* `flex-wrap` so a narrow sidebar embedding can wrap the chips to a
+ * second row rather than overflow the frame (which was happening once
+ * brief 133 added the "From library" affordance alongside Change + Remove). */
+.vpk__frame-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .vpk__chip {
   padding: 6px 10px;
   border: 1px solid var(--color-hairline);
@@ -438,7 +572,34 @@ const showReady    = computed(() => uiState.value === 'ready' || (uiState.value 
 .vpk__chip:hover { background: var(--color-surface); }
 .vpk__chip--danger { color: var(--color-danger); border-color: var(--color-danger); }
 .vpk__chip--danger:hover { background: #FEF2F2; }
+.vpk__chip--ghost { background: transparent; border: 1px dashed var(--color-hairline); }
+.vpk__chip--ghost:hover { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-surface); }
+
+.vpk__empty { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.vpk__empty .vpk__chip--ghost { align-self: flex-start; }
 
 .vpk__hint { font-family: var(--font-body); font-size: 11px; color: var(--color-fog); }
 .vpk__error { padding: 8px 10px; background: #FEE2E2; color: #991B1B; border-radius: 8px; font-family: var(--font-body); font-size: 12px; }
+
+.vpk-modal { display: flex; flex-direction: column; gap: 14px; }
+.vpk-modal__tabs {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: 999px;
+  align-self: flex-start;
+}
+.vpk-modal__tab {
+  padding: 7px 18px;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-fog);
+  cursor: pointer;
+}
+.vpk-modal__tab--active { background: #fff; color: var(--color-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
 </style>

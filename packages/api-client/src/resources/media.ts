@@ -91,6 +91,13 @@ export interface ConfirmParams {
   entity_id: number
   content_type: MediaContentType
   content_id: number
+  /**
+   * Brief 132 §4 — uploader's original filename. Captured from `file.name`
+   * so the library search (brief 132 §3) can match by it. Server strips
+   * path components and caps at 255 chars. Omit for legacy calls — stored
+   * as NULL, same as every pre-migration row.
+   */
+  original_filename?: string
 }
 
 /** POST /media/images/confirm — record the upload, get delivery URLs back. */
@@ -142,6 +149,7 @@ export async function uploadClubLogo(
     entity_id: clubId,
     content_type: 'avatar',
     content_id: clubId,
+    original_filename: sanitiseFilename(file.name),
   })
 }
 
@@ -169,7 +177,14 @@ export async function uploadMemberAvatar(
   }
 
   return confirmUpload(
-    { imageId, entity_type: 'user', entity_id: userId, content_type: 'avatar', content_id: userId },
+    {
+      imageId,
+      entity_type: 'user',
+      entity_id: userId,
+      content_type: 'avatar',
+      content_id: userId,
+      original_filename: sanitiseFilename(file.name),
+    },
     { signal: opts.signal },
   )
 }
@@ -202,7 +217,14 @@ export async function uploadVenuePackageHero(
   }
 
   return confirmUpload(
-    { imageId, entity_type: 'venue_package_hero', entity_id: packageId, content_type: 'hero', content_id: packageId },
+    {
+      imageId,
+      entity_type: 'venue_package_hero',
+      entity_id: packageId,
+      content_type: 'hero',
+      content_id: packageId,
+      original_filename: sanitiseFilename(file.name),
+    },
     { signal: opts.signal },
   )
 }
@@ -240,7 +262,20 @@ export async function uploadClubImage(
   }
 
   return confirmUpload(
-    { imageId, entity_type: 'club', entity_id: clubId, content_type: contentType, content_id: contentId },
+    {
+      imageId,
+      entity_type: 'club',
+      entity_id: clubId,
+      content_type: contentType,
+      content_id: contentId,
+      original_filename: sanitiseFilename(file.name),
+    },
     { signal: opts.signal },
   )
+}
+
+/** Strip path components, cap at 255. Server enforces the same rule. */
+function sanitiseFilename(raw: string): string {
+  const basename = raw.split(/[\\/]/).pop() ?? raw
+  return basename.length > 255 ? basename.slice(0, 255) : basename
 }

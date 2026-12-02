@@ -23,6 +23,12 @@ export interface BlockImage {
   position: number
   alt: string
   caption: string
+  /**
+   * Brief 132 §3.3 — `true` when the confirm registered a reference to an
+   * existing library asset instead of a fresh upload. Omitted on reads; set
+   * only on the confirm response. Treat as `false` when missing.
+   */
+  reused_from_library?: boolean
 }
 
 export interface UploadUrlResponse {
@@ -38,6 +44,20 @@ export interface ConfirmParams {
   position?: number
   alt?: string
   caption?: string
+  /**
+   * Brief 132 §4 — uploader's original filename. Captured from `file.name`
+   * on fresh uploads so the library search can match by it. Omit on
+   * `reuse_from_library` calls — the library's row already has a filename
+   * from the earliest ref. Server strips path components and caps at 255.
+   */
+  original_filename?: string
+  /**
+   * Brief 132 §4.1 — reference an existing library asset instead of
+   * uploading. When true, no Cloudflare direct-upload is needed; the
+   * backend validates the `cloudflare_image_id` is already in this club's
+   * library and writes a new reference row.
+   */
+  reuse_from_library?: boolean
 }
 
 export interface PatchParams {
@@ -207,9 +227,51 @@ export async function upload(
       ...(opts.position !== undefined ? { position: opts.position } : {}),
       ...(opts.alt !== undefined ? { alt: opts.alt } : {}),
       ...(opts.caption !== undefined ? { caption: opts.caption } : {}),
+      // Browsers hand us a basename for file.name but Edge on Windows
+      // occasionally includes a fake path. Strip defensively — the server
+      // does too, but the FE payload should be clean.
+      original_filename: sanitiseFilename(file.name),
     },
     { signal: opts.signal },
   )
+}
+
+/**
+ * Brief 132 §4.1 — attach an existing library asset to a block without
+ * re-uploading to Cloudflare. The backend validates the asset is already
+ * in this club's library.
+ */
+export async function confirmFromLibrary(
+  clubId: number,
+  pageSlug: PageSlug,
+  blockId: string,
+  cloudflareImageId: string,
+  opts: {
+    position?: number
+    alt?: string
+    caption?: string
+    signal?: AbortSignal
+  } = {},
+): Promise<BlockImage> {
+  return confirmUpload(
+    clubId,
+    pageSlug,
+    blockId,
+    {
+      cloudflare_image_id: cloudflareImageId,
+      reuse_from_library: true,
+      ...(opts.position !== undefined ? { position: opts.position } : {}),
+      ...(opts.alt !== undefined ? { alt: opts.alt } : {}),
+      ...(opts.caption !== undefined ? { caption: opts.caption } : {}),
+    },
+    { signal: opts.signal },
+  )
+}
+
+/** Strip path components, cap at 255 chars. Server enforces too. */
+function sanitiseFilename(raw: string): string {
+  const basename = raw.split(/[\\/]/).pop() ?? raw
+  return basename.length > 255 ? basename.slice(0, 255) : basename
 }
 
 // ── Duplicate (brief 114) ─────────────────────────────────────────

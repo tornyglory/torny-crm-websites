@@ -95,6 +95,28 @@ function fmt(n: number | undefined | null): string {
   return nf.format(n)
 }
 
+/** Brief 132 §3.5 — `*_revenue_cents` fields are integer cents. Format
+ *  as $NZ (never share this formatter with the count series — a
+ *  numeric 965 members ≠ $9.65). */
+const cf = new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD' })
+const cfInt = new Intl.NumberFormat('en-NZ', {
+  style: 'currency',
+  currency: 'NZD',
+  maximumFractionDigits: 0,
+})
+function fmtCents(cents: number | undefined | null): string {
+  if (cents == null) return '—'
+  return cf.format(cents / 100)
+}
+function fmtCentsCompact(cents: number | undefined | null): string {
+  if (cents == null) return '—'
+  // Headline strip gets the compact form when the value is a round
+  // number of dollars — $2,747 reads cleaner than $2,747.00 at display
+  // size, with the decimal form kept for mid-text tooltips.
+  if (cents % 100 === 0) return cfInt.format(cents / 100)
+  return cf.format(cents / 100)
+}
+
 // ── Chart data ────────────────────────────────────────────────────
 
 /** The six per-day series rendered on the secondary axis + views on
@@ -167,6 +189,47 @@ const CHART_W = 760
 const CHART_H = 220
 const PAD_X = 8
 const PAD_Y = 14
+
+/** Revenue mini-chart dimensions — shorter than the main chart and
+ *  rendered as stacked columns rather than lines. Brief 132 §4.4. */
+const MINI_H = 90
+const BAR_SLOT_MAX = 14
+
+/** Max daily total revenue in the window (venue + tournament) scales
+ *  the bar heights. Falls back to 1 to avoid NaN on a zero-revenue
+ *  window — the bars just render at zero height. */
+const revenueMax = computed(() => {
+  const m = Math.max(
+    0,
+    ...daily.value.map((d) => d.venue_revenue_cents + d.tournament_revenue_cents),
+  )
+  return m > 0 ? m * 1.1 : 1
+})
+
+const barW = computed(() => {
+  const rows = daily.value
+  if (rows.length === 0) return BAR_SLOT_MAX
+  const slot = (CHART_W - PAD_X * 2) / rows.length
+  return Math.max(2, Math.min(BAR_SLOT_MAX, slot * 0.7))
+})
+
+function barX(i: number): number {
+  const rows = daily.value
+  if (rows.length === 0) return PAD_X
+  const slot = (CHART_W - PAD_X * 2) / rows.length
+  return PAD_X + slot * (i + 0.5)
+}
+
+function venueBarHeight(row: AnalyticsOverviewDaily): number {
+  const avail = MINI_H - 20 // baseline at MINI_H - 10, 10 px top gutter
+  const t = row.venue_revenue_cents / revenueMax.value
+  return Math.max(0, t * avail)
+}
+function tournamentBarHeight(row: AnalyticsOverviewDaily): number {
+  const avail = MINI_H - 20
+  const t = row.tournament_revenue_cents / revenueMax.value
+  return Math.max(0, t * avail)
+}
 
 function pointsFor(series: SeriesDef): string {
   const rows = daily.value
@@ -328,15 +391,19 @@ const isWindowEmpty = computed(() => {
       <button type="button" class="ana__retry" @click="load">Retry</button>
     </div>
 
-    <!-- ── Totals strip ─────────────────────────────────────────── -->
+    <!-- Brief 132 §4.3 — four primary totals in the order owners care
+         about most. Stripe revenue leads; count-plus-revenue pairs for
+         function bookings + tournament entries sit in the secondary row
+         below. -->
     <div v-if="totals" class="ana__totals">
+      <div class="ana__tot ana__tot--headline">
+        <div class="ana__tot-label">Stripe revenue</div>
+        <div class="ana__tot-value">{{ fmtCentsCompact(totals.total_stripe_revenue_cents) }}</div>
+        <div class="ana__tot-sub">Deposits + entry fees processed</div>
+      </div>
       <div class="ana__tot">
         <div class="ana__tot-label">Views</div>
         <div class="ana__tot-value">{{ fmt(totals.views) }}</div>
-      </div>
-      <div class="ana__tot">
-        <div class="ana__tot-label">Function bookings</div>
-        <div class="ana__tot-value">{{ fmt(totals.venue_bookings) }}</div>
       </div>
       <div class="ana__tot">
         <div class="ana__tot-label">Active members</div>
@@ -345,6 +412,31 @@ const isWindowEmpty = computed(() => {
       <div class="ana__tot">
         <div class="ana__tot-label">Emails sent</div>
         <div class="ana__tot-value">{{ fmt(totals.emails_sent) }}</div>
+      </div>
+    </div>
+
+    <!-- Secondary row — the count-plus-money pairs per brief 132 §4.3. -->
+    <div v-if="totals" class="ana__subtotals">
+      <div class="ana__subtot">
+        <span class="ana__subtot-label">Function bookings</span>
+        <span class="ana__subtot-value">{{ fmt(totals.venue_bookings) }}</span>
+        <span class="ana__subtot-money">{{ fmtCentsCompact(totals.venue_revenue_cents) }}</span>
+      </div>
+      <div class="ana__subtot">
+        <span class="ana__subtot-label">Tournament entries</span>
+        <span class="ana__subtot-value">{{ fmt(totals.tournament_entries) }}</span>
+        <span class="ana__subtot-money">{{ fmtCentsCompact(totals.tournament_revenue_cents) }}</span>
+      </div>
+      <div class="ana__subtot">
+        <span class="ana__subtot-label">Booking enquiries</span>
+        <span class="ana__subtot-value">{{ fmt(totals.booking_enquiries) }}</span>
+      </div>
+      <div class="ana__subtot">
+        <span class="ana__subtot-label">New members</span>
+        <span class="ana__subtot-value">{{ fmt(totals.new_members) }}</span>
+        <span v-if="totals.revoked_members > 0" class="ana__subtot-money ana__subtot-money--neg">
+          −{{ fmt(totals.revoked_members) }} revoked
+        </span>
       </div>
     </div>
 
@@ -444,8 +536,80 @@ const isWindowEmpty = computed(() => {
                 <span class="ana__tooltip-label">{{ s.label }}</span>
                 <span class="ana__tooltip-value">{{ fmt(hoveredRow[s.key] as number) }}</span>
               </div>
+              <div class="ana__tooltip-row ana__tooltip-row--revenue">
+                <span class="ana__tooltip-dot" style="background: #16A34A" />
+                <span class="ana__tooltip-label">Function revenue</span>
+                <span class="ana__tooltip-value">{{ fmtCents(hoveredRow.venue_revenue_cents) }}</span>
+              </div>
+              <div class="ana__tooltip-row ana__tooltip-row--revenue">
+                <span class="ana__tooltip-dot" style="background: #7C3AED" />
+                <span class="ana__tooltip-label">Tournament revenue</span>
+                <span class="ana__tooltip-value">{{ fmtCents(hoveredRow.tournament_revenue_cents) }}</span>
+              </div>
             </div>
           </div>
+        </div>
+
+        <!-- Brief 132 §4.4 — revenue mini-chart. Separate from the main
+             chart because dollars share no unit with the count series.
+             Stacked columns (venue + tournament) per day, hover-synced
+             with the main chart via shared `hoveredRow`. -->
+        <div v-if="!isWindowEmpty" class="ana__mini">
+          <div class="ana__mini-label">
+            Stripe revenue over time
+            <span class="ana__mini-legend">
+              <span class="ana__mini-key"><span class="ana__mini-dot" style="background: #16A34A" /> Function bookings</span>
+              <span class="ana__mini-key"><span class="ana__mini-dot" style="background: #7C3AED" /> Tournament entries</span>
+            </span>
+          </div>
+          <svg
+            :viewBox="`0 0 ${CHART_W} ${MINI_H}`"
+            preserveAspectRatio="none"
+            class="ana__mini-svg"
+            role="img"
+            aria-label="Stripe revenue over time"
+            @mousemove="onChartMove"
+            @mouseleave="onChartLeave"
+          >
+            <!-- Baseline -->
+            <line
+              class="ana__mini-baseline"
+              :x1="PAD_X" :x2="CHART_W - PAD_X"
+              :y1="MINI_H - 10" :y2="MINI_H - 10"
+            />
+            <g class="ana__mini-bars">
+              <template v-for="(row, i) in daily" :key="row.date">
+                <!-- Venue revenue stacks on the baseline; tournament
+                     revenue stacks on top of venue. Both widths share a
+                     narrow slot so tall windows stay readable. -->
+                <rect
+                  v-if="row.venue_revenue_cents > 0"
+                  :x="barX(i) - barW / 2"
+                  :y="MINI_H - 10 - venueBarHeight(row)"
+                  :width="barW"
+                  :height="venueBarHeight(row)"
+                  fill="#16A34A"
+                  class="ana__mini-bar"
+                />
+                <rect
+                  v-if="row.tournament_revenue_cents > 0"
+                  :x="barX(i) - barW / 2"
+                  :y="MINI_H - 10 - venueBarHeight(row) - tournamentBarHeight(row)"
+                  :width="barW"
+                  :height="tournamentBarHeight(row)"
+                  fill="#7C3AED"
+                  class="ana__mini-bar"
+                />
+              </template>
+            </g>
+            <!-- Hover guide -->
+            <line
+              v-if="hoveredRow"
+              class="ana__hover-line"
+              :x1="hoveredX" :x2="hoveredX"
+              :y1="4" :y2="MINI_H - 10"
+            />
+          </svg>
         </div>
       </div>
 
@@ -548,6 +712,12 @@ const isWindowEmpty = computed(() => {
   background: var(--color-surface);
   border-radius: 12px;
 }
+/* Headline Stripe-revenue tile — tinted + slightly taller so the
+ * number lands as the card's hero. Brief 132 §4.3. */
+.ana__tot--headline {
+  background: color-mix(in srgb, var(--color-feature-mint, #16A34A) 8%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-feature-mint, #16A34A) 25%, transparent);
+}
 .ana__tot-label {
   font-family: var(--font-body);
   font-size: 11px;
@@ -564,6 +734,50 @@ const isWindowEmpty = computed(() => {
   margin-top: 4px;
   font-variant-numeric: tabular-nums;
 }
+.ana__tot-sub {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--color-fog);
+  margin-top: 4px;
+}
+
+/* Secondary row — counts paired with revenue per brief 132 §4.3. */
+.ana__subtotals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.ana__subtot {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #fff;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  font-family: var(--font-body);
+}
+.ana__subtot-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-fog);
+}
+.ana__subtot-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+.ana__subtot-money {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-graphite);
+  font-variant-numeric: tabular-nums;
+}
+.ana__subtot-money--neg { color: var(--color-danger, #DC2F3B); }
 
 /* Body = chart + top pages */
 .ana__body { display: grid; grid-template-columns: 1fr 240px; gap: 24px; align-items: stretch; }
@@ -611,6 +825,45 @@ const isWindowEmpty = computed(() => {
   border-radius: 10px;
   background: var(--color-surface);
 }
+
+/* Revenue mini-chart — stacked columns below the main chart, syncs
+ * hover state. Brief 132 §4.4. */
+.ana__mini {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-hairline);
+  margin-top: 4px;
+}
+.ana__mini-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-fog);
+  flex-wrap: wrap;
+}
+.ana__mini-legend {
+  display: inline-flex;
+  gap: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--color-graphite);
+}
+.ana__mini-key { display: inline-flex; align-items: center; gap: 6px; }
+.ana__mini-dot { width: 8px; height: 8px; border-radius: 999px; }
+.ana__mini-svg { display: block; width: 100%; height: 100px; }
+.ana__mini-baseline { stroke: var(--color-hairline); stroke-width: 1; }
+.ana__mini-bar { opacity: 0.9; }
+.ana__mini-bar:hover { opacity: 1; }
 
 /* Tooltip */
 .ana__tooltip {
@@ -675,6 +928,7 @@ const isWindowEmpty = computed(() => {
 /* Responsive */
 @media (max-width: 900px) {
   .ana__totals { grid-template-columns: repeat(2, 1fr); }
+  .ana__subtotals { grid-template-columns: repeat(2, 1fr); }
   .ana__body { grid-template-columns: 1fr; }
   .ana__top-pages { order: 2; }
   .ana__tooltip { position: static; margin-top: 10px; }

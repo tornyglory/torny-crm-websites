@@ -4,8 +4,9 @@
 >
 > One dashboard endpoint returns everything the CRM's analytics card
 > needs — totals strip, zero-filled daily series, top-5 pages — in a
-> single call. Seven series over the window: views, tournament
-> entries, function (venue) bookings, booking enquiries, emails sent,
+> single call. Seven count series + two Stripe-revenue
+> series over the window: views, tournament entries + revenue,
+> function (venue) bookings + revenue, booking enquiries, emails sent,
 > new members, revoked members, plus a running `active_members`
 > snapshot updated per-day.
 >
@@ -71,26 +72,31 @@ Range must be ≤ 180 days; otherwise `400 range_too_wide`.
         "from": "2026-11-04",
         "to":   "2026-12-04",
         "totals": {
-            "views":              3,
-            "tournament_entries": 0,
-            "venue_bookings":     12,
-            "booking_enquiries":  0,
-            "emails_sent":        6,
-            "new_members":        0,
-            "revoked_members":    0,
-            "active_members":     965   // snapshot as of `to`
+            "views":                      3,
+            "tournament_entries":         0,
+            "tournament_revenue_cents":   0,         // Stripe-processed, net of refunds
+            "venue_bookings":             12,
+            "venue_revenue_cents":        274725,    // Stripe-processed deposits only (see §3.5)
+            "total_stripe_revenue_cents": 274725,    // venue + tournament
+            "booking_enquiries":          0,
+            "emails_sent":                6,
+            "new_members":                0,
+            "revoked_members":            0,
+            "active_members":             965        // snapshot as of `to`
         },
         "daily": [
             {
                 "date": "2026-11-04",
-                "views":              0,
-                "tournament_entries": 0,
-                "venue_bookings":     5,
-                "booking_enquiries":  0,
-                "emails_sent":        0,
-                "new_members":        0,
-                "revoked_members":    0,
-                "active_members":     965   // running total — see §3
+                "views":                    0,
+                "tournament_entries":       0,
+                "tournament_revenue_cents": 0,
+                "venue_bookings":           5,
+                "venue_revenue_cents":      20400,   // $204.00 of deposits that day
+                "booking_enquiries":        0,
+                "emails_sent":              0,
+                "new_members":              0,
+                "revoked_members":          0,
+                "active_members":           965      // running total — see §3
             }
             // …one row per day in range (zero-filled). 30-day window = 31 rows.
         ],
@@ -118,7 +124,9 @@ Zero-filled: every day in `[from, to]` gets a row, even if nothing happened. No 
 |---|---|---|
 | `views` | Sum of pageview counter across all page slugs that day | Primary y-axis (usually dwarfs conversions) |
 | `tournament_entries` | Count of `tournament_entries` rows created that day via tournaments on this club, filtered to `pending`/`confirmed`/`waitlisted` (not `withdrawn`/`refunded`) | Secondary y-axis, columns or line |
+| `tournament_revenue_cents` | **Stripe-processed money.** Sum of `paid_cents - refunded_cents` for `confirmed`/`pending` entries with `paid_cents > 0` that day. See §3.5 | Dollar-axis (dedicated right axis — different unit) |
 | `venue_bookings` | Count of non-soft-deleted `venue_bookings` for this club created that day | Secondary y-axis |
+| `venue_revenue_cents` | **Stripe-processed money.** Sum of `deposit_cents` for `confirmed`/`completed` bookings with a `stripe_payment_intent_id` that day. See §3.5 | Dollar-axis (dedicated right axis) |
 | `booking_enquiries` | Count of `club_booking_enquiries` for this club created that day | Secondary y-axis |
 | `emails_sent` | Count of `member_communications` where `channel='email'` AND `status='sent'` (per-recipient, not per-batch) | Secondary y-axis — this is the "did we blast anyone today" series |
 | `new_members` | Count of `club_members.joined_at` that day | Secondary y-axis |
@@ -134,6 +142,39 @@ The backend seeds this with `COUNT(*) FROM club_members WHERE club_id = ? AND DA
 - The number changes **only** on days with actual joins or revocations.
 - The last row's `active_members` equals `totals.active_members` by construction.
 - Don't sum `daily[].active_members` across days — that's meaningless. Use `totals.active_members` for the strip.
+
+### 3.5 Revenue fields — what counts as Stripe revenue
+
+Both `*_revenue_cents` fields are **Stripe-processed money only** — not
+the full booking / entry value. This matters because:
+
+- **Venue bookings:** only the **deposit** runs through Stripe (brief
+  72 design). The balance is paid offline (bank transfer, in person).
+  `venue_revenue_cents` is `SUM(deposit_cents)` for `confirmed` /
+  `completed` bookings that have a `stripe_payment_intent_id`
+  populated. A confirmed-but-no-Stripe booking (admin manually
+  confirmed without a payment link) contributes zero to this number.
+- **Tournament entries:** `tournament_revenue_cents` is
+  `SUM(paid_cents - refunded_cents)` for `confirmed` or `pending`
+  entries with `paid_cents > 0`. Partial refunds reduce the number
+  proportionally; a fully-refunded entry contributes zero.
+
+**Totals carry one extra helper key:**
+`totals.total_stripe_revenue_cents` = `venue_revenue_cents` +
+`tournament_revenue_cents`. Display this as the headline "revenue this
+period" number.
+
+**Units:** all `_cents` fields are integers in cents. Format with
+`(value / 100).toLocaleString(undefined, { style: 'currency',
+currency: 'NZD' })`.
+
+### 3.6 Platform fee (Torny's cut) is NOT shown
+
+The brief deliberately excludes the Torny platform fee from the
+dashboard series. If a club wants to know "what did Torny take" they
+have Stripe's dashboard or the `/admin/transactions` ledger. Keeping
+revenue numbers unambiguously "gross Stripe revenue for the club" is
+the right dashboard story.
 
 ### 3.4 `top_pages[]` — the right-side table
 
@@ -177,12 +218,20 @@ Alternatives if dual-axis is awkward in your chart library:
 ### 4.3 Totals strip
 
 Four key numbers to show above the chart, in order of what owners care about most:
-1. **Views** — "how many people visited"
-2. **Function bookings** — "how much money came in" (this drives the dashboard story)
+1. **Stripe revenue** — `totals.total_stripe_revenue_cents` formatted as $NZ. The headline number.
+2. **Views** — "how many people visited"
 3. **Active members** — "how big is the club" (current snapshot)
 4. **Emails sent** — "how much outreach we did"
 
-Tournament entries + enquiries + new members + revoked members fit below as a second row or in the chart tooltip.
+Below, as a secondary row or in the chart tooltip: `venue_bookings` + `venue_revenue_cents` as a paired count-plus-money; `tournament_entries` + `tournament_revenue_cents` as another pair; booking enquiries; new / revoked members.
+
+### 4.4 Revenue on the chart
+
+Both `*_revenue_cents` series share a unit (NZ cents) that's wildly different from the count series. Suggested treatment:
+
+- **Dedicated right-axis for money** — separate from the "counts" right-axis. Three axes total (views on left, counts in middle-right, dollars on far-right).
+- **Alternative** — hide revenue from the primary chart entirely and put it in a dedicated mini-chart below ("Stripe revenue over time") that reuses the same date range. Less busy, usually easier to read.
+- The CRM's existing dashboard-card currency formatter should reuse `(cents / 100).toLocaleString('en-NZ', { style: 'currency', currency: 'NZD' })` so chart tooltips show `$2,747.25` not `274725`.
 
 ### 4.4 Empty state
 

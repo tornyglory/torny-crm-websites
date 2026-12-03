@@ -130,6 +130,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockCatalogEntry> = {
   sponsors:                 { type: 'sponsors',                 category: 'commerce',    tier: 'core' },
   bistroMenu:               { type: 'bistroMenu',               category: 'commerce',    tier: 'core' },
   contactForm:              { type: 'contactForm',              category: 'commerce',    tier: 'core' },
+  reviews:                  { type: 'reviews',                  category: 'commerce',    tier: 'core' },
 }
 
 /**

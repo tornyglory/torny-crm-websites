@@ -60,6 +60,8 @@ import type {
   BistroMenuItem,
   SponsorsProps,
   SponsorItem,
+  ReviewsProps,
+  ReviewItem,
   PeopleGridProps,
   PeopleGridPerson,
   VenueHireHeroProps,
@@ -401,6 +403,52 @@ const EDITORIAL_PALETTE = [
       ctaLabel: 'Become a sponsor',
       ctaHref: '/contact',
       sponsors: [],
+    }) },
+  { type: 'reviews' as const, label: 'Reviews', hint: 'Member & visitor testimonials with a star rating summary', icon: '★',
+    defaults: (): ReviewsProps => ({
+      variant: 'full',
+      eyebrow: 'MEMBER REVIEWS · 2026',
+      heading: 'A warm welcome. A good game. A club you want to come back to.',
+      description: "Hundreds of members, visitors and tournament players have shared what makes the club worth the drive. Here's what they've said this season.",
+      averageRating: 4.8,
+      reviewCount: 127,
+      sources: 'Google · Facebook · Torny',
+      seeAllLabel: 'See all 127 reviews',
+      seeAllHref: '/reviews',
+      leaveReviewLabel: 'Leave a review',
+      leaveReviewHref: '/reviews/new',
+      ctaCopy: 'Played here? Share a few words. Takes under a minute.',
+      reviews: [
+        {
+          author: 'Elena M.',
+          authorRole: 'New member',
+          dateLabel: '3 weeks ago',
+          rating: 5,
+          pullQuote: 'The best introduction to bowls I could have asked for.',
+          body: "Rocked up to the open day not knowing a soul. By the end of the morning I'd been coached by three different members and signed up for the summer competition. Honestly, the warmest sports club I've joined.",
+          source: 'Google',
+        },
+        {
+          author: 'Terry R.',
+          authorRole: 'Member since 2008',
+          dateLabel: 'last month',
+          rating: 5,
+          pullQuote: 'Thursday pennants have been the highlight of my week for 18 years.',
+          body: "I joined after a stint in the local footy club and never looked back. The greenkeepers are world-class, the clubrooms are kept beautifully, and the committee actually listens when members speak up. Can't fault it.",
+          source: 'Facebook',
+          authorAvatarColor: 'var(--color-graphite)',
+        },
+        {
+          author: 'Priya S.',
+          authorRole: 'Visiting club',
+          dateLabel: '2 weeks ago',
+          rating: 5,
+          pullQuote: "We'll be back for the championship next year — count on it.",
+          body: 'Travelled four hours with the rink team for the regional championships. The hospitality was next level — tea on arrival, sandwiches at lunch, and a tidy little trophy presentation to finish. Felt looked after, not just processed.',
+          source: 'Torny',
+          authorAvatarColor: 'var(--color-feature-tangerine)',
+        },
+      ],
     }) },
   { type: 'fullBleedImage' as const, label: 'Full-bleed image', hint: 'A big picture with a CTA', icon: '◪',
     defaults: () => fullBleedImageDefault() },
@@ -857,6 +905,7 @@ const BLOCK_LABEL: Record<BlockType, string> = {
   twoColumn: 'Two-column text',
   divider: 'Divider',
   customAi: 'Custom · AI',
+  reviews: 'Reviews',
 }
 
 // ── Seed layouts (per page) ───────────────────────────────
@@ -1695,6 +1744,7 @@ function blockSummary(block: Block): string {
     case 'timeline':      return (block.props as TimelineProps).heading || `${(block.props as TimelineProps).entries.length} milestones`
     case 'twoColumn':     return (block.props as TwoColumnProps).heading || 'Two-column text'
     case 'divider':       return `Divider · ${(block.props as DividerProps).variant ?? 'hairline'}`
+    case 'reviews':       return (block.props as ReviewsProps).heading || `${(block.props as ReviewsProps).reviews.length} reviews`
     default:              return ''
   }
 }
@@ -2982,6 +3032,110 @@ const lastSavedLabel = computed(() => {
                 <button type="button" class="gallery-item__remove" @click="(selectedBlock!.props as SponsorsProps).sponsors.splice(si, 1)">Remove</button>
               </div>
               <button type="button" class="gallery-add" @click="(selectedBlock!.props as SponsorsProps).sponsors.push({ name: 'New sponsor', logoUrl: '', caption: '', tier: '', href: '' } satisfies SponsorItem)">+ Add sponsor</button>
+            </div>
+          </template>
+
+          <!-- Reviews -->
+          <template v-else-if="selectedBlock.type === 'reviews'">
+            <label class="field">
+              <span class="field__label">Layout</span>
+              <select v-model="(selectedBlock.props as ReviewsProps).variant">
+                <option value="full">Full — editorial header + 3-card grid</option>
+                <option value="compact">Compact — strip with score panel + 2 mini cards</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field__label">Eyebrow</span>
+              <input v-model="(selectedBlock.props as ReviewsProps).eyebrow" type="text" placeholder="MEMBER REVIEWS · 2026" />
+            </label>
+            <label class="field">
+              <span class="field__label">Heading</span>
+              <input v-model="(selectedBlock.props as ReviewsProps).heading" type="text" placeholder="A warm welcome. A good game." />
+            </label>
+            <label class="field">
+              <span class="field__label">Heading size</span>
+              <select v-model="(selectedBlock.props as ReviewsProps).headingSize">
+                <option :value="undefined">Default</option>
+                <option value="sm">Small — 48 → 32</option>
+                <option value="md">Medium — 72 → 40</option>
+                <option value="lg">Large — 88 → 44</option>
+                <option value="xl">Extra large — 112 → 48</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field__label">Description (full variant only)</span>
+              <textarea v-model="(selectedBlock.props as ReviewsProps).description" rows="3" placeholder="Hundreds of members, visitors…" />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Average rating (0 – 5)</span>
+              <input
+                :value="(selectedBlock.props as ReviewsProps).averageRating ?? ''"
+                type="number" min="0" max="5" step="0.1"
+                placeholder="Auto — mean of reviews below"
+                @input="(selectedBlock!.props as ReviewsProps).averageRating = ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value)"
+              />
+              <span class="field__hint">Leave blank to compute from the ratings on the list below.</span>
+            </label>
+            <label class="field">
+              <span class="field__label">Total reviews (override)</span>
+              <input
+                :value="(selectedBlock.props as ReviewsProps).reviewCount ?? ''"
+                type="number" min="0" step="1"
+                placeholder="Auto — count of reviews below"
+                @input="(selectedBlock!.props as ReviewsProps).reviewCount = ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value)"
+              />
+              <span class="field__hint">Set when the total includes reviews collected off-site (Google, Facebook).</span>
+            </label>
+            <label class="field">
+              <span class="field__label">Sources line</span>
+              <input v-model="(selectedBlock.props as ReviewsProps).sources" type="text" placeholder="Google · Facebook · Torny" />
+            </label>
+
+            <label class="field">
+              <span class="field__label">"See all" link label</span>
+              <input v-model="(selectedBlock.props as ReviewsProps).seeAllLabel" type="text" placeholder="See all 127 reviews" />
+            </label>
+            <label class="field">
+              <span class="field__label">"See all" link URL</span>
+              <input v-model="(selectedBlock.props as ReviewsProps).seeAllHref" type="text" placeholder="/reviews" />
+            </label>
+            <label class="field">
+              <span class="field__label">"Leave a review" button label</span>
+              <input v-model="(selectedBlock.props as ReviewsProps).leaveReviewLabel" type="text" placeholder="Leave a review" />
+            </label>
+            <label class="field">
+              <span class="field__label">"Leave a review" button URL</span>
+              <input v-model="(selectedBlock.props as ReviewsProps).leaveReviewHref" type="text" placeholder="/reviews/new" />
+            </label>
+            <label class="field">
+              <span class="field__label">CTA copy (full variant only)</span>
+              <input v-model="(selectedBlock.props as ReviewsProps).ctaCopy" type="text" placeholder="Played here? Share a few words." />
+            </label>
+
+            <div class="field">
+              <span class="field__label">Reviews ({{ (selectedBlock.props as ReviewsProps).reviews.length }})</span>
+              <span class="field__hint">Pull quote is the bold one-liner; body is the paragraph underneath. Rating is 1 – 5, half steps allowed. Leave the avatar URL blank to show initials on a coloured chip.</span>
+              <div v-for="(review, ri) in (selectedBlock.props as ReviewsProps).reviews" :key="ri" class="gallery-item">
+                <input v-model="review.author" type="text" placeholder="Author — Elena M." class="gallery-item__alt" />
+                <input v-model="review.authorRole" type="text" placeholder="Role / context — New member" class="gallery-item__alt" />
+                <input v-model="review.dateLabel" type="text" placeholder="Date label — 3 weeks ago" class="gallery-item__alt" />
+                <input
+                  :value="review.rating ?? ''"
+                  type="number" min="0" max="5" step="0.5"
+                  placeholder="Rating 1 – 5"
+                  class="gallery-item__alt"
+                  @input="review.rating = ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value)"
+                />
+                <input v-model="review.source" type="text" placeholder="Source badge — Google / Facebook / Torny" class="gallery-item__alt" />
+                <input v-model="review.pullQuote" type="text" placeholder="Pull quote — one-line headline" class="gallery-item__alt" />
+                <textarea v-model="review.body" rows="3" placeholder="Body of the review…" class="gallery-item__alt" />
+                <input v-model="review.authorAvatarUrl" type="text" placeholder="Avatar URL (optional)" class="gallery-item__alt" />
+                <input v-model="review.authorInitials" type="text" placeholder="Initials override (optional)" class="gallery-item__alt" />
+                <input v-model="review.authorAvatarColor" type="text" placeholder="Avatar colour (e.g. var(--color-ink))" class="gallery-item__alt" />
+                <button type="button" class="gallery-item__remove" @click="(selectedBlock!.props as ReviewsProps).reviews.splice(ri, 1)">Remove</button>
+              </div>
+              <button type="button" class="gallery-add" @click="(selectedBlock!.props as ReviewsProps).reviews.push({ author: 'New reviewer', body: '', rating: 5 } satisfies ReviewItem)">+ Add review</button>
             </div>
           </template>
 

@@ -241,6 +241,12 @@ export interface PublicTournamentCard {
   gender_scope: TournamentGenderScope
   starts_at: string | null
   ends_at: string | null
+  /** Brief 139 — widened onto the public card so list surfaces can
+   *  gate chip + CTA off the backend's real state rather than a
+   *  hardcoded "Taking entries" fallback. Backend has shipped the
+   *  field since brief 47; just surfacing it on the TS type. */
+  status: TournamentStatus
+  entries_open_at: string | null
   entries_close_at: string | null
   entry_cap: number
   entry_fee_cents: number
@@ -266,7 +272,6 @@ export interface PublicTournamentDetail extends PublicTournamentCard {
   payment_method: TournamentPaymentMethod
   sanction_url: string | null
   entry_unit: TournamentEntryUnit
-  entries_open_at: string | null
 }
 
 export interface PublicTournamentsListResponse {

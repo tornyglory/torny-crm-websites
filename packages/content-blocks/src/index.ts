@@ -39,6 +39,7 @@ export { default as TimelineBlock } from './blocks/TimelineBlock.vue'
 export { default as TwoColumnBlock } from './blocks/TwoColumnBlock.vue'
 export { default as DividerBlock } from './blocks/DividerBlock.vue'
 export { default as CustomAiBlock } from './blocks/CustomAiBlock.vue'
+export { default as ReviewsBlock } from './blocks/ReviewsBlock.vue'
 
 // Site chrome — same shell on every club site, tenant data (name, logo,
 // --color-accent) plumbed via props. Clubs vary content, not chrome.
@@ -56,6 +57,37 @@ export { default as Skeleton } from './components/Skeleton.vue'
 export { default as TornyImage } from './components/TornyImage.vue'
 
 export * from './types'
+
+// Brief 139 — tournament entry-status helpers. Single source of truth for
+// "can the user enter?" — every chip, CTA, and route guard reads from here.
+export {
+  entriesOpen,
+  entryStatus,
+  entryStatusCopy,
+  ENTRY_STATUS_COPY,
+} from './utils/tournamentStatus'
+export type {
+  TournamentStatusLike,
+  TournamentLike,
+  EntryStatus,
+  EntryStatusTone,
+  EntryStatusCopy,
+} from './utils/tournamentStatus'
+
+// Brief 141 — calendar overlap helpers. Used by the month grid to place
+// multi-day + multi-month events correctly across every day they touch,
+// not just their start date.
+export {
+  startOfDay,
+  endOfDay,
+  startOfMonth,
+  endOfMonth,
+  eventOverlapsDay,
+  eventOverlapsMonth,
+  eventIsOngoingFromPriorMonth,
+  renderDayForMonth,
+} from './utils/calendar'
+export type { CalendarRange } from './utils/calendar'
 
 // Catalog + entitlement helpers — brief 122 (paid add-on blocks). Today
 // every block is `tier: 'core'`; the scaffolding is here so flipping

@@ -95,6 +95,7 @@ const TAGS_BY_TYPE: Record<BlockType, Tag[]> = {
   twoColumn:      ['text', 'layout'],
   divider:        ['utility'],
   customAi:       ['layout', 'utility'],
+  reviews:        ['text', 'data'],
 }
 
 const activeTag = ref<Tag>('all')
@@ -553,6 +554,39 @@ const BlockPreview = defineComponent({
           rect(156, 87, 14, 2, { fill: graphite, opacity: 0.5 }),
           rect(156, 92, 26, 3, { fill: ink }),
           line(78, 102, 186, 102, { stroke: hairline, 'stroke-width': 1 }),
+        ])
+
+      case 'reviews':
+        return shell([
+          rect(0, 0, 200, 120, { fill: '#fff' }),
+          // Left editorial column — eyebrow, big heading
+          rect(14, 10, 20, 2.5, { fill: graphite, opacity: 0.55 }),
+          rect(14, 18, 72, 5, { fill: ink }),
+          rect(14, 26, 60, 5, { fill: ink }),
+          rect(14, 36, 70, 2.5, { fill: graphite, opacity: 0.4 }),
+          // Right aggregate score + stars + count
+          rect(140, 10, 44, 20, { fill: ink }),
+          ...[0, 1, 2, 3, 4].map((i) =>
+            // 5 little stars (approximated as tiny squares)
+            rect(142 + i * 8, 34, 6, 6, { fill: '#F59E0B', rx: 1 })
+          ),
+          rect(140, 44, 44, 2.5, { fill: graphite, opacity: 0.5 }),
+          // 3 review cards row (surface tiles)
+          ...[14, 78, 142].flatMap((x) => [
+            rect(x, 58, 44, 50, { fill: '#F5F5F2', stroke: hairline, 'stroke-width': 0.8, rx: 3 }),
+            // Mini 5-star row at the top of each card
+            ...[0, 1, 2, 3, 4].map((i) =>
+              rect(x + 4 + i * 4, 64, 3, 3, { fill: '#F59E0B', rx: 0.5 })
+            ),
+            // Pull quote lines
+            rect(x + 4, 74, 36, 2.4, { fill: ink }),
+            rect(x + 4, 80, 30, 2.4, { fill: ink }),
+            // Author row — avatar dot + name + chip
+            circle(x + 7, 96, 3, { fill: ink }),
+            rect(x + 13, 94, 18, 2.2, { fill: ink }),
+            rect(x + 13, 99, 14, 1.8, { fill: graphite, opacity: 0.5 }),
+            rect(x + 33, 94, 8, 3, { fill: '#fff', stroke: hairline, 'stroke-width': 0.6, rx: 1.5 }),
+          ]),
         ])
 
       case 'sponsors':

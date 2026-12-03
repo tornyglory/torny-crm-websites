@@ -22,6 +22,12 @@ import {
   type BlockContext,
   type UpcomingTournamentsListProps,
 } from '../types'
+import {
+  entriesOpen,
+  entryStatus,
+  entryStatusCopy,
+  type EntryStatus,
+} from '../utils/tournamentStatus'
 
 const props = withDefaults(defineProps<UpcomingTournamentsListProps>(), {
   eyebrow: '',
@@ -98,12 +104,29 @@ function timeOf(iso: string | null): string {
   if (!iso) return 'TBC'
   return new Date(iso).toLocaleTimeString('en-NZ', { hour: 'numeric', minute: '2-digit' })
 }
-function urgency(iso: string | null): { tone: 'mint' | 'tangerine' | 'violet'; label: string; tint: string } {
-  if (!iso) return { tone: 'violet', label: 'Opening soon', tint: 'rgba(124,58,237,0.08)' }
-  const daysLeft = Math.round((new Date(iso).getTime() - Date.now()) / 86400_000)
-  if (daysLeft <= 1) return { tone: 'tangerine', label: daysLeft === 0 ? 'Closes today' : 'Closes tomorrow', tint: 'rgba(234,88,12,0.08)' }
-  if (daysLeft <= 5) return { tone: 'tangerine', label: `Closes in ${daysLeft} days`, tint: 'rgba(234,88,12,0.08)' }
-  return { tone: 'mint', label: 'Taking entries', tint: 'rgba(22,163,74,0.08)' }
+/** Row visuals — brief 139. Chip label + tone come from the shared
+ *  entryStatus helper; "closes soon" urgency is layered on top only
+ *  when the tournament is actually taking entries. */
+function rowChip(t: PublicTournamentCard): { tone: 'mint' | 'tangerine' | 'violet' | 'fog'; label: string; tint: string } {
+  const status = entryStatus(t)
+  if (status === 'taking_entries' && t.entries_close_at) {
+    const daysLeft = Math.round((new Date(t.entries_close_at).getTime() - Date.now()) / 86400_000)
+    if (daysLeft <= 1) return { tone: 'tangerine', label: daysLeft === 0 ? 'Closes today' : 'Closes tomorrow', tint: 'rgba(234,88,12,0.08)' }
+    if (daysLeft <= 5) return { tone: 'tangerine', label: `Closes in ${daysLeft} days`, tint: 'rgba(234,88,12,0.08)' }
+    return { tone: 'mint', label: entryStatusCopy(t).label, tint: 'rgba(22,163,74,0.08)' }
+  }
+  const copy = entryStatusCopy(t)
+  const tone: 'violet' | 'fog' | 'tangerine' = status === 'coming_soon' || status === 'in_progress'
+    ? 'violet'
+    : status === 'cancelled'
+      ? 'tangerine'
+      : 'fog'
+  const tint = tone === 'violet'
+    ? 'rgba(124,58,237,0.08)'
+    : tone === 'tangerine'
+      ? 'rgba(234,88,12,0.08)'
+      : 'rgba(107,107,114,0.08)'
+  return { tone, label: copy.label, tint }
 }
 function capacityPct(t: PublicTournamentCard): number {
   if (t.entry_cap <= 0) return 0
@@ -123,7 +146,7 @@ function href(t: PublicTournamentCard): string {
           <div class="ut-list__eyebrow">
             <span class="ut-list__eyebrow-dot"></span>
             <template v-if="eyebrow">{{ eyebrow }}</template>
-            <template v-else>{{ results.length }} upcoming · Taking entries</template>
+            <template v-else>{{ results.length }} upcoming</template>
           </div>
           <h2 class="ut-list__heading" :data-sh="headingSize">{{ heading }}</h2>
           <p v-if="description" class="ut-list__desc">{{ description }}</p>
@@ -145,14 +168,14 @@ function href(t: PublicTournamentCard): string {
       </div>
       <div v-else class="ut-list__body">
         <a v-for="t in results" :key="t.id" :href="href(t)" class="ut-list__row">
-          <div class="ut-list__date" :class="`ut-list__date--${urgency(t.entries_close_at).tone}`" :style="{ backgroundColor: urgency(t.entries_close_at).tint }">
+          <div class="ut-list__date" :class="`ut-list__date--${rowChip(t).tone}`" :style="{ backgroundColor: rowChip(t).tint }">
             <div class="ut-list__date-weekday">{{ splitDate(t.starts_at).weekday }}</div>
             <div class="ut-list__date-day">{{ splitDate(t.starts_at).day }}</div>
             <div class="ut-list__date-month">{{ splitDate(t.starts_at).month }}</div>
           </div>
           <div class="ut-list__body-col">
             <div class="ut-list__row-meta">
-              <span class="ut-list__row-pill" :class="`ut-list__row-pill--${urgency(t.entries_close_at).tone}`">{{ urgency(t.entries_close_at).label }}</span>
+              <span class="ut-list__row-pill" :class="`ut-list__row-pill--${rowChip(t).tone}`">{{ rowChip(t).label }}</span>
               <span class="ut-list__row-eyebrow">{{ t.format.toUpperCase() }} · {{ t.category.toUpperCase() }} · {{ formatMoney(t.entry_fee_cents) }}</span>
             </div>
             <div class="ut-list__row-title">{{ t.title }}</div>
@@ -165,12 +188,16 @@ function href(t: PublicTournamentCard): string {
           <div class="ut-list__stats">
             <div class="ut-list__stats-numbers">
               <span class="ut-list__stats-val">{{ t.stats?.confirmed_count ?? 0 }} <span class="ut-list__stats-cap">/ {{ t.entry_cap }}</span></span>
-              <span class="ut-list__stats-label" :class="{ 'is-warn': urgency(t.entries_close_at).tone === 'tangerine' }">{{ urgency(t.entries_close_at).tone === 'tangerine' ? `${t.stats?.spots_remaining ?? 0} spots left` : 'Teams entered' }}</span>
+              <span class="ut-list__stats-label" :class="{ 'is-warn': rowChip(t).tone === 'tangerine' }">{{ rowChip(t).tone === 'tangerine' ? `${t.stats?.spots_remaining ?? 0} spots left` : 'Teams entered' }}</span>
             </div>
             <div class="ut-list__progress">
-              <div class="ut-list__progress-fill" :class="`ut-list__progress-fill--${urgency(t.entries_close_at).tone}`" :style="{ width: `${capacityPct(t)}%` }"></div>
+              <div class="ut-list__progress-fill" :class="`ut-list__progress-fill--${rowChip(t).tone}`" :style="{ width: `${capacityPct(t)}%` }"></div>
             </div>
-            <span class="ut-list__row-enter">Enter team →</span>
+            <!-- Brief 139 — only live when entriesOpen; otherwise the
+                 row still clicks through to the detail/entry page
+                 but doesn't promise an entry affordance. -->
+            <span v-if="entriesOpen(t)" class="ut-list__row-enter">Enter team →</span>
+            <span v-else class="ut-list__row-enter ut-list__row-enter--muted">View details →</span>
           </div>
         </a>
       </div>
@@ -221,6 +248,7 @@ function href(t: PublicTournamentCard): string {
 .ut-list__date--mint, .ut-list__date--mint .ut-list__date-weekday, .ut-list__date--mint .ut-list__date-day, .ut-list__date--mint .ut-list__date-month { color: #16A34A; }
 .ut-list__date--tangerine, .ut-list__date--tangerine .ut-list__date-weekday, .ut-list__date--tangerine .ut-list__date-day, .ut-list__date--tangerine .ut-list__date-month { color: #EA580C; }
 .ut-list__date--violet, .ut-list__date--violet .ut-list__date-weekday, .ut-list__date--violet .ut-list__date-day, .ut-list__date--violet .ut-list__date-month { color: #7C3AED; }
+.ut-list__date--fog, .ut-list__date--fog .ut-list__date-weekday, .ut-list__date--fog .ut-list__date-day, .ut-list__date--fog .ut-list__date-month { color: #6B6B72; }
 
 .ut-list__body-col { flex: 1; min-width: 0; }
 .ut-list__row-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
@@ -228,6 +256,7 @@ function href(t: PublicTournamentCard): string {
 .ut-list__row-pill--mint { background: rgba(22,163,74,0.12); color: #16A34A; }
 .ut-list__row-pill--tangerine { background: rgba(234,88,12,0.12); color: #EA580C; }
 .ut-list__row-pill--violet { background: rgba(124,58,237,0.12); color: #7C3AED; }
+.ut-list__row-pill--fog { background: rgba(107,107,114,0.12); color: #6B6B72; }
 .ut-list__row-eyebrow { font-family: var(--font-mono); font-size: 10px; color: #6B6B72; letter-spacing: 0.14em; font-weight: 600; }
 .ut-list__row-title { font-family: var(--font-display); font-weight: 700; font-size: 24px; color: var(--color-ink); letter-spacing: -0.02em; line-height: 105%; margin-bottom: 6px; }
 .ut-list__row-sub { font-family: var(--font-body); font-size: 12px; color: #6B6B72; }
@@ -244,8 +273,10 @@ function href(t: PublicTournamentCard): string {
 .ut-list__progress-fill--mint { background: #16A34A; }
 .ut-list__progress-fill--tangerine { background: #EA580C; }
 .ut-list__progress-fill--violet { background: #7C3AED; }
+.ut-list__progress-fill--fog { background: #A3A39B; }
 
 .ut-list__row-enter { padding: 8px 16px; background: var(--color-ink); color: #FFFFFF; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; }
+.ut-list__row-enter--muted { background: transparent; color: #6B6B72; border: 1px solid #E7E7E1; }
 
 @media (max-width: 760px) {
   /* Keep the horizontal escape — only trim vertical padding and tighten

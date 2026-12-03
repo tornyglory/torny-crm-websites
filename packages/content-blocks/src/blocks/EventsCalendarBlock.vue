@@ -208,10 +208,17 @@ const listEvents = computed<EventEntry[]>(() => {
     .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
 })
 
+/** Day grid placement — events whose `starts_at` is in the visible
+ *  month only. Multi-month / ongoing events still appear in highlights
+ *  and chip counters via the fetched set, but we don't scatter them
+ *  across day cells (Variant B — pinning everything to day 1 — tried
+ *  and reverted; crushed the first week when 8+ seasons overlap). */
 const eventsByDay = computed<Map<number, EventEntry[]>>(() => {
   const map = new Map<number, EventEntry[]>()
   for (const e of monthEvents.value) {
-    const day = new Date(e.starts_at).getDate()
+    const start = new Date(e.starts_at)
+    if (start.getFullYear() !== visibleYear.value || start.getMonth() !== visibleMonth.value) continue
+    const day = start.getDate()
     const bucket = map.get(day)
     if (bucket) bucket.push(e)
     else map.set(day, [e])
@@ -733,7 +740,14 @@ function spotsTaken(e: EventEntry): number {
             <div class="evd__when">{{ formatFullDateTime(activeEvent.starts_at, activeEvent.ends_at) }}</div>
           </header>
 
-          <div class="evd__meta">
+          <!-- Only render the bordered meta strip when there's at least
+               one row to show — otherwise the top + bottom borders
+               stack and look like a double hairline with empty padding
+               between them. -->
+          <div
+            v-if="activeEvent.location || activeEvent.host_name || activeEvent.capacity != null"
+            class="evd__meta"
+          >
             <div v-if="activeEvent.location" class="evd__meta-row">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               <span>{{ activeEvent.location }}</span>
@@ -823,9 +837,14 @@ function spotsTaken(e: EventEntry): number {
 .evc__today:hover { background: var(--color-surface); }
 
 .evc__chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 280px; }
-.evc__chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; color: var(--color-graphite); cursor: pointer; }
-.evc__chip:hover { background: #fff; }
+.evc__chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; color: var(--color-graphite); cursor: pointer; transition: background 120ms ease, color 120ms ease, border-color 120ms ease; }
+/* Hover always paints ink text on a white pill, regardless of active
+ * state — otherwise hovering the active (ink bg, white text) pill
+ * would leave the text invisible when the hover tried to flip the
+ * background. */
+.evc__chip:hover { background: #fff; color: var(--color-ink); border-color: var(--color-ink); }
 .evc__chip--active { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+.evc__chip--active:hover { background: #fff; color: var(--color-ink); border-color: var(--color-ink); }
 .evc__chip-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
 .evc__chip-count { font-family: var(--font-mono); font-size: 10px; opacity: 0.7; }
 
@@ -895,13 +914,21 @@ function spotsTaken(e: EventEntry): number {
 .cal__week { display: grid; grid-template-columns: repeat(7, 1fr); background: var(--color-surface); border-bottom: 1px solid var(--color-hairline); }
 .cal__wday { padding: 10px 12px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-fog); }
 .cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); }
-.cal__cell { border-right: 1px solid var(--color-hairline); border-bottom: 1px solid var(--color-hairline); min-height: 96px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; background: #fff; }
+/* `min-width: 0` on the grid child is required — without it, a long
+ * unwrappable badge inside the cell sets the cell's intrinsic width
+ * above the 1fr allocation and the whole calendar column widens out
+ * of the grid. */
+.cal__cell { border-right: 1px solid var(--color-hairline); border-bottom: 1px solid var(--color-hairline); min-height: 96px; min-width: 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; background: #fff; }
 .cal__cell:nth-child(7n) { border-right: 0; }
 .cal__cell--empty { background: var(--color-surface); }
 .cal__cell--today .cal__day { background: var(--color-ink); color: #fff; }
 .cal__day { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--color-graphite); width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; }
-.cal__events { display: flex; flex-direction: column; gap: 3px; }
-.cal__event { font-family: var(--font-body); font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; border-left: 3px solid; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; text-align: left; width: 100%; box-sizing: border-box; }
+.cal__events { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+/* Badges wrap to multiple lines instead of pushing the cell wider.
+ * `overflow-wrap: anywhere` catches single long tokens ("McArthurHenryShield")
+ * that would otherwise overflow even with wrap enabled. `line-height: 1.25`
+ * tightens the multi-line rhythm so wrapped titles don't sprawl. */
+.cal__event { font-family: var(--font-body); font-size: 10px; font-weight: 600; line-height: 1.25; padding: 3px 6px; border-radius: 4px; border-left: 3px solid; overflow: hidden; overflow-wrap: anywhere; word-break: break-word; cursor: pointer; text-align: left; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
 .cal__event:hover { filter: brightness(0.95); }
 
 /* Side */
@@ -1035,7 +1062,7 @@ function spotsTaken(e: EventEntry): number {
 .evd__avatar:first-child { margin-left: 0; }
 .evd__avatar img { width: 100%; height: 100%; object-fit: cover; filter: var(--image-filter, none); }
 
-.evd__foot { display: flex; gap: 10px; justify-content: flex-end; }
+.evd__foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
 .evd__btn { padding: 10px 18px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; }
 .evd__btn--primary { background: var(--color-accent, var(--color-ink)); color: #fff; }
 .evd__btn--primary:hover { background: var(--color-graphite); }

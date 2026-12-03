@@ -7,6 +7,11 @@ import {
   type TournamentFormat,
   type PublicMemberMatch,
 } from '@torny/api-client'
+import {
+  entriesOpen,
+  entryStatus,
+  entryStatusCopy,
+} from '@torny/content-blocks'
 
 const route = useRoute()
 const club = useClub()
@@ -123,8 +128,27 @@ function onMemberPicked(idx: number, match: PublicMemberMatch | null) {
   }
 }
 
-// Gate the form when a guest lands on a Torny-members-only tournament.
-const isGated = computed(() => !isSignedIn.value && tournament.value?.open_to_visitors === false)
+// Brief 139 — two independent gates. Entries-not-open takes precedence
+// (no point showing a members-only screen when nobody can enter yet).
+// The original `isGated` stays for the members-only guest flow, but no
+// longer fires as a fallback for null entry windows — those now hit the
+// entries-not-open gate instead.
+const canEnter = computed(() => {
+  if (!tournament.value) return false
+  return entriesOpen(tournament.value)
+})
+const entryStatusInfo = computed(() => {
+  if (!tournament.value) return null
+  return { status: entryStatus(tournament.value), copy: entryStatusCopy(tournament.value) }
+})
+// Gate the form when a guest lands on a Torny-members-only tournament
+// whose entries ARE open — the "members only" copy no longer fires
+// as a fallback for closed / coming-soon tournaments.
+const isGated = computed(() =>
+  canEnter.value
+  && !isSignedIn.value
+  && tournament.value?.open_to_visitors === false
+)
 
 
 // ── Format helpers ─────────────────────────────────────────────
@@ -165,17 +189,51 @@ const daysUntilClose = computed(() => {
   const daysLeft = Math.round((new Date(iso).getTime() - Date.now()) / 86400_000)
   return daysLeft
 })
-
-const closesLabel = computed(() => {
-  const n = daysUntilClose.value
-  if (n === null) return { value: 'TBC', suffix: '' }
-  if (n < 0) return { value: 'Closed', suffix: '' }
-  if (n === 0) return { value: 'today', suffix: '' }
-  if (n === 1) return { value: '1 day', suffix: '' }
-  return { value: `${n} days`, suffix: '' }
+const daysUntilOpen = computed(() => {
+  const iso = tournament.value?.entries_open_at
+  if (!iso) return null
+  const daysLeft = Math.round((new Date(iso).getTime() - Date.now()) / 86400_000)
+  return daysLeft
 })
 
-const closesUrgent = computed(() => daysUntilClose.value !== null && daysUntilClose.value >= 0 && daysUntilClose.value <= 7)
+/** Brief 139 — the "Entries close in …" tile is now status-aware.
+ *  `label` drives the top line ("ENTRIES CLOSE IN" / "ENTRIES OPEN IN"
+ *  / "ENTRY STATUS"); `value` the big number/word; `date` the small
+ *  line underneath. Omitting `date` renders the two-line variant for
+ *  "Date TBC". */
+const closesTile = computed<{ label: string; value: string; date: string | null; urgent: boolean }>(() => {
+  const t = tournament.value
+  if (!t) return { label: 'ENTRIES CLOSE IN', value: 'TBC', date: null, urgent: false }
+  const status = entryStatus(t)
+  if (status === 'taking_entries') {
+    const n = daysUntilClose.value
+    const value = n === null ? 'TBC' : n === 0 ? 'today' : n === 1 ? '1 day' : `${n} days`
+    return {
+      label: 'ENTRIES CLOSE IN',
+      value,
+      date: t.entries_close_at ? `${formatShortDate(t.entries_close_at)} · ${formatCloseTime(t.entries_close_at)}` : null,
+      urgent: n !== null && n >= 0 && n <= 7,
+    }
+  }
+  if (status === 'coming_soon') {
+    if (t.entries_open_at) {
+      const n = daysUntilOpen.value
+      const value = n === null ? 'Soon' : n === 0 ? 'today' : n === 1 ? '1 day' : `${n} days`
+      return {
+        label: 'ENTRIES OPEN IN',
+        value,
+        date: `${formatShortDate(t.entries_open_at)} · ${formatCloseTime(t.entries_open_at)}`,
+        urgent: false,
+      }
+    }
+    return { label: 'ENTRY STATUS', value: 'Date TBC', date: null, urgent: false }
+  }
+  if (status === 'entries_closed') {
+    return { label: 'ENTRY STATUS', value: 'Closed', date: null, urgent: false }
+  }
+  // in_progress / complete / cancelled / draft
+  return { label: 'ENTRY STATUS', value: entryStatusCopy(t).label, date: null, urgent: false }
+})
 
 const totalCents = computed(() => tournament.value?.entry_fee_cents ?? 0)
 const shortFeeLabel = computed(() => {
@@ -229,6 +287,9 @@ function buildRosterPayload(): EnterTournamentInput['roster'] {
 
 async function submit() {
   if (!tournament.value) return
+  // Brief 139 — defense in depth. The button is disabled when !canEnter,
+  // but refuse the POST here too in case a member tabs onto it anyway.
+  if (!canEnter.value) return
   submitError.value = null
   nonMemberEmails.value = []
   clubContactFallback.value = null
@@ -326,7 +387,17 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
               </div>
               <div class="enter__hero-text">
                 <div class="enter__hero-pills">
-                  <span class="enter__pill enter__pill--mint">TAKING ENTRIES</span>
+                  <!-- Brief 139 — chip label + tone derived from the shared
+                       entryStatus helper, not a hardcoded "TAKING ENTRIES". -->
+                  <span
+                    v-if="entryStatusInfo"
+                    class="enter__pill"
+                    :class="[
+                      canEnter ? 'enter__pill--mint' : 'enter__pill--fog',
+                      entryStatusInfo.status === 'cancelled' ? 'enter__pill--danger' : '',
+                      entryStatusInfo.status === 'coming_soon' || entryStatusInfo.status === 'in_progress' ? 'enter__pill--violet' : '',
+                    ]"
+                  >{{ entryStatusInfo.copy.label.toUpperCase() }}</span>
                   <span class="enter__hero-eyebrow">{{ tournament.format.toUpperCase() }} · {{ tournament.category.toUpperCase() }}<template v-if="tournament.gender_scope"> · {{ tournament.gender_scope.toUpperCase() }}</template></span>
                 </div>
                 <h1 class="enter__hero-title">{{ tournament.title }}</h1>
@@ -335,9 +406,9 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
             </div>
 
             <div class="enter__closes">
-              <div class="enter__closes-label">ENTRIES CLOSE IN</div>
-              <div class="enter__closes-value" :class="{ 'enter__closes-value--urgent': closesUrgent }">{{ closesLabel.value }}</div>
-              <div class="enter__closes-date">{{ formatShortDate(tournament.entries_close_at) }} · {{ formatCloseTime(tournament.entries_close_at) }}</div>
+              <div class="enter__closes-label">{{ closesTile.label }}</div>
+              <div class="enter__closes-value" :class="{ 'enter__closes-value--urgent': closesTile.urgent }">{{ closesTile.value }}</div>
+              <div v-if="closesTile.date" class="enter__closes-date">{{ closesTile.date }}</div>
             </div>
           </div>
         </div>
@@ -355,10 +426,43 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
         </div>
       </div>
 
-      <!-- Body: form + sticky summary rail -->
+      <!-- Body: form + sticky summary rail. Form stays visible whether
+           entries are open or not; the submit button is disabled with a
+           status banner when !canEnter so members can still see the
+           tournament's shape. -->
       <div v-else class="enter__body">
         <div class="enter__body-inner">
           <div class="enter__form">
+            <!-- Brief 139 — status banner above the form. Visible whenever
+                 entries aren't open; the submit button beneath is
+                 correspondingly disabled. -->
+            <div v-if="!canEnter && entryStatusInfo" class="enter__status-banner" :class="`enter__status-banner--${entryStatusInfo.status}`">
+              <div class="enter__status-banner-label">{{ entryStatusInfo.copy.label.toUpperCase() }}</div>
+              <div class="enter__status-banner-body">
+                <template v-if="entryStatusInfo.status === 'coming_soon' && tournament.entries_open_at">
+                  Entries open {{ formatFullDate(tournament.entries_open_at) }}. You can look over the setup, but you can't submit an entry until then.
+                </template>
+                <template v-else-if="entryStatusInfo.status === 'coming_soon'">
+                  The entry window hasn't been set yet. You can look over the setup, but you can't submit an entry until the club opens it.
+                </template>
+                <template v-else-if="entryStatusInfo.status === 'entries_closed'">
+                  Entries have closed. Follow {{ tournament.club.name }} for the draw and results.
+                </template>
+                <template v-else-if="entryStatusInfo.status === 'in_progress'">
+                  Play's under way — entries closed when it started.
+                </template>
+                <template v-else-if="entryStatusInfo.status === 'complete'">
+                  This tournament's wrapped. Check back for the next one.
+                </template>
+                <template v-else-if="entryStatusInfo.status === 'cancelled'">
+                  {{ tournament.club.name }} has pulled this one — sorry.
+                </template>
+                <template v-else>
+                  Not open for entry at the moment.
+                </template>
+              </div>
+            </div>
+
             <!-- Section 1 — Your team -->
             <section class="section">
               <div class="section__head">
@@ -515,11 +619,12 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
                 and to receive event-related emails from the organiser. Your team can withdraw before entries close for a full refund. Terms &amp; conditions apply.
               </p>
               <div class="confirm__row">
-                <button type="button" class="btn-primary" :disabled="submitting" @click="submit">
+                <button type="button" class="btn-primary" :disabled="submitting || !canEnter" @click="submit">
                   <template v-if="submitting">
                     <template v-if="isOpen">Taking you to Stripe…</template>
                     <template v-else>Submitting…</template>
                   </template>
+                  <template v-else-if="!canEnter && entryStatusInfo">{{ entryStatusInfo.copy.label }}</template>
                   <template v-else-if="isOpen">Pay entry fee · {{ shortFeeLabel }}</template>
                   <template v-else>Submit entry</template>
                   <span class="btn-primary__arrow">→</span>
@@ -578,11 +683,12 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
               </div>
 
               <div class="rail__actions">
-                <button type="button" class="rail__cta" :disabled="submitting" @click="submit">
+                <button type="button" class="rail__cta" :disabled="submitting || !canEnter" @click="submit">
                   <template v-if="submitting">
                     <template v-if="isOpen">Taking you to Stripe…</template>
                     <template v-else>Submitting…</template>
                   </template>
+                  <template v-else-if="!canEnter && entryStatusInfo">{{ entryStatusInfo.copy.label }}</template>
                   <template v-else-if="isOpen">Pay {{ shortFeeLabel }}</template>
                   <template v-else>Submit entry</template>
                   <span>→</span>
@@ -647,6 +753,9 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 .enter__hero-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .enter__pill { padding: 4px 10px; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; font-weight: 700; }
 .enter__pill--mint { background: rgba(22,163,74,0.14); color: #16A34A; }
+.enter__pill--fog { background: rgba(107,107,114,0.14); color: #6B6B72; }
+.enter__pill--violet { background: rgba(124,58,237,0.14); color: #7C3AED; }
+.enter__pill--danger { background: rgba(220,47,59,0.14); color: #DC2F3B; }
 .enter__hero-eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--color-fog); font-weight: 700; }
 .enter__hero-title { font-family: var(--font-display); font-weight: 700; font-size: clamp(36px, 5vw, 56px); letter-spacing: -0.03em; line-height: 1; margin: 0; color: var(--color-ink); }
 .enter__hero-desc { font-family: var(--font-body); font-size: 15px; color: var(--color-fog); line-height: 1.5; margin: 0; max-width: 520px; }
@@ -674,6 +783,18 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 /* ── Members-only gate ──────────────────────────────────────── */
 .enter__gated { padding: 96px max(48px, calc((100vw - var(--container-content, 1280px)) / 2)); display: flex; justify-content: center; }
 .enter__gated-inner { max-width: 520px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+/* Brief 139 — status banner above the entry form when entries aren't
+   open. Members can still browse the form; the submit at the bottom
+   stays disabled. Colour-coded by status so it reads at a glance. */
+.enter__status-banner { display: flex; flex-direction: column; gap: 6px; padding: 20px 24px; border-radius: 14px; border: 1px solid var(--color-hairline, #E7E7E1); background: #F5F5F2; margin-bottom: 24px; }
+.enter__status-banner--coming_soon   { background: rgba(124,58,237,0.06); border-color: rgba(124,58,237,0.24); }
+.enter__status-banner--entries_closed { background: rgba(107,107,114,0.06); border-color: rgba(107,107,114,0.24); }
+.enter__status-banner--in_progress    { background: rgba(124,58,237,0.06); border-color: rgba(124,58,237,0.24); }
+.enter__status-banner--complete       { background: rgba(107,107,114,0.06); border-color: rgba(107,107,114,0.24); }
+.enter__status-banner--cancelled      { background: rgba(220,47,59,0.06);  border-color: rgba(220,47,59,0.28); }
+.enter__status-banner-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; font-weight: 700; color: var(--color-fog, #6B6B72); }
+.enter__status-banner-body  { font-family: var(--font-body); font-size: 14px; line-height: 150%; color: var(--color-ink, #0A0A0B); }
 .enter__gated-eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--color-fog); font-weight: 700; }
 .enter__gated-title { font-family: var(--font-display); font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; margin: 0; color: var(--color-ink); }
 .enter__gated-sub { font-family: var(--font-body); font-size: 15px; color: var(--color-fog); line-height: 1.55; margin: 0; }

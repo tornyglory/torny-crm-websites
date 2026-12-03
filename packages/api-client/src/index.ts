@@ -518,6 +518,22 @@ export type {
   ListResponse as ImageLibraryListResponse,
   DeleteOutcome as ImageLibraryDeleteOutcome,
 } from './resources/imageLibrary'
+// Brief 138 — club reviews (admin CRUD + public "leave a review").
+export * as reviews from './resources/reviews'
+export type {
+  ReviewSource,
+  ReviewStatus,
+  ClubReview,
+  ClubReviewAggregate,
+  ListParams as ReviewsListParams,
+  ListResponse as ReviewsListResponse,
+  CreateReviewInput as CreateReviewInput,
+  UpdateReviewInput as UpdateReviewInput,
+  SubmitReviewInput,
+  SubmitReviewResult,
+  ReviewErrorCode,
+} from './resources/reviews'
+
 // Brief 133 — club-wide video library (read + refs-aware delete).
 export * as videoLibrary from './resources/videoLibrary'
 export type {

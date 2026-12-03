@@ -31,6 +31,11 @@ import {
   type BlockContext,
   type TournamentSearchProps,
 } from '../types'
+import {
+  entriesOpen,
+  entryStatus,
+  entryStatusCopy,
+} from '../utils/tournamentStatus'
 
 const props = withDefaults(defineProps<TournamentSearchProps>(), {
   eyebrow: '',
@@ -177,15 +182,27 @@ function formatRowDate(iso: string | null): string {
     return new Date(iso).toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' })
   } catch { return iso }
 }
-function urgency(iso: string | null): { tone: 'mint' | 'tangerine' | 'fog'; label: string } {
-  if (!iso) return { tone: 'fog', label: 'Dates TBC' }
-  const daysLeft = Math.round((new Date(iso).getTime() - Date.now()) / 86400_000)
-  if (daysLeft < 0) return { tone: 'fog', label: 'Entries closed' }
-  if (daysLeft <= 1) return { tone: 'tangerine', label: daysLeft === 0 ? 'Closes today' : 'Closes tomorrow' }
-  if (daysLeft <= 7) return { tone: 'tangerine', label: `Closes ${new Date(iso).toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' })}` }
-  return { tone: 'mint', label: 'Taking entries' }
+/** Chip label + tone — brief 139. Uses the shared entryStatus helper
+ *  so chip copy stays in lockstep with every other tournament surface.
+ *  Layers a "closes soon" urgency tone on top only when the row is
+ *  actually taking entries. */
+function chipInfo(t: PublicTournamentCard): { tone: 'mint' | 'tangerine' | 'fog' | 'violet'; label: string } {
+  const status = entryStatus(t)
+  if (status === 'taking_entries' && t.entries_close_at) {
+    const daysLeft = Math.round((new Date(t.entries_close_at).getTime() - Date.now()) / 86400_000)
+    if (daysLeft <= 1) return { tone: 'tangerine', label: daysLeft === 0 ? 'Closes today' : 'Closes tomorrow' }
+    if (daysLeft <= 7) return { tone: 'tangerine', label: `Closes ${new Date(t.entries_close_at).toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' })}` }
+    return { tone: 'mint', label: entryStatusCopy(t).label }
+  }
+  const tone: 'violet' | 'fog' | 'tangerine' = status === 'coming_soon' || status === 'in_progress'
+    ? 'violet'
+    : status === 'cancelled'
+      ? 'tangerine'
+      : 'fog'
+  return { tone, label: entryStatusCopy(t).label }
 }
 function statusToneClass(t: PublicTournamentCard): 'mint' | 'tangerine' | 'violet' | 'fog' {
+  if (!entriesOpen(t)) return chipInfo(t).tone
   const days = t.entries_close_at
     ? Math.round((new Date(t.entries_close_at).getTime() - Date.now()) / 86400_000)
     : 999
@@ -331,9 +348,9 @@ function href(t: PublicTournamentCard): string {
             </div>
             <div class="tsx__feature-right">
               <div class="tsx__feature-badges">
-                <span class="tsx__feature-pill" :class="`tsx__feature-pill--${urgency(featured.entries_close_at).tone}`">
+                <span class="tsx__feature-pill" :class="`tsx__feature-pill--${chipInfo(featured).tone}`">
                   <span class="tsx__feature-pill-dot"></span>
-                  {{ featured.stats?.spots_remaining ?? 0 }} spots · {{ urgency(featured.entries_close_at).label }}
+                  {{ featured.stats?.spots_remaining ?? 0 }} spots · {{ chipInfo(featured).label }}
                 </span>
                 <div class="tsx__feature-prize-label">PRIZE POOL</div>
               </div>
@@ -342,7 +359,11 @@ function href(t: PublicTournamentCard): string {
                 <div class="tsx__feature-prize-note">{{ featured.category.toUpperCase() }} · {{ featured.format.toUpperCase() }}<template v-if="featured.gender_scope"> · {{ featured.gender_scope.toUpperCase() }}</template></div>
               </div>
               <div class="tsx__feature-actions">
-                <span class="tsx__feature-enter">
+                <!-- Brief 139 — only promise an Enter CTA when the
+                     tournament is actually taking entries. The row stays
+                     clickable to surface detail copy; the Enter affordance
+                     just goes away. -->
+                <span v-if="entriesOpen(featured)" class="tsx__feature-enter">
                   Enter
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6H10M10 6L7 3M10 6L7 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </span>
@@ -358,7 +379,7 @@ function href(t: PublicTournamentCard): string {
               <div class="tsx__row-body">
                 <div class="tsx__row-meta">
                   <span class="tsx__row-meta-text">{{ t.club.name.toUpperCase() }} · {{ t.format.toUpperCase() }} · {{ t.category.toUpperCase() }}</span>
-                  <span class="tsx__row-pill" :class="`tsx__row-pill--${statusToneClass(t)}`">{{ urgency(t.entries_close_at).label }}</span>
+                  <span class="tsx__row-pill" :class="`tsx__row-pill--${statusToneClass(t)}`">{{ chipInfo(t).label }}</span>
                 </div>
                 <div class="tsx__row-title">{{ t.title }}</div>
                 <div class="tsx__row-sub">
@@ -366,8 +387,9 @@ function href(t: PublicTournamentCard): string {
                 </div>
               </div>
               <div class="tsx__row-actions">
-                <div class="tsx__row-close" :class="`tsx__row-close--${urgency(t.entries_close_at).tone}`">{{ urgency(t.entries_close_at).label }}</div>
-                <span class="tsx__row-enter">Enter →</span>
+                <div class="tsx__row-close" :class="`tsx__row-close--${chipInfo(t).tone}`">{{ chipInfo(t).label }}</div>
+                <span v-if="entriesOpen(t)" class="tsx__row-enter">Enter →</span>
+                <span v-else class="tsx__row-enter tsx__row-enter--muted">Details →</span>
               </div>
             </a>
           </div>

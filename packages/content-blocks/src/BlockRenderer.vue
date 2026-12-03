@@ -37,6 +37,7 @@ import TimelineBlock from './blocks/TimelineBlock.vue'
 import TwoColumnBlock from './blocks/TwoColumnBlock.vue'
 import DividerBlock from './blocks/DividerBlock.vue'
 import CustomAiBlock from './blocks/CustomAiBlock.vue'
+import ReviewsBlock from './blocks/ReviewsBlock.vue'
 
 defineProps<{ block: Block }>()
 </script>
@@ -75,4 +76,5 @@ defineProps<{ block: Block }>()
   <TwoColumnBlock v-else-if="block.type === 'twoColumn'" v-bind="block.props" />
   <DividerBlock v-else-if="block.type === 'divider'" v-bind="block.props" />
   <CustomAiBlock v-else-if="block.type === 'customAi'" v-bind="block.props" :block-id="block.id" />
+  <ReviewsBlock v-else-if="block.type === 'reviews'" v-bind="block.props" />
 </template>

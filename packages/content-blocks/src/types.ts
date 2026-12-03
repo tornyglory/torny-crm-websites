@@ -32,6 +32,7 @@ export type BlockType =
   | 'twoColumn'
   | 'divider'
   | 'customAi'
+  | 'reviews'
 
 export interface BlockBase<T extends BlockType, P> {
   id: string
@@ -599,6 +600,74 @@ export interface SponsorsProps {
   sponsors: SponsorItem[]
 }
 
+/** Shape of a single review. Rendered as a card in `full` variant, as a
+ *  mini tile in `compact`. All content is admin-authored today — future
+ *  briefs may fold in external sources (Google Business, Facebook). */
+export interface ReviewItem {
+  /** Reviewer display name. Required. */
+  author: string
+  /** Optional context under the name — "New member", "Visiting club",
+   *  "Member since 2008". Rendered one line. */
+  authorRole?: string
+  /** Optional avatar image URL. When absent the renderer derives
+   *  initials from `author` and paints them on a coloured chip. */
+  authorAvatarUrl?: string
+  /** Optional explicit initials — used when the auto-derived letters
+   *  don't match the admin's intent (e.g. "José María" → "JM"). */
+  authorInitials?: string
+  /** Avatar background colour when no image is set. Any valid CSS
+   *  colour; falls back to ink when omitted. */
+  authorAvatarColor?: string
+  /** Short bolded lead-in rendered in the display face. Carries the
+   *  review's "hook" — e.g. "The best introduction to bowls I could
+   *  have asked for." */
+  pullQuote?: string
+  /** Body paragraph of the review. */
+  body: string
+  /** 1..5 integer or half-step (3.5, 4.5). Omit to hide stars for
+   *  this item. Display clamps to [0, 5]. */
+  rating?: number
+  /** Human-readable date — admins type what they like ("3 weeks ago",
+   *  "Member since 2008", "October 2026"). No parsing. */
+  dateLabel?: string
+  /** Pill badge on the right of the author row — "Google", "Facebook",
+   *  "Torny". Free-text so clubs can label it however they want. */
+  source?: string
+}
+
+export interface ReviewsProps {
+  /** Two layouts share the data shape:
+   *   - `full`: editorial header + 3-card grid + CTA row (Paper "Reviews · Desktop")
+   *   - `compact`: header strip + inverted score panel + 2 mini cards (Paper "Reviews · Compact")
+   *  Admins pick in the editor; both render identically well. */
+  variant?: 'full' | 'compact'
+  eyebrow?: string
+  heading?: string
+  headingSize?: SectionHeadingSize
+  description?: string
+  /** Aggregate score shown large at the top of the block. Admins can
+   *  override it (own curated reviews) or let the block compute it
+   *  from `reviews` when omitted. Rendered to one decimal. */
+  averageRating?: number
+  /** Count beside the stars ("Based on 127 reviews"). Same override
+   *  rule as `averageRating` — admins override or the block falls
+   *  back to `reviews.length`. */
+  reviewCount?: number
+  /** Comma-separated attribution line — "Google · Facebook · Torny".
+   *  Omit to hide. */
+  sources?: string
+  /** Secondary link in the editorial header / `full` CTA row. Both
+   *  label + href must be set to render. */
+  seeAllLabel?: string
+  seeAllHref?: string
+  /** Primary "share your experience" CTA. Both label + href required. */
+  leaveReviewLabel?: string
+  leaveReviewHref?: string
+  /** Short copy next to the CTA pair in `full` variant. */
+  ctaCopy?: string
+  reviews: ReviewItem[]
+}
+
 export interface BistroMenuProps {
   eyebrow?: string
   heading?: string
@@ -890,6 +959,7 @@ export type Block =
   | BlockBase<'twoColumn', TwoColumnProps>
   | BlockBase<'divider', DividerProps>
   | BlockBase<'customAi', CustomAiProps>
+  | BlockBase<'reviews', ReviewsProps>
 
 /**
  * Shape data-hydrated blocks (eventList, honourBoard) inject at render time.

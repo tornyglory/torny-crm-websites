@@ -206,30 +206,51 @@ const revenueMax = computed(() => {
   return m > 0 ? m * 1.1 : 1
 })
 
-const barW = computed(() => {
+/** Pre-computed bar geometry for the revenue mini-chart. Doing the
+ *  math here (rather than in template-side helper functions) means
+ *  the template references stay as plain property lookups — no
+ *  function calls at render time, which keeps Vue's HMR happy and
+ *  lets the layout pipeline see one reactive dep instead of four
+ *  function invocations per row. */
+interface RevenueBar {
+  key: string
+  x: number
+  width: number
+  baselineY: number
+  venueY: number
+  venueH: number
+  tournamentY: number
+  tournamentH: number
+  hasVenue: boolean
+  hasTournament: boolean
+}
+
+const revenueBars = computed<RevenueBar[]>(() => {
   const rows = daily.value
-  if (rows.length === 0) return BAR_SLOT_MAX
+  if (rows.length === 0) return []
   const slot = (CHART_W - PAD_X * 2) / rows.length
-  return Math.max(2, Math.min(BAR_SLOT_MAX, slot * 0.7))
+  const width = Math.max(2, Math.min(BAR_SLOT_MAX, slot * 0.7))
+  const avail = MINI_H - 20 // baseline at MINI_H - 10 + 10px top gutter
+  const baselineY = MINI_H - 10
+  const max = revenueMax.value
+  return rows.map((row, i) => {
+    const venueH = Math.max(0, (row.venue_revenue_cents / max) * avail)
+    const tournamentH = Math.max(0, (row.tournament_revenue_cents / max) * avail)
+    const x = PAD_X + slot * (i + 0.5) - width / 2
+    return {
+      key: row.date,
+      x,
+      width,
+      baselineY,
+      venueY: baselineY - venueH,
+      venueH,
+      tournamentY: baselineY - venueH - tournamentH,
+      tournamentH,
+      hasVenue: row.venue_revenue_cents > 0,
+      hasTournament: row.tournament_revenue_cents > 0,
+    }
+  })
 })
-
-function barX(i: number): number {
-  const rows = daily.value
-  if (rows.length === 0) return PAD_X
-  const slot = (CHART_W - PAD_X * 2) / rows.length
-  return PAD_X + slot * (i + 0.5)
-}
-
-function venueBarHeight(row: AnalyticsOverviewDaily): number {
-  const avail = MINI_H - 20 // baseline at MINI_H - 10, 10 px top gutter
-  const t = row.venue_revenue_cents / revenueMax.value
-  return Math.max(0, t * avail)
-}
-function tournamentBarHeight(row: AnalyticsOverviewDaily): number {
-  const avail = MINI_H - 20
-  const t = row.tournament_revenue_cents / revenueMax.value
-  return Math.max(0, t * avail)
-}
 
 function pointsFor(series: SeriesDef): string {
   const rows = daily.value
@@ -578,25 +599,25 @@ const isWindowEmpty = computed(() => {
               :y1="MINI_H - 10" :y2="MINI_H - 10"
             />
             <g class="ana__mini-bars">
-              <template v-for="(row, i) in daily" :key="row.date">
+              <template v-for="b in revenueBars" :key="b.key">
                 <!-- Venue revenue stacks on the baseline; tournament
                      revenue stacks on top of venue. Both widths share a
                      narrow slot so tall windows stay readable. -->
                 <rect
-                  v-if="row.venue_revenue_cents > 0"
-                  :x="barX(i) - barW / 2"
-                  :y="MINI_H - 10 - venueBarHeight(row)"
-                  :width="barW"
-                  :height="venueBarHeight(row)"
+                  v-if="b.hasVenue"
+                  :x="b.x"
+                  :y="b.venueY"
+                  :width="b.width"
+                  :height="b.venueH"
                   fill="#16A34A"
                   class="ana__mini-bar"
                 />
                 <rect
-                  v-if="row.tournament_revenue_cents > 0"
-                  :x="barX(i) - barW / 2"
-                  :y="MINI_H - 10 - venueBarHeight(row) - tournamentBarHeight(row)"
-                  :width="barW"
-                  :height="tournamentBarHeight(row)"
+                  v-if="b.hasTournament"
+                  :x="b.x"
+                  :y="b.tournamentY"
+                  :width="b.width"
+                  :height="b.tournamentH"
                   fill="#7C3AED"
                   class="ana__mini-bar"
                 />
@@ -932,5 +953,32 @@ const isWindowEmpty = computed(() => {
   .ana__body { grid-template-columns: 1fr; }
   .ana__top-pages { order: 2; }
   .ana__tooltip { position: static; margin-top: 10px; }
+}
+
+/* Phone — tighten card padding, drop tile grids to 1-up so headline
+ * values don't crunch, scale down the chart + mini-chart, and let the
+ * legend wrap onto its own rows. */
+@media (max-width: 560px) {
+  .ana { padding: 18px; gap: 16px; border-radius: 14px; }
+  .ana__head { gap: 10px; }
+  .ana__heading { font-size: 18px; }
+  .ana__range-btn { padding: 5px 10px; font-size: 11px; }
+  .ana__totals { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ana__tot { padding: 12px 14px; }
+  .ana__tot--headline { grid-column: 1 / -1; }
+  .ana__tot-value { font-size: 24px; }
+  .ana__tot-sub { font-size: 10px; }
+  .ana__subtotals { grid-template-columns: 1fr; gap: 8px; }
+  .ana__subtot { padding: 10px 12px; }
+  .ana__subtot-label { font-size: 10px; }
+  .ana__subtot-value { font-size: 16px; }
+  .ana__svg { height: 180px; }
+  .ana__mini-svg { height: 72px; }
+  .ana__mini-label { font-size: 10px; }
+  .ana__mini-legend { font-size: 11px; gap: 10px; }
+  .ana__legend { gap: 8px 12px; }
+  .ana__legend-chip { font-size: 11px; }
+  .ana__top-pages { padding: 14px; }
+  .ana__tooltip { font-size: 11px; min-width: unset; }
 }
 </style>

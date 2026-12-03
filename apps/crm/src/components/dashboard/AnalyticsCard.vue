@@ -415,30 +415,6 @@ const isWindowEmpty = computed(() => {
       </div>
     </div>
 
-    <!-- Secondary row — the count-plus-money pairs per brief 132 §4.3. -->
-    <div v-if="totals" class="ana__subtotals">
-      <div class="ana__subtot">
-        <span class="ana__subtot-label">Function bookings</span>
-        <span class="ana__subtot-value">{{ fmt(totals.venue_bookings) }}</span>
-        <span class="ana__subtot-money">{{ fmtCentsCompact(totals.venue_revenue_cents) }}</span>
-      </div>
-      <div class="ana__subtot">
-        <span class="ana__subtot-label">Tournament entries</span>
-        <span class="ana__subtot-value">{{ fmt(totals.tournament_entries) }}</span>
-        <span class="ana__subtot-money">{{ fmtCentsCompact(totals.tournament_revenue_cents) }}</span>
-      </div>
-      <div class="ana__subtot">
-        <span class="ana__subtot-label">Booking enquiries</span>
-        <span class="ana__subtot-value">{{ fmt(totals.booking_enquiries) }}</span>
-      </div>
-      <div class="ana__subtot">
-        <span class="ana__subtot-label">New members</span>
-        <span class="ana__subtot-value">{{ fmt(totals.new_members) }}</span>
-        <span v-if="totals.revoked_members > 0" class="ana__subtot-money ana__subtot-money--neg">
-          −{{ fmt(totals.revoked_members) }} revoked
-        </span>
-      </div>
-    </div>
 
     <!-- ── Chart + Top pages ────────────────────────────────────── -->
     <div v-if="totals" class="ana__body">
@@ -741,43 +717,6 @@ const isWindowEmpty = computed(() => {
   margin-top: 4px;
 }
 
-/* Secondary row — counts paired with revenue per brief 132 §4.3. */
-.ana__subtotals {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-.ana__subtot {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 14px;
-  background: #fff;
-  border: 1px solid var(--color-hairline);
-  border-radius: 10px;
-  font-family: var(--font-body);
-}
-.ana__subtot-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-fog);
-}
-.ana__subtot-value {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
-  margin-left: auto;
-}
-.ana__subtot-money {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-graphite);
-  font-variant-numeric: tabular-nums;
-}
-.ana__subtot-money--neg { color: var(--color-danger, #DC2F3B); }
 
 /* Body = chart + top pages */
 .ana__body { display: grid; grid-template-columns: 1fr 240px; gap: 24px; align-items: stretch; }
@@ -928,7 +867,6 @@ const isWindowEmpty = computed(() => {
 /* Responsive */
 @media (max-width: 900px) {
   .ana__totals { grid-template-columns: repeat(2, 1fr); }
-  .ana__subtotals { grid-template-columns: repeat(2, 1fr); }
   .ana__body { grid-template-columns: 1fr; }
   .ana__top-pages { order: 2; }
   .ana__tooltip { position: static; margin-top: 10px; }

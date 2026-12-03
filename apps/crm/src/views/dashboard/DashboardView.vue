@@ -131,87 +131,6 @@ async function loadEvents(clubId: number): Promise<CrmEvent[]> {
 onMounted(loadAll)
 watch(() => clubStore.current?.id, loadAll)
 
-// ── KPI cards ─────────────────────────────────────────────────
-interface KpiCard {
-  label: string
-  value: string
-  meta: string
-  metaTone: 'good' | 'warn' | 'neutral'
-  footer: string
-  footerTone?: 'danger' | 'muted'
-  ctaHref: string
-  icon: 'members' | 'applications' | 'enquiries' | 'honour'
-  iconBg: string
-  iconColor: string
-}
-
-const kpis = computed<KpiCard[]>(() => {
-  const { total, active, pending: pendingMembers } = memberCounts.value
-  const { pending: pendingApps } = applicationCounts.value
-  const { new: newEnq } = enquiryCounts.value
-  const cats = honourCategoriesStore.count
-
-  return [
-    {
-      label: 'Membership',
-      value: total > 0 ? String(total) : '—',
-      meta: pendingMembers > 0 ? `${pendingMembers} pending` : 'all active',
-      metaTone: pendingMembers > 0 ? 'warn' : 'good',
-      footer: total > 0 ? `${active} active · ${pendingMembers} pending` : 'No members yet',
-      ctaHref: '/crm/members',
-      icon: 'members',
-      iconBg: '#DCFCE7',
-      iconColor: 'var(--color-feature-mint)',
-    },
-    {
-      label: 'Applications',
-      value: String(pendingApps),
-      meta: pendingApps > 0 ? 'need review' : 'inbox zero',
-      metaTone: pendingApps > 0 ? 'warn' : 'good',
-      footer: pendingApps > 0
-        ? oldestPendingLabel()
-        : 'Nothing waiting',
-      footerTone: pendingApps > 0 ? 'danger' : undefined,
-      ctaHref: '/crm/applications',
-      icon: 'applications',
-      iconBg: 'var(--color-accent-soft)',
-      iconColor: 'var(--color-accent)',
-    },
-    {
-      label: 'Enquiries',
-      value: String(newEnq),
-      meta: newEnq > 0 ? 'awaiting reply' : 'inbox zero',
-      metaTone: newEnq > 0 ? 'warn' : 'good',
-      footer: newEnq > 0 ? 'New messages from the site' : 'All caught up',
-      ctaHref: '/crm/enquiries',
-      icon: 'enquiries',
-      iconBg: '#FFF1E7',
-      iconColor: 'var(--color-feature-tangerine)',
-    },
-    {
-      label: 'Honour board',
-      value: cats > 0 ? String(cats) : '—',
-      meta: cats > 0 ? 'categories' : 'not set up',
-      metaTone: cats > 0 ? 'good' : 'neutral',
-      footer: cats > 0 ? 'Trophies + rolls of honour' : 'Add your first category',
-      ctaHref: '/crm/honour-board',
-      icon: 'honour',
-      iconBg: '#EDE9FE',
-      iconColor: 'var(--color-feature-violet)',
-    },
-  ]
-})
-
-function oldestPendingLabel(): string {
-  const oldest = pendingApps.value[0]
-  if (!oldest) return 'Waiting'
-  const days = Math.floor((Date.now() - new Date(oldest.received_at).getTime()) / 86_400_000)
-  const name = oldest.preferred_name ?? oldest.full_name.split(' ')[0]!
-  if (days === 0) return `${name} applied today`
-  if (days === 1) return `${name} waiting 1 day`
-  return `${name} waiting ${days} days`
-}
-
 // ── Attention chips — derived signals ─────────────────────────
 interface AttentionItem {
   id: string
@@ -392,41 +311,11 @@ const iconTone: Record<SignalIcon, { bg: string; fg: string }> = {
       </div>
     </section>
 
-    <!-- KPI cards -->
-    <section class="kpis">
-      <RouterLink v-for="k in kpis" :key="k.label" :to="k.ctaHref" class="kpi">
-        <div class="kpi__icon" :style="{ background: k.iconBg, color: k.iconColor }">
-          <svg v-if="k.icon === 'members'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
-            <circle cx="9" cy="8" r="4" /><path d="M17 11a3 3 0 1 0 0-6" /><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
-          </svg>
-          <svg v-else-if="k.icon === 'applications'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" />
-          </svg>
-          <svg v-else-if="k.icon === 'enquiries'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
-            <path d="M6 4h12v3a6 6 0 0 1-12 0V4z" /><path d="M2 4h2v3a4 4 0 0 0 4 4M22 4h-2v3a4 4 0 0 1-4 4M12 15v4M8 19h8" />
-          </svg>
-        </div>
-        <div class="kpi__body">
-          <div class="kpi__label">{{ k.label }}</div>
-          <div class="kpi__value-row">
-            <div class="kpi__value">{{ k.value }}</div>
-            <span class="kpi__meta" :class="`kpi__meta--${k.metaTone}`">{{ k.meta }}</span>
-          </div>
-          <div class="kpi__footer" :class="{ 'kpi__footer--danger': k.footerTone === 'danger' }">{{ k.footer }}</div>
-        </div>
-        <div class="kpi__chev">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </div>
-      </RouterLink>
-    </section>
-
     <!-- Brief 132 — site traffic + conversions + roster health in one chart.
-         Range selector, totals strip, hand-rolled SVG chart, top-5 pages. -->
+         Range selector, totals strip, hand-rolled SVG chart, top-5 pages.
+         Replaces the standalone KPI tiles that used to live here — those
+         four numbers (members / applications / enquiries / tournaments)
+         are now covered by the analytics card's totals strip + chart. -->
     <AnalyticsCard :club-id="clubStore.current?.id ?? null" />
 
     <!-- Upcoming events -->
@@ -553,10 +442,6 @@ const iconTone: Record<SignalIcon, { bg: string; fg: string }> = {
 .btn--primary:hover { background: var(--color-graphite); }
 .btn--ghost { background: transparent; color: var(--color-ink); border: 1px solid var(--color-hairline); }
 
-@media (max-width: 1100px) and (min-width: 768px) {
-  .kpis { grid-template-columns: repeat(2, 1fr); }
-}
-
 /* ==================== Attention strip ==================== */
 .attention { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; }
 .attention__label { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-fog); flex-shrink: 0; }
@@ -568,35 +453,6 @@ const iconTone: Record<SignalIcon, { bg: string; fg: string }> = {
 .attention-chip--accent { background: var(--color-accent-soft); color: var(--color-accent); border-color: #BFDBFE; }
 .attention-chip__label  { font-weight: 700; }
 .attention-chip__detail { font-weight: 500; opacity: 0.9; }
-
-/* ==================== KPI cards ==================== */
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.kpi {
-  display: flex; align-items: center; gap: 16px;
-  padding: 16px 20px;
-  background: #fff;
-  border: 1px solid var(--color-hairline);
-  border-radius: 16px;
-  text-decoration: none;
-  color: var(--color-ink);
-  transition: border-color 100ms;
-}
-.kpi:hover { border-color: var(--color-accent); }
-.kpi__icon {
-  width: 44px; height: 44px; border-radius: 12px;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-}
-.kpi__body { flex: 1; min-width: 0; }
-.kpi__label { font-family: var(--font-body); font-size: 10px; font-weight: 700; letter-spacing: 0.16em; color: var(--color-graphite); text-transform: uppercase; }
-.kpi__value-row { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 4px; }
-.kpi__value { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -0.03em; color: var(--color-ink); line-height: 1; }
-.kpi__meta { font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-fog); }
-.kpi__meta--good { color: var(--color-feature-mint); font-weight: 600; }
-.kpi__meta--warn { color: var(--color-fog); }
-.kpi__footer { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
-.kpi__footer--danger { color: var(--color-feature-tangerine); font-weight: 600; }
-.kpi__chev { color: var(--color-mute); flex-shrink: 0; }
 
 /* ==================== Section head shared ==================== */
 .section__eyebrow { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; color: var(--color-fog); text-transform: uppercase; }
@@ -683,7 +539,6 @@ const iconTone: Record<SignalIcon, { bg: string; fg: string }> = {
   .attention { flex-direction: column; align-items: stretch; gap: 8px; }
   .attention__chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
   .attention-chip { flex-shrink: 0; }
-  .kpis { grid-template-columns: 1fr; gap: 10px; }
   .kpi { padding: 14px 16px; border-radius: 14px; }
   .kpi__icon { width: 40px; height: 40px; border-radius: 10px; }
   .kpi__value { font-size: 26px; }

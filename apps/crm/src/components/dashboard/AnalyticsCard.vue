@@ -367,7 +367,7 @@ const isWindowEmpty = computed(() => {
     <!-- ── Head ─────────────────────────────────────────────────── -->
     <div class="ana__head">
       <div>
-        <div class="ana__eyebrow">Analytics</div>
+        <div class="ana__eyebrow">Dashboard</div>
         <h2 class="ana__heading">Last {{ selectedRange }} days</h2>
       </div>
       <div class="ana__range" role="group" aria-label="Date range">

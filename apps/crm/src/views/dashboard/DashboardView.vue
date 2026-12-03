@@ -19,6 +19,7 @@ import { useHonourCategoriesStore } from '@/stores/honourCategories'
 import { useOnboardingStore } from '@/stores/onboarding'
 import { useToast } from '@/composables/useToast'
 import { sitePreviewUrl } from '@/composables/sitePreviewUrl'
+import AnalyticsCard from '@/components/dashboard/AnalyticsCard.vue'
 import {
   members as membersApi,
   applications as applicationsApi,
@@ -423,6 +424,10 @@ const iconTone: Record<SignalIcon, { bg: string; fg: string }> = {
         </div>
       </RouterLink>
     </section>
+
+    <!-- Brief 132 — site traffic + conversions + roster health in one chart.
+         Range selector, totals strip, hand-rolled SVG chart, top-5 pages. -->
+    <AnalyticsCard :club-id="clubStore.current?.id ?? null" />
 
     <!-- Upcoming events -->
     <section class="upcoming">

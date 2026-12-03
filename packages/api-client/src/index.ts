@@ -582,6 +582,15 @@ export type {
   ChromeVariantsPatchResult,
   ChromeVariantsErrorCode,
 } from './resources/chromeVariants'
+export * as analyticsOverview from './resources/analyticsOverview'
+export type {
+  AnalyticsOverviewTotals,
+  AnalyticsOverviewDaily,
+  AnalyticsOverviewTopPage,
+  AnalyticsOverviewResponse,
+  AnalyticsOverviewParams,
+  AnalyticsOverviewErrorCode,
+} from './resources/analyticsOverview'
 export * as navigation from './resources/navigation'
 export type {
   UpdateNavigationInput,

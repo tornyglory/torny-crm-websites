@@ -517,13 +517,22 @@ defineExpose({ unreadCount })
   transform: translateY(-6px);
 }
 
-/* Mobile — anchored dropdown gracefully becomes a bottom sheet */
+/* Mobile — anchored dropdown becomes a bottom sheet. Pin explicitly to
+ * the viewport bottom + give it a fixed 82vh height so the sheet opens
+ * full-size regardless of whether the notification list has hydrated;
+ * `inset: auto 0 0 0` with max-height-only was letting the sheet
+ * collapse to the content height on first render (barely-visible
+ * strip at the viewport bottom). */
 @media (max-width: 767px) {
   .notif-dd {
     position: fixed;
-    inset: auto 0 0 0;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
     width: auto;
     max-width: 100%;
+    height: 82vh;
     max-height: 82vh;
     border-radius: 20px 20px 0 0;
     box-shadow: 0 -24px 60px -20px rgba(15, 23, 42, 0.28);

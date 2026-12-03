@@ -1164,85 +1164,94 @@ const bottomTabs = computed<TabItem[]>(() => {
 /* -------- Sidebar (desktop only) -------- */
 .sidebar { width: 240px; background: #fff; border-right: 1px solid var(--color-hairline); display: flex; flex-direction: column; position: sticky; top: var(--imp-banner-h, 0px); height: calc(100vh - var(--imp-banner-h, 0px)); z-index: 30; transition: width 160ms ease; }
 
-/* ── Compact mode ──────────────────────────────────────────────
+/* ── Compact mode (desktop only) ───────────────────────────────
    Driven by useCrmShellCompact. User-driven via the toggle button in
    the brand row, or auto-forced by views that need the screen width
    (today: the Website editor's live-preview mode). Collapses to 64px
    — icons only, labels hidden, custom tooltip pops next to each icon
-   on hover via the [data-tip] attribute. */
-.sidebar.is-compact { width: 64px; overflow-x: hidden; overflow-y: auto; }
-.sidebar.is-compact .sidebar__wordmark,
-.sidebar.is-compact .sidebar__tag,
-.sidebar.is-compact .sidebar__section-label,
-.sidebar.is-compact .sidebar__link-label,
-.sidebar.is-compact .sidebar__link-count,
-.sidebar.is-compact .sidebar__club-info,
-.sidebar.is-compact .sidebar__club-chev { display: none; }
-/* Compact brand row: keep the blue dot visible (shrinks to 6px to fit
-   inside the 64px column), reveal the single T letter. The old
-   .sidebar__brand-inner wrapper becomes dot-only in compact. */
-.sidebar.is-compact .sidebar__brand-inner { gap: 6px; }
-.sidebar.is-compact .sidebar__dot { width: 6px; height: 6px; }
-.sidebar.is-compact .sidebar__brand-letter { display: inline-flex; }
-/* Compact brand cell — fixed 64px square (same as the sidebar width)
-   so it reads as a single logo tile that lines up with the topbar
-   below. Bottom border matches .topbar's own border for the clean
-   intersection where sidebar meets topbar. */
-.sidebar.is-compact .sidebar__brand {
-  height: 64px;
-  padding: 0;
-  justify-content: center;
-  align-items: center;
-  border-bottom: 1px solid var(--color-hairline);
-  flex-direction: row;
-  gap: 0;
+   on hover via the [data-tip] attribute.
+
+   Scoped to ≥1024px because the mobile breakpoint turns the sidebar
+   into an off-canvas drawer: a user who tapped the hamburger wants
+   the nav *with* labels, not a 64px icon strip. Keeping compact
+   desktop-only means the mobile drawer always opens at the full
+   296px drawer width with labels visible, regardless of the stored
+   compact preference. */
+@media (min-width: 1024px) {
+  .sidebar.is-compact { width: 64px; overflow-x: hidden; overflow-y: auto; }
+  .sidebar.is-compact .sidebar__wordmark,
+  .sidebar.is-compact .sidebar__tag,
+  .sidebar.is-compact .sidebar__section-label,
+  .sidebar.is-compact .sidebar__link-label,
+  .sidebar.is-compact .sidebar__link-count,
+  .sidebar.is-compact .sidebar__club-info,
+  .sidebar.is-compact .sidebar__club-chev { display: none; }
+  /* Compact brand row: keep the blue dot visible (shrinks to 6px to fit
+     inside the 64px column), reveal the single T letter. The old
+     .sidebar__brand-inner wrapper becomes dot-only in compact. */
+  .sidebar.is-compact .sidebar__brand-inner { gap: 6px; }
+  .sidebar.is-compact .sidebar__dot { width: 6px; height: 6px; }
+  .sidebar.is-compact .sidebar__brand-letter { display: inline-flex; }
+  /* Compact brand cell — fixed 64px square (same as the sidebar width)
+     so it reads as a single logo tile that lines up with the topbar
+     below. Bottom border matches .topbar's own border for the clean
+     intersection where sidebar meets topbar. */
+  .sidebar.is-compact .sidebar__brand {
+    height: 64px;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+    border-bottom: 1px solid var(--color-hairline);
+    flex-direction: row;
+    gap: 0;
+  }
+  .sidebar.is-compact .sidebar__brand-inner {
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+  }
+  /* Compact: shrink the toggle to just the chevron, centered. Sits in
+     its footer row above the avatar. */
+  .sidebar.is-compact .sidebar__toggle {
+    margin: 0 12px;
+    padding: 10px 0;
+    justify-content: center;
+  }
+  /* Club chooser in compact mode — just the club logo chip, centered.
+     The label + name + chevron collapse (hidden above). The menu that
+     pops when clicked is repositioned to the right of the sidebar so it
+     doesn't try to squeeze into 64px. */
+  .sidebar.is-compact .sidebar__club-wrap {
+    padding: 8px 0;
+    display: flex;
+    justify-content: center;
+    margin: 0;
+  }
+  .sidebar.is-compact .sidebar__club {
+    width: 44px;
+    margin: 0;
+    padding: 4px;
+    justify-content: center;
+    border: 1px solid transparent;
+    background: transparent;
+  }
+  .sidebar.is-compact .sidebar__club:hover,
+  .sidebar.is-compact .sidebar__club--open {
+    background: var(--color-surface);
+    border-color: var(--color-hairline);
+  }
+  .sidebar.is-compact .club-menu {
+    left: calc(100% + 10px);
+    right: auto;
+    top: 0;
+    width: 240px;
+    box-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.22);
+  }
+  .sidebar.is-compact .sidebar__nav { padding: 8px 0; }
+  .sidebar.is-compact .sidebar__link { padding: 10px 0; justify-content: center; gap: 0; }
+  .sidebar.is-compact .sidebar__user { padding: 12px 0; justify-content: center; }
+  .sidebar.is-compact .sidebar__user-avatar { margin: 0; }
 }
-.sidebar.is-compact .sidebar__brand-inner {
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-}
-/* Compact: shrink the toggle to just the chevron, centered. Sits in
-   its footer row above the avatar. */
-.sidebar.is-compact .sidebar__toggle {
-  margin: 0 12px;
-  padding: 10px 0;
-  justify-content: center;
-}
-/* Club chooser in compact mode — just the club logo chip, centered.
-   The label + name + chevron collapse (hidden above). The menu that
-   pops when clicked is repositioned to the right of the sidebar so it
-   doesn't try to squeeze into 64px. */
-.sidebar.is-compact .sidebar__club-wrap {
-  padding: 8px 0;
-  display: flex;
-  justify-content: center;
-  margin: 0;
-}
-.sidebar.is-compact .sidebar__club {
-  width: 44px;
-  margin: 0;
-  padding: 4px;
-  justify-content: center;
-  border: 1px solid transparent;
-  background: transparent;
-}
-.sidebar.is-compact .sidebar__club:hover,
-.sidebar.is-compact .sidebar__club--open {
-  background: var(--color-surface);
-  border-color: var(--color-hairline);
-}
-.sidebar.is-compact .club-menu {
-  left: calc(100% + 10px);
-  right: auto;
-  top: 0;
-  width: 240px;
-  box-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.22);
-}
-.sidebar.is-compact .sidebar__nav { padding: 8px 0; }
-.sidebar.is-compact .sidebar__link { padding: 10px 0; justify-content: center; gap: 0; }
-.sidebar.is-compact .sidebar__user { padding: 12px 0; justify-content: center; }
-.sidebar.is-compact .sidebar__user-avatar { margin: 0; }
 
 /* Brand letter for compact mode — plain uppercase T next to the blue
    dot. Hidden by default; the compact-mode rules above turn it on.

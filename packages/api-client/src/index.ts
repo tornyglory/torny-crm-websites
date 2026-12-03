@@ -206,6 +206,7 @@ export type {
   AuthUser,
   LoginResponse,
   RegisterInput,
+  RegisterResult,
   Role,
   UserClub,
   UpdateMeInput,

@@ -54,7 +54,12 @@ async function submit(e: Event) {
   submitting.value = true
   error.value = null
   try {
-    await authApi.register(
+    // Brief 142 — register sometimes returns `promotedFrom: 'club_member'`
+    // when the email matched a CRM-imported roster stub and the stub was
+    // upgraded in place. When that happens we surface a warmer "Welcome
+    // back — you were already on one or more club rosters" banner on the
+    // destination; everything else stays identical.
+    const regResult = await authApi.register(
       {
         firstName: firstName.value.trim(),
         lastName: lastName.value.trim(),
@@ -76,7 +81,10 @@ async function submit(e: Event) {
     rateLimit.recordSuccess()
 
     const redirect = (route.query.redirect as string | undefined) ?? '/claim'
-    await router.push(redirect)
+    const claimed = regResult.promotedFrom === 'club_member' ? '1' : null
+    await router.push(
+      claimed ? { path: redirect, query: { claimed } } : { path: redirect },
+    )
   } catch (err) {
     if (err instanceof AuthError && err.status === 429) {
       // Backend-authoritative rate limit on either register or the

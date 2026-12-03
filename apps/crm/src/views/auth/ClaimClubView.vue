@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { directory, claims as claimsApi, ApiError, type DirectoryClub, type MyClaim } from '@torny/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { useClubStore } from '@/stores/club'
@@ -8,6 +8,22 @@ import CrmSpinner from '@/components/CrmSpinner.vue'
 import { captureException } from '@/utils/sentry'
 
 const router = useRouter()
+const route = useRoute()
+
+// Brief 142 §4.1 — when RegisterView detected a `promoted_from: 'club_member'`
+// response, it attaches `?claimed=1` to the redirect. Turn that into a
+// warmer "we recognise you from a roster" banner at the top of the claim
+// wizard, then clear the query param on dismiss so a refresh doesn't
+// resurrect it.
+const showClaimedBanner = ref(route.query.claimed === '1')
+function dismissClaimedBanner() {
+  showClaimedBanner.value = false
+  if (route.query.claimed) {
+    const nextQuery = { ...route.query }
+    delete nextQuery.claimed
+    void router.replace({ path: route.path, query: nextQuery })
+  }
+}
 const auth = useAuthStore()
 const club = useClubStore()
 
@@ -250,6 +266,27 @@ onUnmounted(() => {
 <template>
   <div class="claim">
     <div class="claim__inner">
+      <!-- Brief 142 §4.1 — stub-claim welcome. Only renders when the
+           signup promoted an existing CRM roster stub into a real
+           account. Soft dismissable; a reload after dismissal doesn't
+           resurrect it (the query param gets stripped). -->
+      <div v-if="showClaimedBanner" class="claim-banner" role="status">
+        <div class="claim-banner__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </div>
+        <div class="claim-banner__copy">
+          <strong>Welcome back —</strong>
+          you were already on one or more club rosters. We've linked your new account to them, so they'll show up on your dashboard once you're signed in.
+        </div>
+        <button type="button" class="claim-banner__dismiss" aria-label="Dismiss" @click="dismissClaimedBanner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+            <path d="m6 6 12 12M6 18 18 6" />
+          </svg>
+        </button>
+      </div>
+
       <!-- Wizard steps -->
       <ol class="steps">
         <li class="step" :class="{ 'is-active': step === 1, 'is-done': step > 1 }">
@@ -518,6 +555,51 @@ onUnmounted(() => {
 }
 
 /* Wizard */
+/* Brief 142 welcome-back banner — amber card at the top of the claim
+ * wizard that renders only when the signup promoted an existing CRM
+ * roster stub. Soft colours so it reads as a greeting, not a warning. */
+.claim-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  margin-bottom: 24px;
+  border-radius: 12px;
+  background: #FFF8E1;
+  border: 1px solid #F3D982;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.claim-banner__icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #F3D982;
+  color: #5F4A00;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.claim-banner__copy { flex: 1; }
+.claim-banner__copy strong { font-weight: 600; }
+.claim-banner__dismiss {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: transparent;
+  border: 0;
+  color: var(--color-fog);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.claim-banner__dismiss:hover { color: var(--color-ink); background: rgba(0,0,0,0.04); }
+
 .steps { list-style: none; padding: 0; margin: 0 0 40px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .step { display: flex; align-items: center; gap: 10px; font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: var(--color-fog); text-transform: uppercase; position: relative; }
 .step:not(:last-child)::after { content: ''; display: block; width: 60px; height: 0; border-top: 1px dashed var(--color-hairline); margin: 0 6px; }

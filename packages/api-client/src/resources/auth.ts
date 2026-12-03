@@ -110,25 +110,46 @@ export interface RegisterInput {
   password: string
 }
 
+/** Response from POST /register. Brief 142 added `promotedFrom` — set
+ *  to `'club_member'` when the backend upgraded an existing CRM roster
+ *  stub into a full account instead of inserting a fresh row. The view
+ *  uses this to show a warmer "Welcome back — you were already on one
+ *  or more club rosters" message. */
+export interface RegisterResult {
+  userId?: number
+  promotedFrom?: 'club_member'
+}
+
 export async function register(
   input: RegisterInput,
   opts: { baseURL: string; signal?: AbortSignal },
-): Promise<{ userId?: number }> {
+): Promise<RegisterResult> {
   const res = await fetch(`${opts.baseURL}/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
     signal: opts.signal,
   })
-  const json = await readJson<AuthErrorBody & { userId?: number }>(res)
+  const json = await readJson<
+    AuthErrorBody & {
+      userId?: number
+      user_id?: number
+      promoted_from?: 'club_member'
+    }
+  >(res)
   if (!res.ok || json.status === 'error') {
     // 409 = duplicate email today; M2 will make this a generic 201. Treat the
     // same as success from the UI's perspective (see brief 08 §What's still
-    // coming) so the M2 move requires no client change.
+    // coming) so the M2 move requires no client change. Brief 142 made this
+    // branch rarer — stubs now auto-claim on signup — but the real-account
+    // 409 case still falls through here.
     if (res.status === 409) return {}
     throw new AuthError(res.status, json.message ?? 'Registration failed', json.code)
   }
-  return { userId: json.userId }
+  return {
+    userId: json.userId ?? json.user_id,
+    promotedFrom: json.promoted_from,
+  }
 }
 
 export async function requestPasswordReset(

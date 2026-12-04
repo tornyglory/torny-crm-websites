@@ -309,14 +309,19 @@ const rosterError = ref<string | null>(null)
 // bucket without needing to know which stage of the migration we're in.
 const rosterCounts = ref<{ total: number; active: number; pending: number; lapsed: number } | null>(null)
 
-// Brief 143 — server-side pagination. The roster fetch sends
-// `page=<page>, limit=50` and relies on the backend's `pagination`
-// envelope for the "x of y" counter + prev/next enablement. `sort`
-// is user-facing (defaults to backend's `member_number ASC`).
+// Brief 143 shipped server-side pagination; brief TBD swaps the pager
+// UI for infinite-scroll on the browse path. The server contract hasn't
+// changed — we still fetch `page=N, limit=50` — but rows append to the
+// list instead of replacing it, and an IntersectionObserver on a
+// sentinel at the end of the list fires `loadMore()` when the admin
+// scrolls close to the bottom. The `pagination.has_next_page` flag
+// decides whether to stop.
 const PAGE_SIZE = 50
 const page = ref(1)
 const rosterSort = ref<RosterSort | null>(null)
 const pagination = ref<RosterPagination | null>(null)
+const loadingMore = ref(false)
+const sentinelEl = ref<HTMLElement | null>(null)
 
 // ── Multi-select for bulk actions ──────────────────────────────────
 // Selection lives on the view (not on `Member`) so we can keep ticks
@@ -351,7 +356,14 @@ const heroCounts = computed(() =>
   },
 )
 
-async function loadRoster() {
+/**
+ * Loads one page of the roster. Pass `{ append: true }` to keep the
+ * existing rows and concatenate the new page (infinite-scroll path);
+ * default replaces the list (filter-change / first-load path). The
+ * page number is read from `page.value` so callers mutate that before
+ * calling.
+ */
+async function loadRoster(opts: { append?: boolean } = {}): Promise<void> {
   const cid = clubStore.current?.id
   if (cid == null) {
     members.value = []
@@ -392,7 +404,8 @@ async function loadRoster() {
       ...(slug ? { membership_type_slug: slug } : {}),
       ...(Object.keys(facets).length > 0 ? { facets } : {}),
     })
-    members.value = res.members.map(rosterToView)
+    const nextRows = res.members.map(rosterToView)
+    members.value = opts.append ? [...members.value, ...nextRows] : nextRows
     rosterCounts.value = {
       total: res.counts.total,
       active: res.counts.active,
@@ -405,11 +418,30 @@ async function loadRoster() {
     window.dispatchEvent(new CustomEvent('torny:roster-count', { detail: res.counts.total }))
   } catch (err) {
     rosterError.value = err instanceof Error ? err.message : 'Failed to load roster'
-    members.value = []
-    rosterCounts.value = null
-    pagination.value = null
+    // Only clear the list on initial loads — keep partial state when an
+    // append fails so the admin isn't bounced back to the top.
+    if (!opts.append) {
+      members.value = []
+      rosterCounts.value = null
+      pagination.value = null
+    }
   } finally {
     rosterLoading.value = false
+  }
+}
+
+/** Fetch the next page and append. No-ops when there's nothing more
+ *  or a load is already in-flight. */
+async function loadMore(): Promise<void> {
+  if (loadingMore.value || rosterLoading.value) return
+  if (!pagination.value?.has_next_page) return
+  if (isSearching.value) return // typeahead doesn't paginate — top-20 only
+  loadingMore.value = true
+  page.value += 1
+  try {
+    await loadRoster({ append: true })
+  } finally {
+    loadingMore.value = false
   }
 }
 
@@ -427,57 +459,38 @@ watch(() => clubStore.current?.id, loadAll)
 // refetch so the user doesn't land in the middle of a different result
 // set. The membership-tier chip and the status chip both live here;
 // the facet row has its own debounced watcher below.
+//
+// Infinite-scroll rewrite: filter/sort changes reset to page 1 AND
+// clear the current rows immediately so the UI doesn't render a stale
+// 50-row slice on top of the new filter state. The IntersectionObserver
+// below picks up subsequent pages as the admin scrolls.
 watch([membershipFilter, statusFilter, rosterSort], () => {
   page.value = 1
-  void loadRoster()
-})
-// Page change just refetches — no reset.
-watch(page, () => { void loadRoster() })
-
-/** Pager helpers. `goToPage` clamps + no-ops when the target equals
- *  the current page so clicking the active page doesn't refetch. */
-function goToPage(target: number): void {
-  const p = pagination.value
-  if (!p) return
-  const next = Math.max(1, Math.min(target, p.total_pages))
-  if (next === page.value) return
-  page.value = next
-}
-const pagerRangeStart = computed<number>(() => {
-  const p = pagination.value
-  if (!p || p.total_items === 0) return 0
-  return (p.page - 1) * p.limit + 1
-})
-const pagerRangeEnd = computed<number>(() => {
-  const p = pagination.value
-  if (!p) return 0
-  return Math.min(p.page * p.limit, p.total_items)
+  members.value = []
+  void loadRoster({ append: false })
 })
 
-/** Brief 143 §3.4 — ← / → pages through the roster when focus is not
- *  inside an input. Attached globally so admins can keyboard through
- *  without clicking the pager buttons. */
-function onPagerKey(e: KeyboardEvent): void {
-  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-  const target = e.target as HTMLElement | null
-  if (target) {
-    const tag = target.tagName
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
-    if (target.isContentEditable) return
-  }
-  if (isSearching.value) return
-  const p = pagination.value
-  if (!p) return
-  if (e.key === 'ArrowLeft' && p.has_previous_page) {
-    e.preventDefault()
-    goToPage(page.value - 1)
-  } else if (e.key === 'ArrowRight' && p.has_next_page) {
-    e.preventDefault()
-    goToPage(page.value + 1)
-  }
-}
-onMounted(() => { window.addEventListener('keydown', onPagerKey) })
-onBeforeUnmount(() => { window.removeEventListener('keydown', onPagerKey) })
+// ── Infinite-scroll sentinel (brief TBD) ───────────────────────
+// A tiny `<div ref="sentinelEl">` lives at the bottom of the member
+// list; when it intersects the viewport (with a 400px prefetch margin
+// so we start loading before the admin hits the actual bottom), we
+// fire `loadMore()`. The observer re-binds whenever the sentinel
+// node mounts/unmounts (filter-reset re-renders the whole list).
+let scrollObserver: IntersectionObserver | null = null
+onMounted(() => {
+  if (typeof IntersectionObserver === 'undefined') return
+  scrollObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) void loadMore()
+    },
+    { rootMargin: '400px 0px' },
+  )
+})
+watch(sentinelEl, (el, old) => {
+  if (old && scrollObserver) scrollObserver.unobserve(old)
+  if (el && scrollObserver) scrollObserver.observe(el)
+})
+onBeforeUnmount(() => scrollObserver?.disconnect())
 
 // Brief 105 — debounce facet chip changes 300ms so chip-mashing doesn't
 // fire a request per click. { deep: true } because facetFilters is a
@@ -491,7 +504,8 @@ watch(
     if (facetDebounceTimer) clearTimeout(facetDebounceTimer)
     facetDebounceTimer = setTimeout(() => {
       page.value = 1
-      void loadRoster()
+      members.value = []
+      void loadRoster({ append: false })
     }, 300)
   },
   { deep: true },
@@ -873,7 +887,8 @@ function onSeasonChange() {
   // reads `selectedSeasonId.value` on every call, so a `refresh()` picks
   // up the new season without the user having to retype.
   page.value = 1
-  void Promise.all([loadRoster(), loadSummary()])
+  members.value = []
+  void Promise.all([loadRoster({ append: false }), loadSummary()])
   if (isSearching.value) refreshSearch()
 }
 
@@ -1722,41 +1737,6 @@ async function submit() {
       </tbody>
     </table>
 
-    <!-- Pager — brief 143. Hidden during typeahead search (that path
-         uses the typeahead composable's top-20; pagination doesn't
-         apply). Also hidden when the result set fits on one page. -->
-    <nav
-      v-if="!isSearching && pagination && pagination.total_pages > 1"
-      class="pager"
-      aria-label="Members pagination"
-    >
-      <div class="pager__info">
-        <span class="pager__range">{{ pagerRangeStart }}–{{ pagerRangeEnd }}</span>
-        <span class="pager__of">of</span>
-        <span class="pager__total">{{ pagination.total_items.toLocaleString() }}</span>
-        <span class="pager__total-label">members</span>
-      </div>
-      <div class="pager__controls">
-        <button
-          type="button"
-          class="pager__btn"
-          :disabled="!pagination.has_previous_page || rosterLoading"
-          aria-label="Previous page"
-          @click="goToPage(page - 1)"
-        >◀</button>
-        <span class="pager__page">
-          Page <strong>{{ pagination.page }}</strong> of {{ pagination.total_pages }}
-        </span>
-        <button
-          type="button"
-          class="pager__btn"
-          :disabled="!pagination.has_next_page || rosterLoading"
-          aria-label="Next page"
-          @click="goToPage(page + 1)"
-        >▶</button>
-      </div>
-    </nav>
-
     <!-- Mobile card list -->
     <ul class="cards">
       <li v-for="m in filtered" :key="m.id" class="card" :class="{ 'card--lapsed': m.status === 'Lapsed', 'card--selected': isSelected(m) }" tabindex="0" @click="openDetail(m)" @keydown.enter="openDetail(m)">
@@ -1836,6 +1816,29 @@ async function submit() {
         />
       </li>
     </ul>
+
+    <!-- Infinite-scroll sentinel + loading indicator. Hidden during
+         typeahead (that path doesn't paginate) and when the backend
+         says there's nothing more. 400px rootMargin on the observer
+         means we start loading before the admin hits the actual
+         bottom so the next page is usually ready before they'd
+         notice. -->
+    <div
+      v-if="!isSearching && pagination?.has_next_page"
+      ref="sentinelEl"
+      class="roster-scroll-sentinel"
+      aria-hidden="true"
+    />
+    <div v-if="loadingMore" class="roster-loading-more">
+      <CrmSpinner size="sm" label="Loading more" />
+      <span>Loading more members…</span>
+    </div>
+    <div
+      v-else-if="!isSearching && pagination && !pagination.has_next_page && members.length > 0"
+      class="roster-end"
+    >
+      That's all {{ pagination.total_items.toLocaleString() }} members.
+    </div>
 
     <button v-if="canWriteMembers" class="fab" @click="openAdd">+ Add member</button>
 
@@ -2669,73 +2672,29 @@ async function submit() {
   .chip { flex-shrink: 0; }
 }
 
-/* ── Brief 143 — pager ───────────────────────────────────── */
-.pager {
+/* ── Infinite-scroll sentinel + footer ──────────────────── */
+.roster-scroll-sentinel {
+  /* Invisible marker that the IntersectionObserver watches.
+   * 1px tall so it has a non-zero bounding box but doesn't visually
+   * affect the list. */
+  width: 100%;
+  height: 1px;
+}
+.roster-loading-more {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 20px;
-  border: 1px solid var(--color-hairline);
-  border-top: 0;
-  border-bottom-left-radius: 14px;
-  border-bottom-right-radius: 14px;
-  background: #fff;
-  flex-wrap: wrap;
-}
-.pager__info {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  font-family: var(--font-body);
-  font-size: 13px;
-  color: var(--color-fog);
-}
-.pager__range,
-.pager__total {
-  font-family: var(--font-mono);
-  color: var(--color-ink);
-  font-weight: 600;
-}
-.pager__total-label { color: var(--color-fog); }
-.pager__controls {
-  display: inline-flex;
+  justify-content: center;
   align-items: center;
   gap: 10px;
-}
-.pager__btn {
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--color-hairline);
-  background: #fff;
-  color: var(--color-ink);
-  border-radius: 999px;
-  font-size: 11px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-.pager__btn:hover:not(:disabled) {
-  background: var(--color-ink);
-  color: #fff;
-  border-color: var(--color-ink);
-}
-.pager__btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-.pager__page {
+  padding: 18px 0 8px;
   font-family: var(--font-body);
   font-size: 12px;
   color: var(--color-fog);
-  min-width: 108px;
-  text-align: center;
 }
-.pager__page strong {
-  font-family: var(--font-mono);
-  color: var(--color-ink);
-  font-weight: 700;
+.roster-end {
+  padding: 18px 0 8px;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-mute);
 }
 </style>

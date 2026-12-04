@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import CrmModal from '@/components/modals/CrmModal.vue'
 import CrmEmptyState from '@/components/CrmEmptyState.vue'
@@ -15,7 +15,7 @@ import { useMemberSearch } from '@/composables/useMemberSearch'
 import { usePermissions } from '@/composables/usePermissions'
 import { useClubStore } from '@/stores/club'
 import { useAuthStore } from '@/stores/auth'
-import { members as membersApi, seasons as seasonsApi, ApiError, type PaymentMethod, type PositionGroup, type RosterMember, type MembersSummary, type MembershipTierListItem, type Season, type FacetAvailability, type FacetInputType } from '@torny/api-client'
+import { members as membersApi, seasons as seasonsApi, customFacets as customFacetsApi, ApiError, type PaymentMethod, type PositionGroup, type RosterMember, type RosterPagination, type RosterSort, type MembersSummary, type MembershipTierListItem, type Season, type FacetAvailability, type FacetInputType, type CustomFacet, type FacetValueInput } from '@torny/api-client'
 
 const toast = useToast()
 const clubStore = useClubStore()
@@ -23,7 +23,13 @@ const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
 
-type MemberStatus = 'Active' | 'Prospect' | 'Visitor' | 'Pending' | 'Lapsed'
+/** Member lifecycle status. Collapsed from the legacy 5-way split
+ *  (`Active | Prospect | Visitor | Pending | Lapsed`) into 4 honest
+ *  buckets — see brief 145. Prospect + Visitor merge into Lead because
+ *  the distinction rarely drove different admin workflows. Pending now
+ *  means strictly "mid-signup paperwork in flight" (payment state has
+ *  its own column; don't conflate). */
+type MemberStatus = 'Active' | 'Lead' | 'Pending' | 'Lapsed'
 type MemberRole = 'Player' | 'Committee' | 'Coach' | 'Junior' | 'Volunteer'
 /** Server-provided type_name — kept as a string since clubs can define
  *  their own tiers via the onboarding wizard. */
@@ -95,12 +101,17 @@ const {
   results: apiResults,
   loading: searchLoading,
   error: searchError,
+  refresh: refreshSearch,
 } = useMemberSearch(() => clubStore.current?.id ?? null, {
   status: 'all',
   limit: 20,
   includeInvites: false,
   // Server-side tier filter so chip + typeahead agree.
   membershipTypeSlug: () => (membershipFilter.value === 'all' ? null : membershipFilter.value),
+  // Brief 144 — scope typeahead's derived member_status + payment
+  // totals to the picker's season so a user who switches seasons and
+  // then searches sees statuses consistent with the stats bar + list.
+  seasonId: () => selectedSeasonId.value,
 })
 
 const statusFilter = ref<'all' | MemberStatus>('all')
@@ -213,10 +224,15 @@ function rosterToView(r: RosterMember): Member {
     admin: 'Player',
     owner: 'Player',
   }
+  // Brief 145 — `prospect` + `visitor` are legacy values that collapse
+  // into `Lead` in the view model. Once the backend migration lands,
+  // only `lead` will come down the wire; both aliases stay here until
+  // then so pre-migration rows still render correctly.
   const statusMap: Record<string, MemberStatus> = {
     active: 'Active',
-    prospect: 'Prospect',
-    visitor: 'Visitor',
+    prospect: 'Lead',
+    visitor: 'Lead',
+    lead: 'Lead',
     pending: 'Pending',
     lapsed: 'Lapsed',
   }
@@ -283,7 +299,24 @@ function formatLastActive(iso: string | null): string {
 const members = ref<Member[]>([])
 const rosterLoading = ref(false)
 const rosterError = ref<string | null>(null)
-const rosterCounts = ref<{ total: number; active: number } | null>(null)
+// Brief 144 — hold the full backend count envelope so the tab chips
+// show season-scoped totals, not a per-page re-count.
+//
+// Brief 145 — `lead` count is derived as `total - (active + pending +
+// lapsed)` until the backend adds a dedicated `lead` field to
+// RosterCounts. That derivation collapses prospect + visitor + lead
+// (pre-migration) and `lead` only (post-migration) into one honest
+// bucket without needing to know which stage of the migration we're in.
+const rosterCounts = ref<{ total: number; active: number; pending: number; lapsed: number } | null>(null)
+
+// Brief 143 — server-side pagination. The roster fetch sends
+// `page=<page>, limit=50` and relies on the backend's `pagination`
+// envelope for the "x of y" counter + prev/next enablement. `sort`
+// is user-facing (defaults to backend's `member_number ASC`).
+const PAGE_SIZE = 50
+const page = ref(1)
+const rosterSort = ref<RosterSort | null>(null)
+const pagination = ref<RosterPagination | null>(null)
 
 // ── Multi-select for bulk actions ──────────────────────────────────
 // Selection lives on the view (not on `Member`) so we can keep ticks
@@ -312,6 +345,9 @@ const heroCounts = computed(() =>
   rosterCounts.value ?? {
     total: members.value.length,
     active: members.value.filter((m) => m.status === 'Active').length,
+    pending: members.value.filter((m) => m.status === 'Pending').length,
+    lapsed: members.value.filter((m) => m.status === 'Lapsed').length,
+    lead: members.value.filter((m) => m.status === 'Lead').length,
   },
 )
 
@@ -332,14 +368,38 @@ async function loadRoster() {
     const facets = Object.fromEntries(
       Object.entries(facetFilters.value).filter(([, v]) => v.length > 0),
     )
+    // View uses capital-cased statuses (`Active`, `Pending`, …) for
+    // display; the api-client wants lowercase. Map just when sending.
+    // Brief 145 — Lead sends `status=lead`; backend should accept it as
+    // an alias for `prospect OR visitor OR lead` during the migration
+    // window, then collapse to a single `lead` column after.
+    const UI_TO_API_STATUS = {
+      Active: 'active', Lead: 'lead',
+      Pending: 'pending', Lapsed: 'lapsed',
+    } as const
+    const apiStatus = statusFilter.value === 'all'
+      ? undefined
+      : UI_TO_API_STATUS[statusFilter.value]
     const res = await membersApi.listRoster(cid, {
-      limit: 200,
+      page: page.value,
+      limit: PAGE_SIZE,
       include_invites: false,
+      // Brief 144 — scope payment column + lapsed/active derivations to
+      // the picker's season so the stats bar and the list agree.
+      ...(selectedSeasonId.value != null ? { season_id: selectedSeasonId.value } : {}),
+      ...(apiStatus ? { status: apiStatus } : {}),
+      ...(rosterSort.value ? { sort: rosterSort.value } : {}),
       ...(slug ? { membership_type_slug: slug } : {}),
       ...(Object.keys(facets).length > 0 ? { facets } : {}),
     })
     members.value = res.members.map(rosterToView)
-    rosterCounts.value = { total: res.counts.total, active: res.counts.active }
+    rosterCounts.value = {
+      total: res.counts.total,
+      active: res.counts.active,
+      pending: res.counts.pending,
+      lapsed: res.counts.lapsed,
+    }
+    pagination.value = res.pagination
     if (res.facets_available) facetsAvailable.value = res.facets_available
     // Broadcast so the shell's sidebar count refreshes without a duplicate fetch.
     window.dispatchEvent(new CustomEvent('torny:roster-count', { detail: res.counts.total }))
@@ -347,6 +407,7 @@ async function loadRoster() {
     rosterError.value = err instanceof Error ? err.message : 'Failed to load roster'
     members.value = []
     rosterCounts.value = null
+    pagination.value = null
   } finally {
     rosterLoading.value = false
   }
@@ -362,19 +423,76 @@ async function loadAll() {
 onMounted(loadAll)
 // Reload when the active club changes (e.g. via the club switcher).
 watch(() => clubStore.current?.id, loadAll)
-// Server-side tier filter: refetch roster when the chip changes so the
-// backend returns the pre-filtered list (counts stay on the client view).
-watch(membershipFilter, () => { void loadRoster() })
+// Brief 143 — any filter/sort change resets to page 1 before the
+// refetch so the user doesn't land in the middle of a different result
+// set. The membership-tier chip and the status chip both live here;
+// the facet row has its own debounced watcher below.
+watch([membershipFilter, statusFilter, rosterSort], () => {
+  page.value = 1
+  void loadRoster()
+})
+// Page change just refetches — no reset.
+watch(page, () => { void loadRoster() })
+
+/** Pager helpers. `goToPage` clamps + no-ops when the target equals
+ *  the current page so clicking the active page doesn't refetch. */
+function goToPage(target: number): void {
+  const p = pagination.value
+  if (!p) return
+  const next = Math.max(1, Math.min(target, p.total_pages))
+  if (next === page.value) return
+  page.value = next
+}
+const pagerRangeStart = computed<number>(() => {
+  const p = pagination.value
+  if (!p || p.total_items === 0) return 0
+  return (p.page - 1) * p.limit + 1
+})
+const pagerRangeEnd = computed<number>(() => {
+  const p = pagination.value
+  if (!p) return 0
+  return Math.min(p.page * p.limit, p.total_items)
+})
+
+/** Brief 143 §3.4 — ← / → pages through the roster when focus is not
+ *  inside an input. Attached globally so admins can keyboard through
+ *  without clicking the pager buttons. */
+function onPagerKey(e: KeyboardEvent): void {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+  const target = e.target as HTMLElement | null
+  if (target) {
+    const tag = target.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+    if (target.isContentEditable) return
+  }
+  if (isSearching.value) return
+  const p = pagination.value
+  if (!p) return
+  if (e.key === 'ArrowLeft' && p.has_previous_page) {
+    e.preventDefault()
+    goToPage(page.value - 1)
+  } else if (e.key === 'ArrowRight' && p.has_next_page) {
+    e.preventDefault()
+    goToPage(page.value + 1)
+  }
+}
+onMounted(() => { window.addEventListener('keydown', onPagerKey) })
+onBeforeUnmount(() => { window.removeEventListener('keydown', onPagerKey) })
 
 // Brief 105 — debounce facet chip changes 300ms so chip-mashing doesn't
 // fire a request per click. { deep: true } because facetFilters is a
-// Record with array values.
+// Record with array values. Brief 143 §3.2 — reset to page 1 when the
+// filter set changes so the user doesn't land in a middle page of a
+// smaller result set.
 let facetDebounceTimer: ReturnType<typeof setTimeout> | null = null
 watch(
   facetFilters,
   () => {
     if (facetDebounceTimer) clearTimeout(facetDebounceTimer)
-    facetDebounceTimer = setTimeout(() => { void loadRoster() }, 300)
+    facetDebounceTimer = setTimeout(() => {
+      page.value = 1
+      void loadRoster()
+    }, 300)
   },
   { deep: true },
 )
@@ -383,20 +501,48 @@ const visibleSource = computed<Member[]>(() =>
   isSearching.value ? apiResults.value.map(rosterToView) : members.value,
 )
 
-const counts = computed(() => ({
-  all: visibleSource.value.length,
-  Active: visibleSource.value.filter((m) => m.status === 'Active').length,
-  Prospect: visibleSource.value.filter((m) => m.status === 'Prospect').length,
-  Visitor: visibleSource.value.filter((m) => m.status === 'Visitor').length,
-  Pending: visibleSource.value.filter((m) => m.status === 'Pending').length,
-  Lapsed: visibleSource.value.filter((m) => m.status === 'Lapsed').length,
-}))
+// Brief 144 — the Active/Pending/Lapsed/All chip badges reflect the
+// season-scoped totals the backend returns, not a re-count of the
+// current 50-member page.
+//
+// Brief 145 — Lead is derived from the backend's totals (lead = total -
+// active - pending - lapsed) because RosterCounts doesn't break the
+// bucket out yet. Works for both pre-migration (prospect + visitor sum)
+// and post-migration (lead sum) without special-casing either state.
+const counts = computed(() => {
+  const serverCounts = rosterCounts.value
+  if (isSearching.value || !serverCounts) {
+    return {
+      all: visibleSource.value.length,
+      Active: visibleSource.value.filter((m) => m.status === 'Active').length,
+      Lead: visibleSource.value.filter((m) => m.status === 'Lead').length,
+      Pending: visibleSource.value.filter((m) => m.status === 'Pending').length,
+      Lapsed: visibleSource.value.filter((m) => m.status === 'Lapsed').length,
+    }
+  }
+  const lead = Math.max(
+    0,
+    serverCounts.total - serverCounts.active - serverCounts.pending - serverCounts.lapsed,
+  )
+  return {
+    all: serverCounts.total,
+    Active: serverCounts.active,
+    Lead: lead,
+    Pending: serverCounts.pending,
+    Lapsed: serverCounts.lapsed,
+  }
+})
 
-// Tier filter happens server-side via `membership_type_slug=` — no client
-// branch needed. Status + dues stay client-side (lightweight, no refetch).
+// Tier + status both filter server-side (brief 143 §3.2 wires status
+// through `?status=`). Dues isn't a backend param so it stays client-
+// side on the paginated slice. Still runs on the typeahead branch too,
+// where `visibleSource` is the typeahead result set rather than the
+// paginated roster. When typeahead is active the status chip filters
+// its results client-side because the typeahead composable fires its
+// own query without a status param.
 const filtered = computed(() =>
   visibleSource.value.filter((m) => {
-    if (statusFilter.value !== 'all' && m.status !== statusFilter.value) return false
+    if (isSearching.value && statusFilter.value !== 'all' && m.status !== statusFilter.value) return false
     if (duesFilter.value !== 'all' && m.duesStatus !== duesFilter.value) return false
     return true
   }),
@@ -521,8 +667,7 @@ function hasRealAvatar(m: Member): boolean {
 
 const _statusTone: Record<MemberStatus, string> = {
   Active: 'ok',
-  Prospect: 'mute',
-  Visitor: 'warn',
+  Lead: 'mute',
   Pending: 'warn',
   Lapsed: 'danger',
 }
@@ -598,16 +743,13 @@ function formatShortDate(iso: string | null | undefined): string {
   return SHORT_DATE_FMT.format(d)
 }
 function standing(m: Member): Standing {
-  // Prospects + visitors (brief 56) have no billing — short-circuit before
-  // the payment-status fall-through so we never claim they owe anything.
-  if (m.status === 'Prospect') {
+  // Brief 145 — leads have no billing. Short-circuit before the
+  // payment-status fall-through so we never claim they owe anything.
+  if (m.status === 'Lead') {
     const sub = m.source === 'enquiry'
       ? (m.sourceRefId != null ? `From enquiry #${m.sourceRefId}` : 'From enquiry')
-      : 'Lead · no fees owing'
-    return { tone: 'prospect', label: 'Prospect', sub }
-  }
-  if (m.status === 'Visitor') {
-    return { tone: 'visitor', label: 'Visitor', sub: 'Guest · no fees owing' }
+      : 'No fees owing'
+    return { tone: 'prospect', label: 'Lead', sub }
   }
   if (m.status === 'Lapsed') {
     const on = formatShortDate(m.revokedAt)
@@ -724,7 +866,15 @@ async function loadSeasons() {
 }
 
 function onSeasonChange() {
-  void loadSummary()
+  // Brief 144 — the stats bar and the member list now both key on the
+  // picker. Reset to page 1 so the admin lands at the top of the new
+  // season's roster, then refetch both in parallel. Also refresh the
+  // typeahead if the admin is mid-search — the composable's getter
+  // reads `selectedSeasonId.value` on every call, so a `refresh()` picks
+  // up the new season without the user having to retype.
+  page.value = 1
+  void Promise.all([loadRoster(), loadSummary()])
+  if (isSearching.value) refreshSearch()
 }
 
 /** Shaped for `<TornySelect>`. Null is not a valid value — the picker is
@@ -835,12 +985,11 @@ const PAYMENT_METHOD_OPTIONS: Array<{ value: PaymentMethod; label: string }> = [
   { value: 'cheque', label: 'Cheque' },
   { value: 'other', label: 'Other' },
 ]
-const ADD_ROLE_OPTIONS: Array<{ value: MemberRole; label: string }> = [
-  { value: 'Player', label: 'Player' },
-  { value: 'Committee', label: 'Committee' },
-  { value: 'Coach', label: 'Coach' },
-  { value: 'Junior', label: 'Junior' },
-  { value: 'Volunteer', label: 'Volunteer' },
+/** Brief 146 — CRM permission axis. Only two values here; admin + owner
+ *  promotion goes through Settings → Team access (brief 94 phase 3). */
+const ADD_ROLE_OPTIONS: Array<{ value: AddRole; label: string; hint: string }> = [
+  { value: 'player', label: 'Player', hint: 'Plays, no CRM access.' },
+  { value: 'member', label: 'Committee member', hint: 'Can see the CRM.' },
 ]
 /** Add-member tier picker — labelled with fee + cadence for faster scan. */
 const addTierOptions = computed<Array<{ value: string; label: string }>>(() =>
@@ -1074,23 +1223,81 @@ function removeErrorCopy(err: unknown): string {
 const addOpen = ref(false)
 const addSubmitting = ref(false)
 const addError = ref<string | null>(null)
-type AddType = 'member' | 'prospect' | 'visitor'
+// Brief 145 — collapsed from `'member' | 'prospect' | 'visitor'`.
+type AddType = 'member' | 'lead'
+/** Brief 146 — the Add form's `role` is the CRM-permission axis
+ *  (`'player'` = no admin, `'member'` = committee bundle). Organisational
+ *  position (Board / Committee / Coach / etc.) no longer lives on this
+ *  form; brief 147 moves it onto a per-club custom "Seat" field so
+ *  admins can define their own position vocabulary rather than being
+ *  pinned to a hardcoded enum. */
+type AddRole = 'player' | 'member'
 const emptyForm = () => ({
   type: 'member' as AddType,
   firstName: '',
   lastName: '',
   email: '',
   phone: '',
-  role: 'Player' as MemberRole,
+  role: 'player' as AddRole,
   membership: 'Playing member' as MembershipType,
   markPending: true,
 })
 const form = reactive(emptyForm())
 const ADD_TYPES: { value: AddType; label: string; hint: string }[] = [
-  { value: 'member',   label: 'Member',   hint: 'Paying — resolves a tier, optional invite.' },
-  { value: 'prospect', label: 'Prospect', hint: 'Lead — no tier, no invite, no subs.' },
-  { value: 'visitor',  label: 'Visitor',  hint: 'Casual guest — no tier, no invite, no subs.' },
+  { value: 'member', label: 'Member', hint: 'Paying — resolves a tier, optional invite.' },
+  { value: 'lead',   label: 'Lead',   hint: 'Interested — no tier, no invite, no subs. Convert later when they commit.' },
 ]
+
+// ── Add Member — custom facets (brief 148) ──────────────────────
+// Facet definitions load lazily when the Add modal opens so the
+// landing-page render isn't blocked. Values live in a flat record
+// keyed by slug and get passed through on submit; empty strings / empty
+// arrays are stripped before send so the backend isn't persisting
+// `{title: ""}` as "user explicitly chose blank".
+const addFacets = ref<CustomFacet[]>([])
+const addFacetsLoading = ref(false)
+const addFacetValues = reactive<Record<string, FacetValueInput>>({})
+const addFacetsExpanded = ref(false)
+
+async function loadAddFacets(): Promise<void> {
+  const cid = clubStore.current?.id
+  if (cid == null) return
+  addFacetsLoading.value = true
+  try {
+    const list = await customFacetsApi.listFacets(cid)
+    addFacets.value = list.filter((f) => f.is_active)
+  } catch {
+    addFacets.value = []
+  } finally {
+    addFacetsLoading.value = false
+  }
+}
+
+function resetAddFacetValues(): void {
+  Object.keys(addFacetValues).forEach((k) => { delete addFacetValues[k] })
+  for (const f of addFacets.value) {
+    addFacetValues[f.slug] = f.input_type === 'multi_select' || f.input_type === 'checkboxes'
+      ? []
+      : f.input_type === 'boolean' ? false : ''
+  }
+}
+
+/** Coerce a facet value to the primitive Vue's `:value` binding wants.
+ *  Boolean facets bind to `:checked` and skip this helper. */
+function facetToInputValue(v: FacetValueInput | undefined): string {
+  if (v == null || typeof v === 'boolean') return ''
+  if (Array.isArray(v)) return v.join(',')
+  return String(v)
+}
+
+function toggleAddFacetCheck(slug: string, value: string, checked: boolean): void {
+  const raw = addFacetValues[slug]
+  const list = Array.isArray(raw) ? [...(raw as string[])] : []
+  const idx = list.indexOf(value)
+  if (checked && idx === -1) list.push(value)
+  else if (!checked && idx !== -1) list.splice(idx, 1)
+  addFacetValues[slug] = list
+}
 
 function openAdd() {
   Object.assign(form, emptyForm())
@@ -1099,6 +1306,15 @@ function openAdd() {
   if (defaultTier) form.membership = defaultTier.type_name
   addError.value = null
   addOpen.value = true
+  // Lazy-load facets on first open, then reset values.
+  const wasEmpty = addFacets.value.length === 0 && !addFacetsLoading.value
+  if (wasEmpty) {
+    void loadAddFacets().then(resetAddFacetValues)
+  } else {
+    resetAddFacetValues()
+  }
+  // Collapse by default when >3 facets so the modal doesn't blow up.
+  addFacetsExpanded.value = addFacets.value.length <= 3
 }
 function closeAdd() {
   addOpen.value = false
@@ -1122,12 +1338,11 @@ const canSubmit = computed(
   () => form.firstName.trim().length > 0 && form.lastName.trim().length > 0 && /.+@.+\..+/.test(form.email.trim()),
 )
 
-// The member-type picker (Player / Committee / Coach / Junior / Volunteer)
-// records *what kind of member* someone is — it never grants CRM access.
-// CRM access is granted separately via Settings → Team access.
-function toApiRole(_role: MemberRole): 'player' {
-  return 'player'
-}
+// Brief 146 — `role` is now the CRM-permission axis and picks directly
+// from `'player' | 'member'`; no translation needed. Position chip lives
+// on a separate field (`positionGroup`). The old `toApiRole()` helper
+// that forced everything to 'player' is gone — the modal now lets the
+// admin pick the right value explicitly.
 
 // Resolve tier name → id via the dedicated /membership-tiers endpoint.
 function tierIdForMembership(name: MembershipType): number | undefined {
@@ -1146,23 +1361,36 @@ async function submit() {
   addError.value = null
   const isPaying = form.type === 'member'
   try {
+    // Brief 148 — only include facet slugs the admin actually filled.
+    // Empty strings + empty arrays would otherwise be persisted as
+    // intentional blanks rather than "not set".
+    const customFacetsPayload: Record<string, FacetValueInput> = {}
+    for (const facet of addFacets.value) {
+      const v = addFacetValues[facet.slug]
+      if (v == null) continue
+      if (typeof v === 'string' && v === '') continue
+      if (Array.isArray(v) && v.length === 0) continue
+      customFacetsPayload[facet.slug] = v
+    }
     const result = await membersApi.add(cid, {
       email: form.email.trim(),
       first_name: form.firstName.trim(),
       last_name: form.lastName.trim(),
       phone: form.phone.trim() || undefined,
-      role: toApiRole(form.role),
-      title: form.role === 'Coach' || form.role === 'Junior' || form.role === 'Volunteer' ? form.role : undefined,
+      // Brief 146 — CRM permission axis only. Organisational position
+      // lives on a custom field per brief 147; not sent from this form.
+      role: form.role,
       // Tier + invite are only wired for paying members. Server ignores
-      // them for prospect/visitor anyway (see brief 56 §2), but omitting
-      // keeps the payload honest.
+      // them for leads anyway (brief 56 §2), but omitting keeps the
+      // payload honest.
       membership_type_id: isPaying ? tierIdForMembership(form.membership) : undefined,
       membership_type: isPaying ? form.membership : undefined,
       send_invite: false,
       member_status: form.type,
+      ...(Object.keys(customFacetsPayload).length > 0 ? { custom_facets: customFacetsPayload } : {}),
     })
     const name = `${form.firstName.trim()} ${form.lastName.trim()}`
-    const typeLabel = form.type === 'prospect' ? 'as prospect' : form.type === 'visitor' ? 'as visitor' : ''
+    const typeLabel = form.type === 'lead' ? 'as lead' : ''
     switch (result.resolution) {
       case 'linked':       toast.success(`${name} linked from an existing Torny user${typeLabel ? ' ' + typeLabel : ''}.`); break
       case 'relinked':     toast.success(`${name} was previously removed — re-linked${typeLabel ? ' ' + typeLabel : ''}.`); break
@@ -1184,6 +1412,9 @@ async function submit() {
         case 'invalid_email':          addError.value = 'That email isn\'t valid.'; break
         case 'unknown_type':           addError.value = 'That membership tier isn\'t on this club yet — finish onboarding first.'; break
         case 'invalid_member_status':  addError.value = 'That member type isn\'t supported.'; break
+        case 'invalid_position_group': addError.value = 'That position isn\'t supported — pick one from the list.'; break
+        case 'invalid_facet_slug':     addError.value = 'One of the custom fields isn\'t configured for this club. Refresh and try again.'; break
+        case 'invalid_facet_value':    addError.value = 'One of the custom-field values isn\'t a valid option — pick again.'; break
         default:                       addError.value = err.message
       }
     } else {
@@ -1270,7 +1501,7 @@ async function submit() {
     <div class="filters">
       <div class="chips">
         <button
-          v-for="tab in (['all', 'Active', 'Prospect', 'Visitor', 'Pending', 'Lapsed'] as const)"
+          v-for="tab in (['all', 'Lead', 'Pending', 'Active', 'Lapsed'] as const)"
           :key="tab"
           class="chip"
           :class="{ 'is-active': statusFilter === tab }"
@@ -1490,6 +1721,41 @@ async function submit() {
         </tr>
       </tbody>
     </table>
+
+    <!-- Pager — brief 143. Hidden during typeahead search (that path
+         uses the typeahead composable's top-20; pagination doesn't
+         apply). Also hidden when the result set fits on one page. -->
+    <nav
+      v-if="!isSearching && pagination && pagination.total_pages > 1"
+      class="pager"
+      aria-label="Members pagination"
+    >
+      <div class="pager__info">
+        <span class="pager__range">{{ pagerRangeStart }}–{{ pagerRangeEnd }}</span>
+        <span class="pager__of">of</span>
+        <span class="pager__total">{{ pagination.total_items.toLocaleString() }}</span>
+        <span class="pager__total-label">members</span>
+      </div>
+      <div class="pager__controls">
+        <button
+          type="button"
+          class="pager__btn"
+          :disabled="!pagination.has_previous_page || rosterLoading"
+          aria-label="Previous page"
+          @click="goToPage(page - 1)"
+        >◀</button>
+        <span class="pager__page">
+          Page <strong>{{ pagination.page }}</strong> of {{ pagination.total_pages }}
+        </span>
+        <button
+          type="button"
+          class="pager__btn"
+          :disabled="!pagination.has_next_page || rosterLoading"
+          aria-label="Next page"
+          @click="goToPage(page + 1)"
+        >▶</button>
+      </div>
+    </nav>
 
     <!-- Mobile card list -->
     <ul class="cards">
@@ -1768,20 +2034,23 @@ async function submit() {
           <span class="field__label">Email</span>
           <input v-model="form.email" type="email" placeholder="member@example.com" />
         </label>
-        <div class="form__row" v-if="form.type !== 'visitor'">
-          <label class="field">
-            <span class="field__label">Phone</span>
-            <input v-model="form.phone" type="tel" placeholder="021 555 0000" />
-          </label>
-          <div class="field">
-            <span class="field__label">Role</span>
-            <TornySelect v-model="form.role" :options="ADD_ROLE_OPTIONS" />
-          </div>
-        </div>
-        <label v-else class="field">
+        <label class="field">
           <span class="field__label">Phone</span>
           <input v-model="form.phone" type="tel" placeholder="021 555 0000" />
         </label>
+        <!-- Brief 146 — CRM permission axis only. Organisational position
+             (Board / Committee / Coach) moves to a per-club custom
+             "Seat" field (brief 147) so each club can define its own
+             position vocabulary. Admin captures those via Settings →
+             Custom fields; this form stays focused on the CRM-access
+             decision. -->
+        <div class="field">
+          <span class="field__label">Role</span>
+          <TornySelect v-model="form.role" :options="ADD_ROLE_OPTIONS" />
+          <span class="field__hint">
+            {{ form.role === 'member' ? 'Can see the CRM.' : 'Plays, no CRM access.' }}
+          </span>
+        </div>
         <div v-if="form.type === 'member'" class="field">
           <span class="field__label">Membership tier</span>
           <TornySelect
@@ -1813,10 +2082,114 @@ async function submit() {
         </template>
 
         <p v-else class="form__hint">
-          {{ form.type === 'prospect'
-            ? 'Prospects don\'t get a tier, invite, or subs invoice. Promote them later from Member Detail.'
-            : 'Visitors are tracked for the roster + roll-ups. No tier, no invite, no subs.' }}
+          Leads don't get a tier, invite, or subs invoice. Promote them to a paying member later from Member Detail.
         </p>
+
+        <!-- Brief 148 — custom facets. Collapsed by default when the
+             club has >3 facets so the modal doesn't blow up. Hidden
+             entirely when the club has none configured. -->
+        <section v-if="addFacets.length > 0" class="add-facets">
+          <button
+            type="button"
+            class="add-facets__head"
+            :aria-expanded="addFacetsExpanded"
+            @click="addFacetsExpanded = !addFacetsExpanded"
+          >
+            <span>Additional details</span>
+            <span class="add-facets__caret">{{ addFacetsExpanded ? '▾' : '▸' }}</span>
+          </button>
+          <div v-if="addFacetsExpanded" class="add-facets__body">
+            <template v-for="facet in addFacets" :key="facet.facet_id">
+              <label v-if="facet.input_type === 'text'" class="field">
+                <span class="field__label">
+                  {{ facet.label }}<span v-if="facet.required" class="field__req">*</span>
+                </span>
+                <input
+                  :value="facetToInputValue(addFacetValues[facet.slug])"
+                  type="text"
+                  maxlength="500"
+                  @input="addFacetValues[facet.slug] = ($event.target as HTMLInputElement).value"
+                />
+                <span v-if="facet.helper_text" class="field__hint">{{ facet.helper_text }}</span>
+              </label>
+              <label v-else-if="facet.input_type === 'long_text'" class="field">
+                <span class="field__label">
+                  {{ facet.label }}<span v-if="facet.required" class="field__req">*</span>
+                </span>
+                <textarea
+                  :value="facetToInputValue(addFacetValues[facet.slug])"
+                  maxlength="500"
+                  rows="3"
+                  @input="addFacetValues[facet.slug] = ($event.target as HTMLTextAreaElement).value"
+                />
+                <span v-if="facet.helper_text" class="field__hint">{{ facet.helper_text }}</span>
+              </label>
+              <label v-else-if="facet.input_type === 'select' || facet.input_type === 'radio'" class="field">
+                <span class="field__label">
+                  {{ facet.label }}<span v-if="facet.required" class="field__req">*</span>
+                </span>
+                <select
+                  :value="facetToInputValue(addFacetValues[facet.slug])"
+                  @change="addFacetValues[facet.slug] = ($event.target as HTMLSelectElement).value"
+                >
+                  <option value="">—</option>
+                  <option v-for="opt in facet.options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+                <span v-if="facet.helper_text" class="field__hint">{{ facet.helper_text }}</span>
+              </label>
+              <div v-else-if="facet.input_type === 'multi_select' || facet.input_type === 'checkboxes'" class="field">
+                <span class="field__label">
+                  {{ facet.label }}<span v-if="facet.required" class="field__req">*</span>
+                </span>
+                <div class="add-facets__checks">
+                  <label v-for="opt in facet.options" :key="opt.value" class="add-facets__check">
+                    <input
+                      type="checkbox"
+                      :value="opt.value"
+                      :checked="Array.isArray(addFacetValues[facet.slug]) && (addFacetValues[facet.slug] as string[]).includes(opt.value)"
+                      @change="toggleAddFacetCheck(facet.slug, opt.value, ($event.target as HTMLInputElement).checked)"
+                    />
+                    <span>{{ opt.label }}</span>
+                  </label>
+                </div>
+                <span v-if="facet.helper_text" class="field__hint">{{ facet.helper_text }}</span>
+              </div>
+              <label v-else-if="facet.input_type === 'number'" class="field">
+                <span class="field__label">
+                  {{ facet.label }}<span v-if="facet.required" class="field__req">*</span>
+                </span>
+                <input
+                  :value="facetToInputValue(addFacetValues[facet.slug])"
+                  type="number"
+                  @input="addFacetValues[facet.slug] = ($event.target as HTMLInputElement).value === '' ? '' : Number(($event.target as HTMLInputElement).value)"
+                />
+                <span v-if="facet.helper_text" class="field__hint">{{ facet.helper_text }}</span>
+              </label>
+              <label v-else-if="facet.input_type === 'date'" class="field">
+                <span class="field__label">
+                  {{ facet.label }}<span v-if="facet.required" class="field__req">*</span>
+                </span>
+                <input
+                  :value="facetToInputValue(addFacetValues[facet.slug])"
+                  type="date"
+                  @input="addFacetValues[facet.slug] = ($event.target as HTMLInputElement).value"
+                />
+                <span v-if="facet.helper_text" class="field__hint">{{ facet.helper_text }}</span>
+              </label>
+              <label v-else-if="facet.input_type === 'boolean'" class="field add-facets__toggle">
+                <input
+                  type="checkbox"
+                  :checked="!!addFacetValues[facet.slug]"
+                  @change="addFacetValues[facet.slug] = ($event.target as HTMLInputElement).checked"
+                />
+                <span>
+                  {{ facet.label }}
+                  <span v-if="facet.required" class="field__req">*</span>
+                </span>
+              </label>
+            </template>
+          </div>
+        </section>
 
         <p v-if="addError" class="add-error">{{ addError }}</p>
       </form>
@@ -2206,6 +2579,52 @@ async function submit() {
 .type-picker__hint { font-family: var(--font-body); font-size: 11px; color: var(--color-fog); line-height: 1.4; }
 .form__hint { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); line-height: 1.5; margin: 0; padding: 10px 12px; background: var(--color-surface); border-radius: 8px; }
 
+/* Brief 148 — Add Member modal custom-facets collapsible */
+.add-facets { display: flex; flex-direction: column; gap: 10px; }
+.add-facets__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--color-surface);
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+  text-align: left;
+}
+.add-facets__caret { color: var(--color-fog); font-size: 11px; }
+.add-facets__body { display: flex; flex-direction: column; gap: 12px; }
+.add-facets__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--color-hairline);
+  border-radius: 8px;
+}
+.add-facets__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.add-facets__check input[type="checkbox"] { width: 15px; height: 15px; margin: 0; }
+.add-facets__toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.add-facets__toggle input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+.field__req { color: var(--color-danger, #DC2F3B); margin-left: 2px; }
+
 .stat-panel__label-season { font-family: var(--font-body); font-size: 10px; font-weight: 500; color: var(--color-fog); letter-spacing: 0.04em; text-transform: none; margin-left: 2px; }
 
 .field__error { font-family: var(--font-body); font-size: 12px; color: var(--color-danger); margin-top: 4px; }
@@ -2231,5 +2650,92 @@ async function submit() {
   .detail__hero-badges { padding-left: 68px; }
   .detail__stats { grid-template-columns: 1fr; }
   .dl__row { grid-template-columns: 88px 1fr; gap: 8px; }
+  /* Status filter chips — scroll horizontally so all five tabs stay
+   * reachable without wrapping to a second row or truncating. Width
+   * flips to 100% of the parent and children stay in a single line;
+   * `overscroll-behavior-x: contain` stops the page from bouncing when
+   * the admin swipes past the last chip. Scrollbar hidden visually
+   * because the chip motion itself signals "there's more". */
+  .chips {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex-shrink: 0; }
+}
+
+/* ── Brief 143 — pager ───────────────────────────────────── */
+.pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  border: 1px solid var(--color-hairline);
+  border-top: 0;
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+  background: #fff;
+  flex-wrap: wrap;
+}
+.pager__info {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-fog);
+}
+.pager__range,
+.pager__total {
+  font-family: var(--font-mono);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.pager__total-label { color: var(--color-fog); }
+.pager__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.pager__btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-hairline);
+  background: #fff;
+  color: var(--color-ink);
+  border-radius: 999px;
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.pager__btn:hover:not(:disabled) {
+  background: var(--color-ink);
+  color: #fff;
+  border-color: var(--color-ink);
+}
+.pager__btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.pager__page {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-fog);
+  min-width: 108px;
+  text-align: center;
+}
+.pager__page strong {
+  font-family: var(--font-mono);
+  color: var(--color-ink);
+  font-weight: 700;
 }
 </style>

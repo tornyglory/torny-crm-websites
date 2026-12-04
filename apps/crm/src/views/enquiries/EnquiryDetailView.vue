@@ -221,33 +221,33 @@ async function sendEmailViaReply(payload: SendEmailPayload) {
 }
 
 // ── Convert enquiry → roster row ──────────────────────────────
-// Backend didn't ship a dedicated /convert endpoint — we use the existing
-// members.add path with `member_status: 'prospect' | 'visitor' | 'member'`
-// and archive the enquiry on success so it leaves the inbox. Audit link
-// relies on the server-side `source='enquiry', source_ref_id=<enquiry_id>`
-// stamp (brief 56 §4a) — we don't track it client-side.
-type ConvertType = 'prospect' | 'visitor' | 'member'
+// Backend uses the existing members.add path with
+// `member_status: 'lead' | 'member'` (brief 145 — collapsed from the
+// earlier prospect/visitor split) and archives the enquiry on success
+// so it leaves the inbox. Audit link relies on the server-side
+// `source='enquiry', source_ref_id=<enquiry_id>` stamp (brief 56 §4a) —
+// we don't track it client-side.
+type ConvertType = 'lead' | 'member'
 const convertOpen = ref(false)
 const converting = ref(false)
 const convertError = ref<string | null>(null)
 const convertTiers = ref<MembershipTierListItem[]>([])
 const convertTiersLoading = ref(false)
 const convertForm = ref({
-  type: 'prospect' as ConvertType,
+  type: 'lead' as ConvertType,
   membership_type_id: null as number | null,
   send_invite: false,
   note: '',
 })
 const CONVERT_TYPES: { value: ConvertType; label: string; hint: string }[] = [
-  { value: 'prospect', label: 'Prospect', hint: 'Lead — no tier, no invite, no subs.' },
-  { value: 'visitor',  label: 'Visitor',  hint: 'Casual guest — no tier, no invite, no subs.' },
-  { value: 'member',   label: 'Member',   hint: 'Paying — pick a tier, optionally invite.' },
+  { value: 'lead',   label: 'Lead',   hint: 'Interested — no tier, no invite, no subs. Convert later when they commit.' },
+  { value: 'member', label: 'Member', hint: 'Paying — pick a tier, optionally invite.' },
 ]
 
 async function openConvert() {
   if (!detail.value) return
   if (detail.value.status === 'archived') return
-  convertForm.value = { type: 'prospect', membership_type_id: null, send_invite: false, note: '' }
+  convertForm.value = { type: 'lead', membership_type_id: null, send_invite: false, note: '' }
   convertError.value = null
   convertOpen.value = true
   // Lazy-load tiers once; a cold open shouldn't block showing the modal.
@@ -302,7 +302,7 @@ async function submitConvert() {
     })
     // Document the conversion on the enquiry's internal notes thread so
     // the trail stays complete (backend doesn't stamp this for us).
-    const typeLabel = type === 'prospect' ? 'prospect' : type === 'visitor' ? 'visitor' : 'paying member'
+    const typeLabel = type === 'lead' ? 'lead' : 'paying member'
     const memberLabel = result.member_number != null ? `#${result.member_number}` : `user ${result.user_id}`
     const trail = `Converted to ${typeLabel} ${memberLabel} on ${new Date().toISOString().slice(0, 10)}.`
     try {
@@ -319,11 +319,9 @@ async function submitConvert() {
     }
     const verb = result.resolution === 'invited'
       ? 'Invite sent'
-      : type === 'visitor'
-        ? 'Added as visitor'
-        : type === 'prospect'
-          ? 'Added as prospect'
-          : 'Added as member'
+      : type === 'lead'
+        ? 'Added as lead'
+        : 'Added as member'
     toast.success(`${verb} — ${memberLabel}`)
     convertOpen.value = false
     if (result.user_id != null) router.push(`/crm/members/${result.user_id}`)

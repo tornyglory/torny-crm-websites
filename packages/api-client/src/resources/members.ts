@@ -8,7 +8,7 @@
 
 import { CRM_BASE, MEDIA_BASE } from '../config'
 import { authedFetch, publicFetch } from '../http'
-import type { FacetAvailability } from './customFacets'
+import type { FacetAvailability, FacetValuesPayload } from './customFacets'
 export type { FacetAvailability }
 // The CDK stack (same host as media + block uploads) carries a few routes
 // that overflowed the CRM stack's CloudFormation resource cap. `DELETE
@@ -17,14 +17,30 @@ const CDK_BASE = MEDIA_BASE
 
 // ── Types ─────────────────────────────────────────────────────────
 
-export type MemberStatus = 'active' | 'prospect' | 'visitor' | 'pending' | 'lapsed'
+/** Brief 145 collapses `prospect | visitor` into `lead`. Legacy aliases
+ *  stay in the union until the backend migration ships so pre-migration
+ *  rows still typecheck. Post-migration only `lead` is emitted. */
+export type MemberStatus =
+  | 'active'
+  | 'lead'
+  | 'prospect' // legacy — collapses into `lead` post-migration
+  | 'visitor'  // legacy — collapses into `lead` post-migration
+  | 'pending'
+  | 'lapsed'
 
 /** The stored type on `club_members.member_status` (brief 56). This is
  *  the field the admin sets when adding someone to the roster; the pill
  *  colour on the UI should read `computed_status` which already folds
  *  this + membership state into one value. Default on existing rows is
- *  `'member'` (backfilled by the migration). */
-export type MemberType = 'member' | 'prospect' | 'visitor'
+ *  `'member'` (backfilled by the migration).
+ *
+ *  Brief 145 — `prospect | visitor` collapses into `lead`. Legacy
+ *  aliases retained in the union for backwards-compat. */
+export type MemberType =
+  | 'member'
+  | 'lead'
+  | 'prospect' // legacy
+  | 'visitor'  // legacy
 
 /** How this member was first attached to the club — set by the backend on
  *  insert so the roster + Member Detail page can show provenance (brief 56
@@ -143,6 +159,11 @@ export interface RosterMember {
    *  on the type because older backends don't ship it until brief 74
    *  lands. */
   last_played_at?: string | null
+  /** Brief 148 — per-club custom-facet values keyed by facet slug.
+   *  Scalar for single-value facets; `string[]` for multi_select /
+   *  checkboxes. Omitted keys mean "not set" (the server never emits
+   *  `null`). Optional until the backend ships. */
+  custom_facets?: Record<string, string | string[] | number | boolean | null>
 }
 
 export interface RosterCounts {
@@ -210,6 +231,14 @@ interface Envelope<T> {
 export type MembershipTypeFilter = number | 'none' | Array<number | 'none'>
 export type MembershipSlugFilter = string | Array<string>
 
+/** Sort key for `/clubs/:cid/members`. Prefix with `-` for DESC
+ *  (e.g. `-joined_at`). Brief 143 §2.1. */
+export type RosterSort =
+  | 'name' | '-name'
+  | 'joined_at' | '-joined_at'
+  | 'member_number' | '-member_number'
+  | 'updated_at' | '-updated_at'
+
 export interface ListRosterParams {
   search?: string
   /** Server clamps to 200. Use 10 for typeahead. */
@@ -218,6 +247,17 @@ export interface ListRosterParams {
   status?: 'all' | MemberStatus
   role?: MemberRole
   include_invites?: boolean
+  /** Brief 143 §2.1 — drop soft-deleted members entirely. Default false. */
+  exclude_revoked?: boolean
+  /** Brief 143 §2.1 — one of `name`, `joined_at`, `member_number`,
+   *  `updated_at`. Prefix with `-` for DESC. Default is backend's
+   *  `member_number ASC, name ASC`. */
+  sort?: RosterSort
+  /** Brief 144 — scope `total_paid_this_season` + payment-derived
+   *  `member_status` to a specific season. Omit to use the club's
+   *  `is_current_season`. Must be the same value as the season passed
+   *  to `/members/summary` so the stats bar + list agree. */
+  season_id?: number
   /** Filter by tier id(s). Pass `'none'` (or include it in a list) to
    *  match members with no active membership row. */
   membership_type_id?: MembershipTypeFilter
@@ -257,6 +297,9 @@ export async function listRoster(
   if (params.status && params.status !== 'all') qs.set('status', params.status)
   if (params.role) qs.set('role', params.role)
   if (params.include_invites === false) qs.set('include_invites', 'false')
+  if (params.exclude_revoked === true) qs.set('exclude_revoked', 'true')
+  if (params.sort) qs.set('sort', params.sort)
+  if (params.season_id != null) qs.set('season_id', String(params.season_id))
   if (params.membership_type_id != null) {
     const v = serialiseFilter(params.membership_type_id)
     if (v.length > 0) qs.set('membership_type_id', v)
@@ -483,16 +526,28 @@ export interface AddMemberInput {
   phone?: string
   /** `YYYY-MM-DD` only. Malformed values → 400 `invalid_dob`. Omitted leaves it null. */
   dob?: string
+  /** CRM permission axis (brief 146). `'player'` = no CRM access (default),
+   *  `'member'` = committee bundle. Admin/owner promotion is NOT done here;
+   *  use `POST /clubs/:id/invites` or the Edit-member PATCH. */
   role?: 'member' | 'player'
   title?: string
+  /** Organisational position chip (brief 146). Server default is `'member'`;
+   *  the Add-member modal defaults to `'player'`. See `PositionGroup` for
+   *  the full accepted list. */
+  position_group?: PositionGroup
   membership_type_id?: number
   membership_type?: string
   send_invite?: boolean
-  /** Roster type (brief 56). Omit or pass `'member'` to run the normal
-   *  tier + invite path. `'prospect'` / `'visitor'` tell the server to
-   *  skip tier resolution + skip the invite email — any tier fields are
-   *  silently ignored, `send_invite` is forced to false. */
+  /** Roster type (brief 145). `'member'` (default) runs the normal tier
+   *  + invite path. `'lead'` skips tier + invite — any tier fields are
+   *  silently ignored, `send_invite` is forced to false. Legacy values
+   *  `'prospect'` / `'visitor'` are coerced to `'lead'` server-side. */
   member_status?: MemberType
+  /** Brief 148 — custom-facet values keyed by facet slug. Backend
+   *  persists them in the same transaction as the user/member row
+   *  insert. Scalar for single-value facets, string[] for
+   *  multi_select/checkboxes. Unknown slugs → warning (not error). */
+  custom_facets?: FacetValuesPayload
 }
 
 /** Error codes POST /clubs/:clubId/members can return. */
@@ -504,6 +559,7 @@ export type AddMemberErrorCode =
   | 'unknown_type'
   | 'email_in_use'
   | 'invalid_member_status'
+  | 'invalid_position_group' // brief 146
 
 export interface AddMemberResult {
   resolution: AddMemberResolution
@@ -755,8 +811,23 @@ export function formatMembershipFee(m: RosterMembership | null | undefined): str
 
 // ── Public — meet-the-club directory + player profile (brief 35) ──
 
-/** Position group for the public directory — separate from `MemberRole`. */
-export type PositionGroup = 'board' | 'staff' | 'committee' | 'member'
+/** Position group — the organisational chip rendered next to a member's
+ *  name. Brief 146 widened the set so the Add-member modal can offer
+ *  every real-world role (previously was only the four public-directory
+ *  buckets). `'staff'` is retained as a legacy alias for backwards
+ *  compat with any existing rows; new writes use `'volunteer'` or
+ *  `'coach'` as appropriate. */
+export type PositionGroup =
+  | 'player'
+  | 'member'
+  | 'committee'
+  | 'board'
+  | 'coach'
+  | 'junior'
+  | 'volunteer'
+  | 'life'
+  | 'captain'
+  | 'staff' // legacy
 
 export interface PublicMember {
   user_id: number
@@ -909,6 +980,16 @@ export interface UpdateMemberPatch {
    *  the row's current `updated_at`; mismatch → 409 `stale_state` with the
    *  current value in the body so the FE can reload and retry. */
   expected_updated_at?: string
+
+  // ── Custom facets (brief 148) ─────────────────────────────────────
+  /** Per-club custom-field values keyed by facet slug. Send only the
+   *  slugs you want to change (partial-update). `null` clears a value;
+   *  `[]` clears a multi-select. Unknown slug → 422 `invalid_facet_slug`;
+   *  value mismatch → 422 `invalid_facet_value`. Legacy columns
+   *  (`title` / `playing_level` / `preferred_position`) mirror into
+   *  `custom_facets.*` during the grace window — if both are sent in
+   *  the same PATCH the facet value wins. */
+  custom_facets?: FacetValuesPayload
 }
 
 export interface UpdateMemberResponse {
@@ -931,6 +1012,13 @@ export interface UpdateMemberResponse {
   updated_at: string
   // Full billing block
   membership: RosterMembership | null
+  /** Brief 148 — current per-club facet values keyed by slug. Scalar
+   *  for single-value facets, string[] for multi-value. Omitted keys
+   *  mean "not set" (the server never returns `null` for a missing
+   *  value; it just leaves the key out). Facet values the FE sent in
+   *  the PATCH will be echoed back here so local state can be replaced
+   *  without a follow-up GET. */
+  custom_facets?: Record<string, string | string[] | number | boolean | null>
 }
 
 /**
@@ -966,6 +1054,9 @@ export type UpdateMemberErrorCode =
   | 'permission_requires_plan'
   | 'stale_state'
   | 'forbidden_permission'
+  // Custom facets (brief 148)
+  | 'invalid_facet_slug'
+  | 'invalid_facet_value'
 
 /** PATCH /clubs/:clubId/members/:userId — partial update. */
 export async function patchMember(

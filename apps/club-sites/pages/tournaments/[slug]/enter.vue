@@ -825,12 +825,17 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 
 /* ── Roster ──────────────────────────────────────────────────── */
 .roster { display: flex; flex-direction: column; gap: 12px; }
-.slot { display: flex; align-items: stretch; background: white; border: 1px solid var(--color-hairline); border-radius: 14px; overflow: hidden; }
-.slot__rail { width: 4px; flex-shrink: 0; }
-.slot--mint .slot__rail { background: #16A34A; }
-.slot--accent .slot__rail { background: var(--brand, #2563EB); }
-.slot--violet .slot__rail { background: #7C3AED; }
-.slot--tangerine .slot__rail { background: #EA580C; }
+/* `overflow: visible` so the MemberPicker's absolutely-positioned
+ * result list can escape the slot and float over the form below.
+ * Rail swapped from a flex child to an inset box-shadow — follows
+ * the border-radius natively without leaving a straight-edged color
+ * strip poking past the rounded corner. */
+.slot { display: flex; align-items: stretch; background: white; border: 1px solid var(--color-hairline); border-radius: 14px; overflow: visible; box-shadow: inset 4px 0 0 var(--slot-rail, transparent); }
+.slot__rail { display: none; }
+.slot--mint { --slot-rail: #16A34A; }
+.slot--accent { --slot-rail: var(--brand, #2563EB); }
+.slot--violet { --slot-rail: #7C3AED; }
+.slot--tangerine { --slot-rail: #EA580C; }
 
 .slot__pos { width: 88px; padding: 20px 16px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; flex-shrink: 0; border-right: 1px solid var(--color-hairline); }
 .slot__pos-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--color-fog); font-weight: 700; }

@@ -52,6 +52,7 @@ export type {
   RosterResponse,
   PendingInvite,
   ListRosterParams,
+  RosterSort,
   MembershipTypeFilter,
   MembershipSlugFilter,
   AddMemberInput,

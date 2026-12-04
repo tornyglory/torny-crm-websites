@@ -16,6 +16,7 @@ import {
   members as membersApi,
   media as mediaApi,
   communications as communicationsApi,
+  customFacets as customFacetsApi,
   ApiError,
   type RosterMember,
   type MemberRole,
@@ -30,6 +31,8 @@ import {
   type NoteType,
   type MemberPaymentRow,
   type MembershipSnapshot,
+  type CustomFacet,
+  type FacetValueInput,
 } from '@torny/api-client'
 import { useClubStore } from '@/stores/club'
 import { useAuthStore } from '@/stores/auth'
@@ -129,14 +132,39 @@ const nextMember = computed<RosterMember | null>(() => {
   return roster.value[memberIndex.value + 1] ?? null
 })
 
+/**
+ * Loads the full roster so we can find the current member and compute
+ * prev/next neighbours for keyboard nav. Pages through at the backend's
+ * cap (200/page) because there's no single-member GET endpoint today —
+ * clubs past 200 members would otherwise 404 the detail view for
+ * anyone past position 200 (brief-143 pagination doesn't apply here;
+ * this view is independent of the Members list's pager).
+ *
+ * For a 1000-member club this is ~5 round-trips on mount. Not ideal;
+ * a dedicated `GET /clubs/:cid/members/:userId` endpoint would collapse
+ * it to one call. Flagged for a future backend brief.
+ */
 async function loadRoster() {
   const cid = clubStore.current?.id
   if (cid == null) return
   rosterLoading.value = true
   rosterError.value = null
   try {
-    const res = await membersApi.listRoster(cid, { limit: 200, include_invites: false })
-    roster.value = res.members
+    const PAGE = 200
+    const SAFETY_CAP = 50 // Hard upper bound of 10k members before we bail
+    const acc: RosterMember[] = []
+    let page = 1
+    while (page <= SAFETY_CAP) {
+      const res = await membersApi.listRoster(cid, {
+        page,
+        limit: PAGE,
+        include_invites: false,
+      })
+      acc.push(...res.members)
+      if (!res.pagination.has_next_page) break
+      page++
+    }
+    roster.value = acc
   } catch (err) {
     rosterError.value = err instanceof Error ? err.message : 'Failed to load member'
   } finally {
@@ -593,16 +621,18 @@ const feeLabel = computed(() => {
 const standing = computed<Standing>(() => {
   const m = member.value
   if (!m) return { tone: 'none', label: 'Unknown', sub: '' }
-  // Prospects + visitors are non-paying — short-circuit so we don't
-  // accidentally read a payment_status that was never set.
-  if (m.computed_status === 'prospect') {
+  // Brief 145 — leads (incl. legacy prospect/visitor rows pre-migration)
+  // are non-paying. Short-circuit so we don't accidentally read a
+  // payment_status that was never set.
+  if (
+    m.computed_status === 'lead'
+    || m.computed_status === 'prospect'
+    || m.computed_status === 'visitor'
+  ) {
     const sub = m.source === 'enquiry'
       ? (m.source_ref_id != null ? `From enquiry #${m.source_ref_id}` : 'From enquiry')
-      : 'Lead · no fees owing'
-    return { tone: 'prospect', label: 'Prospect', sub }
-  }
-  if (m.computed_status === 'visitor') {
-    return { tone: 'visitor', label: 'Visitor', sub: 'Guest · no fees owing' }
+      : 'No fees owing'
+    return { tone: 'prospect', label: 'Lead', sub }
   }
   if (m.computed_status === 'lapsed') {
     const on = fmtShort(m.revoked_at)
@@ -1035,24 +1065,36 @@ const paymentSeasons = computed<PaymentSeason[]>(() => {
 })
 
 // Position-group pill — surfaces the actual seat (Board / Committee /
-// Staff). `member` is the default and hidden on all surfaces as noise.
-// Brief 64 §4 asked for a derived `is_committee` flag; the position
-// label is more informative, so we keep rendering that.
+// Coach / etc.). `player` and `member` are the catch-alls and stay
+// hidden as noise. Brief 64 §4 asked for a derived `is_committee` flag;
+// the position label is more informative, so we keep rendering that.
+// Brief 146 — widened to match the new CRM position set.
 const POSITION_LABELS: Record<PositionGroup, string> = {
   board: 'Board',
   committee: 'Committee',
-  staff: 'Staff',
+  captain: 'Captain',
+  coach: 'Coach',
+  junior: 'Junior',
+  volunteer: 'Volunteer',
+  life: 'Life member',
+  staff: 'Staff', // legacy
+  player: 'Player',
   member: 'Member',
 }
+// Brief 146 — `player` and `member` are the catch-alls and hide as
+// noise; every other value gets a chip.
+const CHIP_POSITIONS = new Set<PositionGroup>([
+  'board', 'committee', 'captain', 'coach', 'junior', 'volunteer', 'life', 'staff',
+])
 const positionBadge = computed<{ label: string } | null>(() => {
   const g = member.value?.position_group
-  if (g === 'board' || g === 'committee' || g === 'staff') return { label: POSITION_LABELS[g] }
+  if (g && CHIP_POSITIONS.has(g)) return { label: POSITION_LABELS[g] }
   return null
 })
 /** Live-derived position pill the Edit modal echoes back to the admin. */
 const editFormPositionBadge = computed<{ label: string } | null>(() => {
   const g = editForm.position_group
-  if (g === 'board' || g === 'committee' || g === 'staff') return { label: POSITION_LABELS[g] }
+  if (CHIP_POSITIONS.has(g)) return { label: POSITION_LABELS[g] }
   return null
 })
 
@@ -1184,6 +1226,81 @@ const editForm = reactive<EditForm>({
 /** Snapshot of the form at modal-open — used to compute the PATCH diff. */
 let editOriginal: EditForm | null = null
 
+// ── Custom facets (brief 148) ─────────────────────────────────
+// The club's facet definitions load once per session and get reused
+// across every member detail page. The Edit modal binds inputs to
+// `editFacetValues` (scalar-or-array per slug) and we diff against
+// `editFacetOriginal` on save to send only changed slugs in the PATCH.
+const clubFacets = ref<CustomFacet[]>([])
+const facetsLoading = ref(false)
+const editFacetValues = reactive<Record<string, FacetValueInput>>({})
+let editFacetOriginal: Record<string, FacetValueInput> = {}
+
+async function loadClubFacets(): Promise<void> {
+  const cid = clubStore.current?.id
+  if (cid == null) return
+  facetsLoading.value = true
+  try {
+    const list = await customFacetsApi.listFacets(cid)
+    clubFacets.value = list.filter((f) => f.is_active)
+  } catch {
+    clubFacets.value = []
+  } finally {
+    facetsLoading.value = false
+  }
+}
+onMounted(loadClubFacets)
+watch(() => clubStore.current?.id, loadClubFacets)
+
+/** Pull the current member's facet value for a slug. Handles scalar
+ *  + array shapes defensively so the view-level state is always the
+ *  right type for the input control. */
+function readFacetValue(slug: string, inputType: CustomFacet['input_type']): FacetValueInput {
+  const raw = member.value?.custom_facets?.[slug]
+  if (raw == null) {
+    return inputType === 'multi_select' || inputType === 'checkboxes' ? [] : ''
+  }
+  if (inputType === 'multi_select' || inputType === 'checkboxes') {
+    return Array.isArray(raw) ? (raw as string[]) : [String(raw)]
+  }
+  if (inputType === 'boolean') return !!raw
+  if (inputType === 'number') return typeof raw === 'number' ? raw : Number(raw)
+  return String(raw)
+}
+
+/** Coerce a facet value to the primitive Vue's `:value` binding wants.
+ *  Boolean inputs don't use this helper — they bind to `:checked`. */
+function facetToInputValue(v: FacetValueInput | undefined): string {
+  if (v == null || typeof v === 'boolean') return ''
+  if (Array.isArray(v)) return v.join(',')
+  return String(v)
+}
+
+/** Toggle a multi-select option in the facet-values ref. Writes an
+ *  empty array rather than removing the key so the diff can detect
+ *  "started with values, now has none" as a clear-this-field intent. */
+function toggleFacetCheck(slug: string, value: string, checked: boolean): void {
+  const raw = editFacetValues[slug]
+  const list = Array.isArray(raw) ? [...(raw as string[])] : []
+  const idx = list.indexOf(value)
+  if (checked && idx === -1) list.push(value)
+  else if (!checked && idx !== -1) list.splice(idx, 1)
+  editFacetValues[slug] = list
+}
+
+/** True when two facet values differ in a way the backend would treat
+ *  as a change — trimming scalar strings and comparing arrays by
+ *  membership (order doesn't matter for multi-select). */
+function facetValueChanged(a: FacetValueInput, b: FacetValueInput): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    const aa = (Array.isArray(a) ? a : a == null ? [] : [String(a)]).map(String).sort()
+    const bb = (Array.isArray(b) ? b : b == null ? [] : [String(b)]).map(String).sort()
+    if (aa.length !== bb.length) return true
+    return aa.some((v, i) => v !== bb[i])
+  }
+  return (a ?? '') !== (b ?? '')
+}
+
 function toDateInput(iso: string | null | undefined): string {
   if (!iso) return ''
   // Backend returns full ISO ("1988-04-12T00:00:00.000Z") or `YYYY-MM-DD`.
@@ -1215,6 +1332,16 @@ function openEdit() {
   editErrorBanner.value = null
   Object.keys(editFieldErrors).forEach((k) => { editFieldErrors[k] = null })
   if (tiers.value.length === 0) void loadTiers()
+
+  // Brief 148 — hydrate facet inputs from the member's current values
+  // and snapshot for the save-side diff. Any slug the member has no
+  // value for falls back to the empty value for its input type.
+  Object.keys(editFacetValues).forEach((k) => { delete editFacetValues[k] })
+  for (const f of clubFacets.value) {
+    editFacetValues[f.slug] = readFacetValue(f.slug, f.input_type)
+  }
+  editFacetOriginal = { ...editFacetValues }
+
   editOpen.value = true
 }
 
@@ -1251,6 +1378,24 @@ function buildPatchDiff(): UpdateMemberPatch {
   if (f.status !== o.status && f.status !== '') patch.status = f.status
   if (f.joined_date !== o.joined_date) patch.joined_date = f.joined_date === '' ? null : f.joined_date
   if (f.payment_due_date !== o.payment_due_date) patch.payment_due_date = f.payment_due_date === '' ? null : f.payment_due_date
+
+  // Brief 148 — diff facet inputs against the snapshot. Only slugs
+  // whose value actually changed go in the PATCH. Empty strings and
+  // empty arrays become `null` on the wire so the backend clears the
+  // stored value cleanly.
+  const facetPatch: Record<string, FacetValueInput> = {}
+  for (const facet of clubFacets.value) {
+    const current = editFacetValues[facet.slug] ?? null
+    const originalValue = editFacetOriginal[facet.slug] ?? null
+    if (!facetValueChanged(current, originalValue)) continue
+    if (current === '' || (Array.isArray(current) && current.length === 0)) {
+      facetPatch[facet.slug] = null
+    } else {
+      facetPatch[facet.slug] = current
+    }
+  }
+  if (Object.keys(facetPatch).length > 0) patch.custom_facets = facetPatch
+
   return patch
 }
 
@@ -1327,6 +1472,13 @@ async function submitEdit() {
         break
       case 'member_revoked':
         editErrorBanner.value = 'This member has been removed from the club.'
+        break
+      // Brief 148 — custom-facet validation
+      case 'invalid_facet_slug':
+        editErrorBanner.value = 'One of the custom fields isn\'t configured for this club. Refresh and try again.'
+        break
+      case 'invalid_facet_value':
+        editErrorBanner.value = 'One of the custom-field values isn\'t a valid option — pick again.'
         break
       default:
         editErrorBanner.value = err instanceof Error ? err.message : 'Could not save changes.'
@@ -1953,9 +2105,9 @@ async function submitEdit() {
               <div class="profile-group">
                 <div class="profile-group__eyebrow">Roster</div>
                 <dl class="profile-grid">
-                  <div v-if="positionBadge" class="profile-cell profile-cell--full">
+                  <div v-if="positionBadge" class="profile-cell">
                     <dt>Seat</dt>
-                    <dd>
+                    <dd class="profile-seat">
                       <span class="committee-pill committee-pill--inline">{{ positionBadge.label }}</span>
                       <template v-if="member.title"> · {{ member.title }}</template>
                     </dd>
@@ -2135,6 +2287,115 @@ async function submitEdit() {
             <span class="edit-field__label">Bio</span>
             <textarea v-model="editForm.bio" class="edit-field__input edit-field__textarea" rows="3" maxlength="500" placeholder="Public bio shown on the player profile." />
           </label>
+        </div>
+      </section>
+
+      <!-- Brief 148 — custom facets. Only renders when the club has at
+           least one active facet; the admin is free to add + manage
+           them in Settings → Custom fields. -->
+      <section v-if="clubFacets.length > 0" class="edit-section">
+        <div class="edit-section__eyebrow">CUSTOM FIELDS</div>
+        <div class="edit-section__grid">
+          <template v-for="facet in clubFacets" :key="facet.facet_id">
+            <!-- Text / long text -->
+            <label v-if="facet.input_type === 'text'" class="edit-field">
+              <span class="edit-field__label">
+                {{ facet.label }}<span v-if="facet.required" class="edit-field__req">*</span>
+              </span>
+              <input
+                :value="facetToInputValue(editFacetValues[facet.slug])"
+                type="text"
+                maxlength="500"
+                class="edit-field__input"
+                @input="editFacetValues[facet.slug] = ($event.target as HTMLInputElement).value"
+              />
+              <span v-if="facet.helper_text" class="edit-field__hint">{{ facet.helper_text }}</span>
+            </label>
+            <label v-else-if="facet.input_type === 'long_text'" class="edit-field edit-field--full">
+              <span class="edit-field__label">
+                {{ facet.label }}<span v-if="facet.required" class="edit-field__req">*</span>
+              </span>
+              <textarea
+                :value="facetToInputValue(editFacetValues[facet.slug])"
+                maxlength="500"
+                rows="3"
+                class="edit-field__input edit-field__textarea"
+                @input="editFacetValues[facet.slug] = ($event.target as HTMLTextAreaElement).value"
+              />
+              <span v-if="facet.helper_text" class="edit-field__hint">{{ facet.helper_text }}</span>
+            </label>
+            <!-- Select / radio — same single-value dropdown -->
+            <label v-else-if="facet.input_type === 'select' || facet.input_type === 'radio'" class="edit-field">
+              <span class="edit-field__label">
+                {{ facet.label }}<span v-if="facet.required" class="edit-field__req">*</span>
+              </span>
+              <select
+                :value="facetToInputValue(editFacetValues[facet.slug])"
+                class="edit-field__input"
+                @change="editFacetValues[facet.slug] = ($event.target as HTMLSelectElement).value"
+              >
+                <option value="">—</option>
+                <option v-for="opt in facet.options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+              </select>
+              <span v-if="facet.helper_text" class="edit-field__hint">{{ facet.helper_text }}</span>
+            </label>
+            <!-- Multi-select / checkboxes — simple checkbox stack -->
+            <div v-else-if="facet.input_type === 'multi_select' || facet.input_type === 'checkboxes'" class="edit-field edit-field--full">
+              <span class="edit-field__label">
+                {{ facet.label }}<span v-if="facet.required" class="edit-field__req">*</span>
+              </span>
+              <div class="edit-field__checks">
+                <label v-for="opt in facet.options" :key="opt.value" class="edit-field__check">
+                  <input
+                    type="checkbox"
+                    :value="opt.value"
+                    :checked="Array.isArray(editFacetValues[facet.slug]) && (editFacetValues[facet.slug] as string[]).includes(opt.value)"
+                    @change="toggleFacetCheck(facet.slug, opt.value, ($event.target as HTMLInputElement).checked)"
+                  />
+                  <span>{{ opt.label }}</span>
+                </label>
+              </div>
+              <span v-if="facet.helper_text" class="edit-field__hint">{{ facet.helper_text }}</span>
+            </div>
+            <!-- Number -->
+            <label v-else-if="facet.input_type === 'number'" class="edit-field">
+              <span class="edit-field__label">
+                {{ facet.label }}<span v-if="facet.required" class="edit-field__req">*</span>
+              </span>
+              <input
+                :value="facetToInputValue(editFacetValues[facet.slug])"
+                type="number"
+                class="edit-field__input"
+                @input="editFacetValues[facet.slug] = ($event.target as HTMLInputElement).value === '' ? '' : Number(($event.target as HTMLInputElement).value)"
+              />
+              <span v-if="facet.helper_text" class="edit-field__hint">{{ facet.helper_text }}</span>
+            </label>
+            <!-- Date -->
+            <label v-else-if="facet.input_type === 'date'" class="edit-field">
+              <span class="edit-field__label">
+                {{ facet.label }}<span v-if="facet.required" class="edit-field__req">*</span>
+              </span>
+              <input
+                :value="facetToInputValue(editFacetValues[facet.slug])"
+                type="date"
+                class="edit-field__input"
+                @input="editFacetValues[facet.slug] = ($event.target as HTMLInputElement).value"
+              />
+              <span v-if="facet.helper_text" class="edit-field__hint">{{ facet.helper_text }}</span>
+            </label>
+            <!-- Boolean toggle -->
+            <label v-else-if="facet.input_type === 'boolean'" class="edit-field edit-field--inline">
+              <input
+                type="checkbox"
+                :checked="!!editFacetValues[facet.slug]"
+                @change="editFacetValues[facet.slug] = ($event.target as HTMLInputElement).checked"
+              />
+              <span>
+                {{ facet.label }}
+                <span v-if="facet.required" class="edit-field__req">*</span>
+              </span>
+            </label>
+          </template>
         </div>
       </section>
 
@@ -3039,6 +3300,17 @@ async function submitEdit() {
   gap: 4px;
 }
 .profile-cell--full dd { text-align: left; }
+/* Seat row — pill + title on one line, right-aligned like every other
+ * row in the Roster group. Pill can't be split across lines but the
+ * whole value is allowed to wrap below the label if the sidebar is
+ * narrower than the combined content. */
+.profile-seat {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 .profile-cap { text-transform: capitalize; }
 .profile-bio { line-height: 150%; font-size: 13px; color: var(--color-graphite); }
 .profile-chip {
@@ -3101,6 +3373,42 @@ async function submitEdit() {
   font-size: 11px;
   color: var(--color-fog);
   line-height: 1.4;
+}
+/* Brief 148 — custom-facet widgets */
+.edit-field__req { color: var(--color-danger, #DC2F3B); margin-left: 2px; }
+.edit-field--inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  grid-column: span 2;
+}
+.edit-field--inline input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.edit-field__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+}
+.edit-field__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.edit-field__check input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
 }
 .edit-field__input {
   padding: 10px 12px;

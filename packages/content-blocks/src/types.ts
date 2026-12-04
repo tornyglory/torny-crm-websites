@@ -214,8 +214,22 @@ export interface UpcomingTournamentHeroProps {
   headingSize?: HeroHeadingSize
 }
 
-/** Position group used by the public members directory (brief 35). */
-export type MemberPositionGroup = 'board' | 'staff' | 'committee' | 'member'
+/** Position group used by the public members directory (brief 35).
+ *  Brief 146 widened the set to match the CRM's full list so public-
+ *  directory blocks can surface Coach / Junior / Life / Captain /
+ *  Volunteer buckets too. `'staff'` stays as a legacy alias for
+ *  backwards compat with existing rows. */
+export type MemberPositionGroup =
+  | 'board'
+  | 'committee'
+  | 'coach'
+  | 'captain'
+  | 'junior'
+  | 'volunteer'
+  | 'life'
+  | 'player'
+  | 'member'
+  | 'staff' // legacy
 
 /** "Meet the club" block — reads from brief 35's public members endpoint.
  *  Doubles as a curated staff / board block when `positions` is set. */

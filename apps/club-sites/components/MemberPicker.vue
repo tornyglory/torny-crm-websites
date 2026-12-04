@@ -107,6 +107,21 @@ function openPicker() {
 const inputRef = ref<HTMLInputElement | null>(null)
 
 const positionLower = computed(() => props.position.toLowerCase())
+
+/** Robust display name — some members (CSV-imported, unclaimed) come
+ *  back with empty first/last name fields; fall back to handle, then
+ *  to a generic label so the row always has something readable. */
+function displayName(m: PublicMemberMatch): string {
+  const full = `${m.first_name ?? ''} ${m.last_name ?? ''}`.trim()
+  if (full) return full
+  if (m.handle) return `@${m.handle}`
+  return 'Club member'
+}
+function displayMeta(m: PublicMemberMatch): string {
+  const hasName = Boolean((m.first_name ?? '').trim() || (m.last_name ?? '').trim())
+  if (m.handle && hasName) return `@${m.handle}`
+  return 'Club member'
+}
 </script>
 
 <template>
@@ -166,11 +181,8 @@ const positionLower = computed(() => props.position.toLowerCase())
           >
             <div class="mp__avatar mp__avatar--sm">{{ m.initials }}</div>
             <div class="mp__item-body">
-              <div class="mp__item-name">{{ m.first_name }} {{ m.last_name }}</div>
-              <div class="mp__item-meta">
-                <template v-if="m.handle">@{{ m.handle }}</template>
-                <template v-else>Club member</template>
-              </div>
+              <div class="mp__item-name">{{ displayName(m) }}</div>
+              <div class="mp__item-meta">{{ displayMeta(m) }}</div>
             </div>
           </li>
         </ul>
@@ -225,7 +237,10 @@ const positionLower = computed(() => props.position.toLowerCase())
 .mp__empty-title { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--color-ink); letter-spacing: -0.01em; }
 .mp__empty-meta { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); margin-top: 2px; }
 
-.mp__search { display: flex; flex-direction: column; gap: 10px; }
+/* `position: relative` anchors the result list so it can float
+ * absolutely over the content below the field instead of pushing
+ * the sticky rail (and every slot underneath) down. */
+.mp__search { position: relative; display: flex; flex-direction: column; gap: 10px; }
 .mp__input {
   width: 100%; padding: 12px 14px; background: white;
   border: 1px solid var(--color-hairline); border-radius: 12px;
@@ -237,10 +252,17 @@ const positionLower = computed(() => props.position.toLowerCase())
 .mp__hint { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); padding: 0 4px; }
 .mp__hint--err { color: #DC2F3B; }
 
+/* Overlay the content below instead of taking flow space. */
 .mp__list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 10;
   list-style: none; margin: 0; padding: 4px;
   background: white; border: 1px solid var(--color-hairline); border-radius: 12px;
   display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow-y: auto;
+  box-shadow: 0 10px 28px rgba(10, 10, 11, 0.12);
 }
 .mp__item {
   display: flex; align-items: center; gap: 12px;

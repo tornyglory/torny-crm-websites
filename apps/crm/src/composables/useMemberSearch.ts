@@ -39,6 +39,13 @@ export interface UseMemberSearchOptions {
    * single slug / comma-list.
    */
   membershipTypeSlug?: () => string | 'none' | null
+  /**
+   * Brief 144 — scope the backend's season-aware fields
+   * (`total_paid_this_season`, derived `member_status`) to a specific
+   * season. Pass a getter so a season picker's value is read fresh per
+   * call. `null` → omit the param (server falls back to current season).
+   */
+  seasonId?: () => number | null
 }
 
 export interface UseMemberSearch {
@@ -64,6 +71,7 @@ export function useMemberSearch(
     minChars = 2,
     includeInvites = false,
     membershipTypeSlug,
+    seasonId,
   } = options
 
   const query = ref('')
@@ -91,6 +99,7 @@ export function useMemberSearch(
     loading.value = true
     try {
       const slug = membershipTypeSlug?.()
+      const sid = seasonId?.() ?? null
       const res = await membersApi.listRoster(
         cid,
         {
@@ -100,6 +109,7 @@ export function useMemberSearch(
           role,
           include_invites: includeInvites,
           ...(slug ? { membership_type_slug: slug } : {}),
+          ...(sid != null ? { season_id: sid } : {}),
         },
         { signal: controller.signal },
       )

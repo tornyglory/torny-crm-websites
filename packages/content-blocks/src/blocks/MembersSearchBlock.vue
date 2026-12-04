@@ -48,17 +48,32 @@ const clubSlug = computed<string | null>(
 const brand = computed(() => ctx.value?.brandPrimary ?? '#2563EB')
 
 // ── Position palette — shared with the honour-board / calendar system ─
+// Brief 146 — expanded to match the widened CRM position set. Gradients
+// reuse the board/staff/committee hues for near neighbours (coach +
+// staff share a blue; captain + board share a warm; junior + committee
+// share a purple) so the public directory still reads as a coherent
+// palette rather than a rainbow.
 const POSITION_META: Record<MemberPositionGroup, { label: string; from: string; to: string; ring: string }> = {
-  board:     { label: 'Board',     from: '#F5A623', to: '#E85D5D', ring: '#F5A623' },
-  staff:     { label: 'Staff',     from: '#0EA5E9', to: '#0369A1', ring: '#38BDF8' },
-  committee: { label: 'Committee', from: '#7C3AED', to: '#DB2777', ring: '#A855F7' },
-  member:    { label: 'Member',    from: '#10B981', to: '#0F766E', ring: '#34D399' },
+  board:     { label: 'Board',       from: '#F5A623', to: '#E85D5D', ring: '#F5A623' },
+  captain:   { label: 'Captain',     from: '#F59E0B', to: '#DC2626', ring: '#F59E0B' },
+  committee: { label: 'Committee',   from: '#7C3AED', to: '#DB2777', ring: '#A855F7' },
+  coach:     { label: 'Coach',       from: '#0EA5E9', to: '#0369A1', ring: '#38BDF8' },
+  staff:     { label: 'Staff',       from: '#0EA5E9', to: '#0369A1', ring: '#38BDF8' },
+  junior:    { label: 'Junior',      from: '#A855F7', to: '#6D28D9', ring: '#C084FC' },
+  volunteer: { label: 'Volunteer',   from: '#10B981', to: '#0F766E', ring: '#34D399' },
+  life:      { label: 'Life member', from: '#EAB308', to: '#A16207', ring: '#FACC15' },
+  player:    { label: 'Player',      from: '#64748B', to: '#334155', ring: '#94A3B8' },
+  member:    { label: 'Member',      from: '#10B981', to: '#0F766E', ring: '#34D399' },
 }
 
-/** Positions allowed for this block. Empty prop = all four. */
+const DEFAULT_POSITIONS: MemberPositionGroup[] = [
+  'board', 'committee', 'captain', 'coach', 'junior', 'volunteer', 'life', 'staff', 'member',
+]
+
+/** Positions allowed for this block. Empty prop = everything we know. */
 const allowedPositions = computed<MemberPositionGroup[]>(() => {
   if (props.positions && props.positions.length > 0) return props.positions
-  return ['board', 'staff', 'committee', 'member']
+  return DEFAULT_POSITIONS
 })
 
 const activePosition = ref<'all' | MemberPositionGroup>(
@@ -151,7 +166,11 @@ watch(fetchKey, () => { void loadMembers() })
 const totalDisplayed = computed(() => members.value.length)
 
 const countsByPosition = computed<Record<MemberPositionGroup, number>>(() => {
-  const counts: Record<MemberPositionGroup, number> = { board: 0, staff: 0, committee: 0, member: 0 }
+  // Brief 146 — seed every position with 0 so the `in` check still
+  // works across the widened set without listing each key manually.
+  const counts = Object.fromEntries(
+    (Object.keys(POSITION_META) as MemberPositionGroup[]).map((k) => [k, 0]),
+  ) as Record<MemberPositionGroup, number>
   for (const m of members.value) {
     if (m.position_group in counts) counts[m.position_group] += 1
   }

@@ -133,12 +133,12 @@ const hasAnyFilter = computed(() =>
   || audienceFilters.dues.length > 0,
 )
 
+// Brief 145 — Prospects + Visitors collapse into `Leads`.
 const STATUS_OPTIONS: Array<{ value: MemberStatus; label: string }> = [
-  { value: 'active',   label: 'Active members' },
-  { value: 'prospect', label: 'Prospects' },
-  { value: 'visitor',  label: 'Visitors' },
-  { value: 'pending',  label: 'Pending invites' },
-  { value: 'lapsed',   label: 'Lapsed' },
+  { value: 'active',  label: 'Active members' },
+  { value: 'lead',    label: 'Leads' },
+  { value: 'pending', label: 'Pending invites' },
+  { value: 'lapsed',  label: 'Lapsed' },
 ]
 const ROLE_OPTIONS: Array<{ value: MemberRole; label: string }> = [
   { value: 'owner',     label: 'Owner' },

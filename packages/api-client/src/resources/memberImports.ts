@@ -6,6 +6,7 @@
 
 import { CRM_BASE } from '../config'
 import { authedFetch } from '../http'
+import type { FacetAvailability } from './customFacets'
 
 // ── Types (mirrors brief 09 §9) ────────────────────────────────
 
@@ -59,6 +60,12 @@ export interface PreviewRow {
   emailMismatch: boolean
   warnings?: PreviewRowWarning[]
   error: PreviewRowError | null
+  /** Brief 148 — facet values the backend validated for this row.
+   *  Scalar for single-value facets; `string[]` for multi_select /
+   *  checkboxes. Omitted when the row had no facet columns mapped.
+   *  Bad values + unknown slugs surface in `warnings` and are
+   *  stripped from this object (the row still commits). */
+  facetValues?: Record<string, string | string[]>
 }
 
 export interface PreviewSummary {
@@ -77,6 +84,12 @@ export interface PreviewResult {
   newUserStrategy: NewUserStrategy
   summary: PreviewSummary
   rows: PreviewRow[]
+  /** Brief 148 — the facet schema for this club. Lets the mapper
+   *  surface facets as destination options and the row list render
+   *  friendly labels for mapped facet values. Omitted on older
+   *  backends; FE falls back to a separate `customFacets.listFacets`
+   *  call when absent. */
+  facetsAvailable?: FacetAvailability[]
 }
 
 export interface CommitRowResult {
@@ -116,6 +129,14 @@ export interface PreviewRowInput {
   lastName?: string
   dob?: string
   membershipType?: string
+  /** Brief 148 — raw CSV cell value per facet slug the admin mapped.
+   *  Scalar for single-value facets; `string[]` for multi_select /
+   *  checkboxes. Bad values warn but don't error — the row still
+   *  commits with the valid facet subset. Unknown slugs warn + are
+   *  ignored (not a programming error if the admin's upload lags a
+   *  facet rename). Omit entirely for rows with zero mapped facet
+   *  columns. */
+  facetValues?: Record<string, string | string[]>
 }
 
 export interface PreviewInput {

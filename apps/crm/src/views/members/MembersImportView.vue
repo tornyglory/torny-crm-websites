@@ -6,18 +6,20 @@
  * Preview + commit hit the real CRM API endpoints on the club the caller has
  * owner/admin access to (auth.user.clubs[0]).
  */
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import {
   memberImports,
+  customFacets as customFacetsApi,
   ApiError,
   type PreviewResult,
   type CommitResult,
   type NewUserStrategy,
   type ImportResolution,
   type PreviewRowInput,
+  type CustomFacet,
 } from '@torny/api-client'
 
 const router = useRouter()
@@ -57,6 +59,36 @@ const columnMapping = ref<Record<TornyField, number | null>>({
   dob: null,
   membershipType: null,
 })
+
+// Brief 148 — per-facet-slug column mapping, parallel to the built-in
+// `columnMapping`. Keyed by facet slug; value is the CSV column index
+// or null when unmapped. Populated once facets load.
+const facetMapping = ref<Record<string, number | null>>({})
+const clubFacets = ref<CustomFacet[]>([])
+const facetsLoading = ref(false)
+
+async function loadClubFacets(): Promise<void> {
+  const cid = targetClubId.value
+  if (cid == null) return
+  facetsLoading.value = true
+  try {
+    const list = await customFacetsApi.listFacets(cid)
+    clubFacets.value = list.filter((f) => f.is_active)
+    const next: Record<string, number | null> = {}
+    for (const f of clubFacets.value) next[f.slug] = facetMapping.value[f.slug] ?? null
+    facetMapping.value = next
+  } catch {
+    clubFacets.value = []
+    facetMapping.value = {}
+  } finally {
+    facetsLoading.value = false
+  }
+}
+
+/** Fire the load once at mount AND whenever the club changes (a user
+ *  who owns two clubs can re-open the wizard for the other one). */
+onMounted(loadClubFacets)
+watch(targetClubId, loadClubFacets)
 
 const newUserStrategy = ref<NewUserStrategy>('invite')
 const previewLoading = ref(false)
@@ -211,9 +243,34 @@ function goBack(target: WizardStep) {
   step.value = target
 }
 
+/** Humane hint describing a facet's expected shape — surfaces in the
+ *  mapper when the facet itself has no helper_text. Keeps the admin
+ *  from guessing whether to send "A, B" vs a single value. */
+function facetInputHint(facet: CustomFacet): string {
+  switch (facet.input_type) {
+    case 'select':
+    case 'radio':
+      return `One of: ${facet.options.map((o) => o.label).slice(0, 4).join(', ')}${facet.options.length > 4 ? ', …' : ''}`
+    case 'multi_select':
+    case 'checkboxes':
+      return 'Comma-separated list of option values.'
+    case 'number':
+      return 'Numeric value.'
+    case 'date':
+      return 'YYYY-MM-DD.'
+    case 'boolean':
+      return 'true / false / yes / no.'
+    case 'long_text':
+      return 'Multi-line text; max 500 characters.'
+    default:
+      return 'Plain text; max 500 characters.'
+  }
+}
+
 // ── Row mapping ────────────────────────────────────────────────
 function getMappedForApi(): PreviewRowInput[] {
   const m = columnMapping.value
+  const fm = facetMapping.value
   return parsedRows.value.map((r) => {
     const row: PreviewRowInput = { rowNumber: r.rowNumber }
     if (m.email !== null && r.values[m.email]) row.email = r.values[m.email]
@@ -222,6 +279,28 @@ function getMappedForApi(): PreviewRowInput[] {
     if (m.lastName !== null && r.values[m.lastName]) row.lastName = r.values[m.lastName]
     if (m.dob !== null && r.values[m.dob]) row.dob = r.values[m.dob]
     if (m.membershipType !== null && r.values[m.membershipType]) row.membershipType = r.values[m.membershipType]
+
+    // Brief 148 — pack facet values when the admin mapped a CSV column
+    // to a facet slug. Single-value facets send the trimmed string;
+    // multi-value facets send `["a", "b"]` split on comma. Empty cells
+    // are dropped so the backend doesn't persist empty strings as
+    // intentional blanks.
+    const facetValues: Record<string, string | string[]> = {}
+    for (const facet of clubFacets.value) {
+      const colIdx = fm[facet.slug]
+      if (colIdx == null) continue
+      const raw = r.values[colIdx]
+      if (raw == null) continue
+      const trimmed = raw.trim()
+      if (trimmed === '') continue
+      if (facet.input_type === 'multi_select' || facet.input_type === 'checkboxes') {
+        facetValues[facet.slug] = trimmed.split(',').map((s) => s.trim()).filter(Boolean)
+      } else {
+        facetValues[facet.slug] = trimmed
+      }
+    }
+    if (Object.keys(facetValues).length > 0) row.facetValues = facetValues
+
     return row
   })
 }
@@ -465,6 +544,33 @@ const stepMeta: Record<WizardStep, { label: string }> = {
           </select>
         </li>
       </ul>
+
+      <!-- Brief 148 — custom-facet mappings sit in their own visually
+           distinct group so admins can tell "built-in" from
+           "club-defined". Hidden when the club has no active facets. -->
+      <div v-if="clubFacets.length > 0" class="mapping-group">
+        <div class="mapping-group__head">
+          <div class="mapping-group__title">Custom fields</div>
+          <div class="mapping-group__sub">Club-defined — unmapped columns are left blank for every row.</div>
+        </div>
+        <ul class="mapping">
+          <li v-for="facet in clubFacets" :key="facet.slug" class="mapping__row">
+            <div class="mapping__field">
+              <div class="mapping__label">
+                {{ facet.label }}
+                <span v-if="facet.required" class="mapping__required">*</span>
+              </div>
+              <div v-if="facet.helper_text" class="mapping__hint">{{ facet.helper_text }}</div>
+              <div v-else class="mapping__hint">{{ facetInputHint(facet) }}</div>
+            </div>
+            <div class="mapping__arrow">→</div>
+            <select v-model.number="facetMapping[facet.slug]" class="mapping__select">
+              <option :value="null">Don't import</option>
+              <option v-for="(header, i) in parsedHeaders" :key="i" :value="i">{{ header }}</option>
+            </select>
+          </li>
+        </ul>
+      </div>
 
       <div v-if="parsedRows.length > 0" class="preview-mini">
         <div class="preview-mini__label">First 3 rows preview</div>
@@ -777,6 +883,19 @@ const stepMeta: Record<WizardStep, { label: string }> = {
 .mapping__arrow { font-family: var(--font-body); font-size: 14px; color: var(--color-mute); }
 .mapping__select { padding: 8px 12px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-ink); }
 .mapping__select:focus { outline: none; border-color: var(--color-accent); }
+
+/* Brief 148 — custom-facet mapping group */
+.mapping-group { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+.mapping-group__head { padding: 0 2px; display: flex; flex-direction: column; gap: 4px; }
+.mapping-group__title {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-fog);
+}
+.mapping-group__sub { font-family: var(--font-body); font-size: 12px; color: var(--color-mute); }
 
 .preview-mini { margin-top: 12px; }
 .preview-mini__label { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-fog); margin-bottom: 8px; }

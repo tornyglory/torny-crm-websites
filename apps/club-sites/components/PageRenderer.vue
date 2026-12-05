@@ -74,6 +74,11 @@ provide(BLOCK_CONTEXT_KEY, computed<BlockContext>(() => ({
   clubSubdomain: club.value?.subdomain ?? club.value?.slug ?? site.value?.club?.slug ?? null,
   events: site.value?.events_upcoming ?? [],
   honourEntries: site.value?.honour_board_recent ?? [],
+  // Brief 150 — pass undefined through (not `?? []`) so ClubPillarsBlock
+  // can tell "no tournaments right now" (empty array) apart from
+  // "pre-migration host" (key absent) and fall back to its own fetch
+  // only in the latter case.
+  upcomingTournaments: site.value?.upcoming_tournaments as BlockContext['upcomingTournaments'],
   membershipTiers: site.value?.membership_tiers ?? [],
   cadence: site.value?.cadence ?? null,
   firstYearDiscount: site.value?.first_year_discount ?? false,

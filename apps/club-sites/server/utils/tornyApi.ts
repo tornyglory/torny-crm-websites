@@ -290,6 +290,13 @@ export interface Site {
   first_year_discount: boolean
   events_upcoming: SiteEvent[]
   honour_board_recent: SiteHonourEntry[]
+  /** Brief 150 — tournaments currently taking entries on this club,
+   *  sorted by `entries_close_at ASC`, limit 5. Mirrors
+   *  `PublicTournamentCard` from the api-client. Optional until every
+   *  region has rolled the backend migration — PageRenderer passes
+   *  `undefined` straight through so `ClubPillarsBlock` can
+   *  feature-detect and fall back to its own fetch. */
+  upcoming_tournaments?: unknown[]
   pages_enabled: SitePagesEnabled
   /**
    * Published block layouts per page slug — set by the CRM page-builder

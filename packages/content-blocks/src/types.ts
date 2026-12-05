@@ -1,3 +1,5 @@
+import type { PublicTournamentCard } from '@torny/api-client'
+
 export type BlockType =
   | 'hero'
   | 'richText'
@@ -1122,6 +1124,14 @@ export interface BlockContext {
       position: string | null
     }>
   }>
+  /** Brief 150 — tournaments currently taking entries on this club,
+   *  sorted by `entries_close_at ASC`, limit 5. Populated from
+   *  `/site.upcoming_tournaments`. `ClubPillarsBlock` feature-detects
+   *  this key; when the host hasn't been migrated (undefined), the
+   *  block falls back to its own `tournaments.publicList` fetch. Empty
+   *  array = no open tournaments right now (legitimate state — don't
+   *  confuse with "server is still pre-migration"). */
+  upcomingTournaments?: PublicTournamentCard[]
   /** Brief 106 — merged join-form sections (variant defaults plus any
    *  per-club overrides). Public MembershipJoinFormBlock reads this to
    *  decide which hardcoded sections to render; sections with

@@ -78,10 +78,25 @@ function isDuplicate(slotIndex: number): boolean {
   return firstIdx !== slotIndex
 }
 
-// ── Tournaments — one-shot fetch (matches UpcomingTournamentsListBlock) ──
+// ── Tournaments ───────────────────────────────────────────────────
+//
+// Brief 150 live — hosts running the post-migration backend surface
+// `upcoming_tournaments[]` on `/site`, which the host maps onto
+// `BlockContext.upcomingTournaments`. We prefer the context (one less
+// network hop + SSR-correct first paint) and fall back to a direct
+// fetch only when the key is undefined (pre-migration host / cached
+// region).
 
-const tournamentRows = ref<PublicTournamentCard[]>([])
+const contextTournaments = computed<PublicTournamentCard[] | null>(() => {
+  const rows = ctx.value?.upcomingTournaments
+  return Array.isArray(rows) ? rows : null
+})
+const legacyFetched = ref<PublicTournamentCard[]>([])
 const tournamentsLoading = ref(true)
+
+const tournamentRows = computed<PublicTournamentCard[]>(
+  () => contextTournaments.value ?? legacyFetched.value,
+)
 
 async function loadTournaments(): Promise<void> {
   if (!clubSlug.value) { tournamentsLoading.value = false; return }
@@ -91,17 +106,22 @@ async function loadTournaments(): Promise<void> {
       limit: 20,
       sort: 'entries_close_asc',
     })
-    tournamentRows.value = res.tournaments.filter(
+    legacyFetched.value = res.tournaments.filter(
       (t) => t.club.slug === clubSlug.value,
     )
   } catch {
-    tournamentRows.value = []
+    legacyFetched.value = []
   } finally {
     tournamentsLoading.value = false
   }
 }
 
 onMounted(() => {
+  // Only hit the network when context is pre-migration.
+  if (contextTournaments.value !== null) {
+    tournamentsLoading.value = false
+    return
+  }
   if (slots.value.some((s) => s.category === 'tournaments')) {
     void loadTournaments()
   } else {

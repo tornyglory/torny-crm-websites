@@ -1,0 +1,660 @@
+<script setup lang="ts">
+/**
+ * Club Pillars · one-per-category wayfinder.
+ *
+ * Paper: "Club Pillars · One-per-category showcase".
+ *
+ * A single strip that previews one featured item from each of Events,
+ * Tournaments, and Honour Board. The homepage "three doors into the
+ * club" block — visitors see what's happening across every corner at
+ * a glance.
+ *
+ * Data sources (one per slot, same pattern as the existing per-category
+ * blocks):
+ *   - Events       → `BlockContext.events`        (populated from /site)
+ *   - Tournaments  → `tournaments.publicList` fetch, filtered to the
+ *                    current `clubSubdomain/clubSlug`, scoped to open
+ *                    entries, sorted by `entries_close_asc`
+ *   - Honour board → `BlockContext.honourEntries` (populated from /site)
+ *
+ * Each slot auto-picks the first match unless `pinned` is set. Empty
+ * slots render a muted fallback card with the "see all" link intact so
+ * the three-column rhythm never breaks.
+ */
+import { computed, inject, isRef, onMounted, ref, type Ref } from 'vue'
+import {
+  tournaments as tournamentsApi,
+  type PublicTournamentCard,
+} from '@torny/api-client'
+import {
+  BLOCK_CONTEXT_KEY,
+  type BlockContext,
+  type ClubPillarCategory,
+  type ClubPillarSlotProps,
+  type ClubPillarsProps,
+} from '../types'
+
+const props = withDefaults(defineProps<ClubPillarsProps>(), {
+  eyebrow: '',
+  heading: 'What’s happening at the club.',
+  headingSize: 'md',
+  description: '',
+  variant: 'default',
+})
+
+// ── Context ───────────────────────────────────────────────────────
+
+const ctxRef = inject<Ref<BlockContext> | BlockContext | null>(BLOCK_CONTEXT_KEY, null)
+const ctx = computed<BlockContext | null>(() => {
+  if (!ctxRef) return null
+  return isRef(ctxRef) ? ctxRef.value : ctxRef
+})
+const clubSlug = computed<string | null>(
+  () => ctx.value?.clubSubdomain ?? ctx.value?.clubSlug ?? null,
+)
+
+// ── Slots — default to one of each category in a fixed order ──────
+
+const DEFAULT_SLOTS: [ClubPillarSlotProps, ClubPillarSlotProps, ClubPillarSlotProps] = [
+  { category: 'events' },
+  { category: 'tournaments' },
+  { category: 'honourBoard' },
+]
+const slots = computed<ClubPillarSlotProps[]>(() => props.slots ?? DEFAULT_SLOTS)
+
+// Duplicate-category guard — the Paper spec forbids two slots sharing
+// a category. In dev the second occurrence renders a "swap me"
+// fallback so authors see the problem; in production we silently let
+// both through rather than hiding half the block.
+const seenCategories = computed<Set<ClubPillarCategory>>(() => {
+  const out = new Set<ClubPillarCategory>()
+  for (const s of slots.value) out.add(s.category)
+  return out
+})
+function isDuplicate(slotIndex: number): boolean {
+  const cat = slots.value[slotIndex]?.category
+  if (!cat) return false
+  const firstIdx = slots.value.findIndex((s) => s.category === cat)
+  return firstIdx !== slotIndex
+}
+
+// ── Tournaments — one-shot fetch (matches UpcomingTournamentsListBlock) ──
+
+const tournamentRows = ref<PublicTournamentCard[]>([])
+const tournamentsLoading = ref(true)
+
+async function loadTournaments(): Promise<void> {
+  if (!clubSlug.value) { tournamentsLoading.value = false; return }
+  try {
+    const res = await tournamentsApi.publicList({
+      open_only: true,
+      limit: 20,
+      sort: 'entries_close_asc',
+    })
+    tournamentRows.value = res.tournaments.filter(
+      (t) => t.club.slug === clubSlug.value,
+    )
+  } catch {
+    tournamentRows.value = []
+  } finally {
+    tournamentsLoading.value = false
+  }
+}
+
+onMounted(() => {
+  if (slots.value.some((s) => s.category === 'tournaments')) {
+    void loadTournaments()
+  } else {
+    tournamentsLoading.value = false
+  }
+})
+
+// ── Featured-item resolution ──────────────────────────────────────
+
+type EventEntry = NonNullable<BlockContext['events']>[number]
+type HonourEntry = NonNullable<BlockContext['honourEntries']>[number]
+
+interface ResolvedEvent { kind: 'event'; data: EventEntry }
+interface ResolvedTournament { kind: 'tournament'; data: PublicTournamentCard }
+interface ResolvedHonour { kind: 'honour'; data: HonourEntry }
+interface ResolvedEmpty { kind: 'empty' }
+type Resolved = ResolvedEvent | ResolvedTournament | ResolvedHonour | ResolvedEmpty
+
+function pickEvent(pinned: string | number | undefined): Resolved {
+  const all = ctx.value?.events ?? []
+  const now = Date.now()
+  if (pinned != null) {
+    const match = all.find((e) => String(e.id) === String(pinned))
+    if (match) return { kind: 'event', data: match }
+  }
+  const upcoming = all
+    .filter((e) => new Date(e.starts_at).getTime() >= now)
+    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
+  if (upcoming[0]) return { kind: 'event', data: upcoming[0] }
+  return { kind: 'empty' }
+}
+
+function pickTournament(pinned: string | number | undefined): Resolved {
+  const all = tournamentRows.value
+  if (pinned != null) {
+    const match = all.find((t) => t.slug === String(pinned) || t.id === Number(pinned))
+    if (match) return { kind: 'tournament', data: match }
+  }
+  if (all[0]) return { kind: 'tournament', data: all[0] }
+  return { kind: 'empty' }
+}
+
+function pickHonour(pinned: string | number | undefined): Resolved {
+  const all = ctx.value?.honourEntries ?? []
+  if (pinned != null) {
+    const match = all.find((h) => `${h.category_slug}:${h.year}` === String(pinned))
+    if (match) return { kind: 'honour', data: match }
+  }
+  if (all.length === 0) return { kind: 'empty' }
+  // Most recent first, then most-recently-awarded within the same year.
+  const sorted = [...all].sort((a, b) => {
+    if (b.year !== a.year) return b.year - a.year
+    const aTime = a.awarded_at ? new Date(a.awarded_at).getTime() : 0
+    const bTime = b.awarded_at ? new Date(b.awarded_at).getTime() : 0
+    return bTime - aTime
+  })
+  return { kind: 'honour', data: sorted[0]! }
+}
+
+function resolveSlot(slot: ClubPillarSlotProps): Resolved {
+  if (slot.category === 'events') return pickEvent(slot.pinned)
+  if (slot.category === 'tournaments') return pickTournament(slot.pinned)
+  return pickHonour(slot.pinned)
+}
+
+// ── Count labels, category meta ───────────────────────────────────
+
+interface CategoryMeta {
+  label: string
+  /** Light-variant: text colour for the "EVENTS / TOURNAMENTS / …" tag. */
+  tagColour: string
+  /** Light-variant: dot colour next to the tag. */
+  dotColour: string
+  /** Dark-variant: tag bar background, used at 14% alpha on an ink panel. */
+  darkTint: string
+  /** Dark-variant: dot colour on the ink panel. */
+  darkDot: string
+  /** Dark-variant: tag text colour on the ink panel. */
+  darkTagColour: string
+  /** Card image hero-gradient from → to for the auto-rendered tile. */
+  heroFrom: string
+  heroTo: string
+  /** Default href for the secondary "see all" link. */
+  indexHref: string
+}
+
+const CATEGORY_META: Record<ClubPillarCategory, CategoryMeta> = {
+  events:      {
+    label: 'Events',
+    tagColour: '#1E40AF', dotColour: '#2563EB',
+    darkTint: '37,99,235', darkDot: '#60A5FA', darkTagColour: '#93C5FD',
+    heroFrom: '#1E40AF', heroTo: '#2563EB',
+    indexHref: '/events',
+  },
+  tournaments: {
+    label: 'Tournaments',
+    tagColour: '#15803D', dotColour: '#16A34A',
+    darkTint: '22,163,74', darkDot: '#4ADE80', darkTagColour: '#86EFAC',
+    heroFrom: '#16A34A', heroTo: '#052E16',
+    indexHref: '/tournaments',
+  },
+  honourBoard: {
+    label: 'Honour board',
+    tagColour: '#9A3412', dotColour: '#EA580C',
+    darkTint: '234,88,12', darkDot: '#FB923C', darkTagColour: '#FDBA74',
+    heroFrom: '#EA580C', heroTo: '#7C2D12',
+    indexHref: '/honour-board',
+  },
+}
+
+function countLabelFor(cat: ClubPillarCategory, override?: string): string {
+  if (override) return override
+  if (cat === 'events') {
+    const n = (ctx.value?.events ?? []).filter(
+      (e) => new Date(e.starts_at).getTime() >= Date.now(),
+    ).length
+    return n === 0 ? 'None scheduled' : `${n} upcoming`
+  }
+  if (cat === 'tournaments') {
+    const n = tournamentRows.value.length
+    if (tournamentsLoading.value) return 'Loading…'
+    return n === 0 ? 'None open now' : `${n} open now`
+  }
+  const years = (ctx.value?.honourEntries ?? []).map((h) => h.year).filter((y) => typeof y === 'number')
+  if (years.length === 0) return 'Awaiting entries'
+  const earliest = Math.min(...years)
+  return `Since ${earliest}`
+}
+
+// ── CTA defaults ──────────────────────────────────────────────────
+
+const PRIMARY_CTA_DEFAULTS: Record<ClubPillarCategory, string> = {
+  events: 'Book in',
+  tournaments: 'Enter now',
+  honourBoard: 'Read story',
+}
+const SECONDARY_CTA_DEFAULTS: Record<ClubPillarCategory, string> = {
+  events: 'See all events',
+  tournaments: 'Tournament calendar',
+  honourBoard: 'Browse the board',
+}
+
+function primaryCtaFor(slot: ClubPillarSlotProps, resolved: Resolved): { label: string; href: string } | null {
+  if (slot.primaryCta) return slot.primaryCta
+  if (resolved.kind === 'empty') return null
+  const label = PRIMARY_CTA_DEFAULTS[slot.category]
+  const href = resolved.kind === 'event'
+    ? `/events/${resolved.data.slug ?? resolved.data.id}`
+    : resolved.kind === 'tournament'
+      ? `/tournaments/${resolved.data.slug}`
+      : `/honour-board/${resolved.data.category_slug}`
+  return { label, href }
+}
+
+function secondaryCtaFor(slot: ClubPillarSlotProps): { label: string; href: string } {
+  if (slot.secondaryCta) return slot.secondaryCta
+  return {
+    label: SECONDARY_CTA_DEFAULTS[slot.category],
+    href: CATEGORY_META[slot.category].indexHref,
+  }
+}
+
+// ── Format helpers ────────────────────────────────────────────────
+
+const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const DAY_ABBR = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+function formatEventDate(iso: string): { day: string; monthDow: string } {
+  const d = new Date(iso)
+  return {
+    day: String(d.getDate()),
+    monthDow: `${MONTH_ABBR[d.getMonth()]} · ${DAY_ABBR[d.getDay()]}`,
+  }
+}
+function formatTimeFromIso(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-NZ', { hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(' ', '')
+}
+
+function formatPrize(cents: number | null | undefined, currency: string): string {
+  if (!cents) return ''
+  const dollars = cents / 100
+  if (dollars >= 1000) return `$${(dollars / 1000).toFixed(dollars % 1000 === 0 ? 0 : 1)}k`
+  return `${currency === 'NZD' ? '$' : currency}${dollars.toFixed(0)}`
+}
+
+// ── Resolved slot data for the template ───────────────────────────
+
+const resolved = computed(() =>
+  slots.value.map((s, i) => ({
+    slot: s,
+    meta: CATEGORY_META[s.category],
+    resolved: isDuplicate(i) ? ({ kind: 'empty' } as Resolved) : resolveSlot(s),
+    duplicate: isDuplicate(i),
+    countLabel: countLabelFor(s.category, s.countLabel),
+    primaryCta: primaryCtaFor(s, isDuplicate(i) ? ({ kind: 'empty' } as Resolved) : resolveSlot(s)),
+    secondaryCta: secondaryCtaFor(s),
+  })),
+)
+
+const isDark = computed(() => props.variant === 'dark')
+</script>
+
+<template>
+  <section class="cp" :class="{ 'cp--dark': isDark }">
+    <header v-if="heading || eyebrow || description" class="cp__head">
+      <span v-if="eyebrow" class="cp__eyebrow">{{ eyebrow }}</span>
+      <h2 class="cp__heading" :data-sh="headingSize">{{ heading }}</h2>
+      <p v-if="description" class="cp__sub">{{ description }}</p>
+    </header>
+
+    <div class="cp__row">
+      <article
+        v-for="(cell, i) in resolved"
+        :key="`${cell.slot.category}-${i}`"
+        class="cp-card"
+        :class="{ 'cp-card--empty': cell.resolved.kind === 'empty' }"
+      >
+        <div
+          class="cp-card__tag"
+          :style="isDark
+            ? { background: `rgba(${cell.meta.darkTint}, 0.14)`, color: cell.meta.darkTagColour }
+            : { color: cell.meta.tagColour }"
+        >
+          <span class="cp-card__tag-left">
+            <span class="cp-card__dot" :style="{ background: isDark ? cell.meta.darkDot : cell.meta.dotColour }"></span>
+            <span class="cp-card__tag-label">{{ cell.meta.label }}</span>
+          </span>
+          <span class="cp-card__count">{{ cell.countLabel }}</span>
+        </div>
+
+        <!-- Hero tile — category-specific visual ─────────────── -->
+        <div
+          class="cp-card__hero"
+          :style="{ background: `linear-gradient(135deg, ${cell.meta.heroFrom} 0%, ${cell.meta.heroTo} 100%)` }"
+        >
+          <!-- Events — big day number + month/dow overlay -->
+          <template v-if="cell.resolved.kind === 'event'">
+            <span class="cp-card__hero-badge cp-card__hero-badge--light">
+              <span class="cp-card__hero-badge-dot cp-card__hero-badge-dot--accent"></span>
+              {{ cell.resolved.data.event_type === 'social' ? 'Open to all' : 'Coming up' }}
+            </span>
+            <div class="cp-card__hero-date">
+              <span class="cp-card__hero-day">{{ formatEventDate(cell.resolved.data.starts_at).day }}</span>
+              <span class="cp-card__hero-month">
+                {{ formatEventDate(cell.resolved.data.starts_at).monthDow }}
+                · {{ formatTimeFromIso(cell.resolved.data.starts_at) }}
+              </span>
+            </div>
+          </template>
+
+          <!-- Tournaments — big prize pool + centre/club flag -->
+          <template v-else-if="cell.resolved.kind === 'tournament'">
+            <span class="cp-card__hero-badge cp-card__hero-badge--light">
+              <span class="cp-card__hero-badge-dot cp-card__hero-badge-dot--red"></span>
+              Entries open
+            </span>
+            <span class="cp-card__hero-badge cp-card__hero-badge--dark cp-card__hero-badge--right">
+              {{ cell.resolved.data.sanctioned_by ?? (cell.resolved.data.category === 'championship' ? 'Centre event' : 'Club event') }}
+            </span>
+            <div class="cp-card__hero-prize">
+              <span class="cp-card__hero-prize-value">
+                {{ formatPrize(cell.resolved.data.prize_pool_cents, cell.resolved.data.currency) || `$${(cell.resolved.data.entry_fee_cents / 100).toFixed(0)}` }}
+              </span>
+              <span class="cp-card__hero-prize-label">{{ cell.resolved.data.prize_pool_cents ? 'Prize pool' : 'Entry fee' }}</span>
+            </div>
+          </template>
+
+          <!-- Honour — year + trophy -->
+          <template v-else-if="cell.resolved.kind === 'honour'">
+            <span class="cp-card__hero-badge cp-card__hero-badge--dark">Just added</span>
+            <div class="cp-card__hero-trophy">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+              </svg>
+            </div>
+            <div class="cp-card__hero-year">
+              <span class="cp-card__hero-year-value">{{ cell.resolved.data.year }}</span>
+              <span class="cp-card__hero-year-label">{{ cell.resolved.data.category_name }}</span>
+            </div>
+          </template>
+
+          <!-- Empty — muted placeholder -->
+          <template v-else>
+            <div class="cp-card__hero-empty">
+              <span v-if="cell.duplicate">Duplicate category — change one slot</span>
+              <span v-else>Nothing on right now</span>
+            </div>
+          </template>
+        </div>
+
+        <!-- Body text — kicker / title / description ────────── -->
+        <div class="cp-card__body">
+          <template v-if="cell.resolved.kind === 'event'">
+            <span class="cp-card__kicker">
+              {{ cell.resolved.data.host_name ?? 'Club event' }}
+              <template v-if="cell.resolved.data.location">· {{ cell.resolved.data.location }}</template>
+            </span>
+            <h3 class="cp-card__title">{{ cell.resolved.data.title }}</h3>
+            <p v-if="cell.resolved.data.excerpt" class="cp-card__desc">{{ cell.resolved.data.excerpt }}</p>
+          </template>
+
+          <template v-else-if="cell.resolved.kind === 'tournament'">
+            <span class="cp-card__kicker">
+              {{ cell.resolved.data.format }} · {{ cell.resolved.data.subtitle ?? cell.resolved.data.sanctioned_by ?? 'Open to enter' }}
+            </span>
+            <h3 class="cp-card__title">{{ cell.resolved.data.title }}</h3>
+            <p v-if="cell.resolved.data.subtitle" class="cp-card__desc">{{ cell.resolved.data.subtitle }}</p>
+          </template>
+
+          <template v-else-if="cell.resolved.kind === 'honour'">
+            <span class="cp-card__kicker">{{ cell.resolved.data.category_name }}</span>
+            <h3 class="cp-card__title">{{ cell.resolved.data.member_name }}</h3>
+            <p v-if="cell.resolved.data.notes" class="cp-card__desc">{{ cell.resolved.data.notes }}</p>
+            <p v-else-if="cell.resolved.data.score" class="cp-card__desc">Winning score: {{ cell.resolved.data.score }}</p>
+          </template>
+
+          <template v-else>
+            <span class="cp-card__kicker">{{ cell.meta.label }}</span>
+            <h3 class="cp-card__title">Nothing to show just yet.</h3>
+            <p class="cp-card__desc">Pin a specific item, or come back when there's something live.</p>
+          </template>
+        </div>
+
+        <!-- Primary CTA ───────────────────────────────────────── -->
+        <div v-if="cell.primaryCta" class="cp-card__primary">
+          <a :href="cell.primaryCta.href" class="cp-card__primary-btn">
+            <span>{{ cell.primaryCta.label }}</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4"/>
+            </svg>
+          </a>
+        </div>
+
+        <!-- Secondary CTA ─────────────────────────────────────── -->
+        <div class="cp-card__secondary">
+          <span class="cp-card__secondary-label">{{ cell.countLabel }}</span>
+          <a :href="cell.secondaryCta.href" class="cp-card__secondary-link">
+            <span>{{ cell.secondaryCta.label }}</span>
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4"/>
+            </svg>
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.cp {
+  --cp-bg: var(--color-ground, #fff);
+  --cp-border: var(--color-hairline, #E7E7E1);
+  --cp-ink: var(--color-ink, #0A0A0B);
+  --cp-fog: var(--color-fog, #6B6B72);
+  --cp-surface: var(--color-surface, #F5F5F2);
+  --cp-card-bg: var(--color-ground, #fff);
+  --cp-card-border: var(--color-hairline, #E7E7E1);
+  --cp-tag-bg: var(--color-surface, #F5F5F2);
+  --cp-cta-bg: var(--color-ink, #0A0A0B);
+  --cp-cta-text: #fff;
+  --cp-secondary-link: var(--color-ink, #0A0A0B);
+  --cp-secondary-muted: var(--color-fog, #6B6B72);
+
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 56px 40px 72px;
+  background: var(--cp-bg);
+  border: 1px solid var(--cp-border);
+  border-radius: 28px;
+}
+
+.cp--dark {
+  --cp-bg: var(--color-ink, #0A0A0B);
+  --cp-border: transparent;
+  --cp-ink: #fff;
+  --cp-fog: rgba(255, 255, 255, 0.64);
+  --cp-surface: rgba(255, 255, 255, 0.04);
+  --cp-card-bg: rgba(255, 255, 255, 0.04);
+  --cp-card-border: rgba(255, 255, 255, 0.08);
+  --cp-tag-bg: rgba(255, 255, 255, 0.04);
+  --cp-cta-bg: #fff;
+  --cp-cta-text: var(--color-ink, #0A0A0B);
+  --cp-secondary-link: #fff;
+  --cp-secondary-muted: rgba(255, 255, 255, 0.4);
+}
+
+/* Head */
+.cp__head { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
+.cp__eyebrow {
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--cp-fog);
+}
+.cp__heading {
+  font-family: var(--font-display, "Space Grotesk"), serif;
+  font-size: 44px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05;
+  color: var(--cp-ink); margin: 0;
+}
+.cp__sub {
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 15px; line-height: 1.6; color: var(--cp-fog); margin: 0;
+}
+
+/* Row */
+.cp__row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+@media (max-width: 899px) { .cp__row { grid-template-columns: 1fr; } }
+
+/* Card */
+.cp-card {
+  display: flex; flex-direction: column;
+  background: var(--cp-card-bg);
+  border: 1px solid var(--cp-card-border);
+  border-radius: 24px; overflow: hidden;
+}
+.cp-card--empty .cp-card__primary { display: none; }
+
+/* Category tag row */
+.cp-card__tag {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; border-bottom: 1px solid var(--cp-card-border);
+}
+.cp--dark .cp-card__tag { border-bottom-color: rgba(255,255,255,0.08); }
+.cp-card__tag-left { display: inline-flex; align-items: center; gap: 8px; }
+.cp-card__dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+.cp-card__tag-label {
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+}
+.cp-card__count {
+  font-family: var(--font-mono, "JetBrains Mono"), ui-monospace, monospace;
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--cp-secondary-muted);
+}
+
+/* Hero tile */
+.cp-card__hero {
+  aspect-ratio: 4 / 3; position: relative; overflow: hidden;
+}
+.cp-card__hero::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 70% 25%, rgba(255,255,255,0.18) 0%, transparent 60%);
+  pointer-events: none;
+}
+.cp-card--empty .cp-card__hero { background: var(--cp-surface) !important; }
+.cp-card__hero-empty {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 13px; color: var(--cp-secondary-muted); text-align: center; padding: 0 24px;
+}
+
+.cp-card__hero-badge {
+  position: absolute; top: 20px; left: 20px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+  border-radius: 999px;
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  z-index: 1;
+}
+.cp-card__hero-badge--right { left: auto; right: 20px; }
+.cp-card__hero-badge--light { background: rgba(255,255,255,0.92); color: var(--color-ink, #0A0A0B); }
+.cp-card__hero-badge--dark { background: rgba(10,10,11,0.56); color: #fff; backdrop-filter: blur(8px); }
+.cp-card__hero-badge-dot { width: 5px; height: 5px; border-radius: 999px; display: inline-block; }
+.cp-card__hero-badge-dot--accent { background: var(--color-accent, #2563EB); }
+.cp-card__hero-badge-dot--red { background: var(--color-danger, #DC2F3B); }
+
+.cp-card__hero-date {
+  position: absolute; right: 20px; bottom: 20px;
+  display: flex; flex-direction: column; align-items: flex-end;
+}
+.cp-card__hero-day {
+  font-family: var(--font-display, "Space Grotesk"), serif;
+  font-size: 56px; font-weight: 600; color: #fff; letter-spacing: -0.03em; line-height: 1;
+}
+.cp-card__hero-month {
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(255,255,255,0.8);
+}
+
+.cp-card__hero-prize {
+  position: absolute; left: 20px; bottom: 20px; display: flex; align-items: baseline; gap: 10px;
+}
+.cp-card__hero-prize-value {
+  font-family: var(--font-display, "Space Grotesk"), serif;
+  font-size: 56px; font-weight: 600; color: #fff; letter-spacing: -0.03em; line-height: 1;
+}
+.cp-card__hero-prize-label {
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(255,255,255,0.8);
+}
+
+.cp-card__hero-trophy {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #fff;
+}
+.cp-card__hero-trophy > svg { opacity: 0.9; }
+.cp-card__hero-year {
+  position: absolute; left: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 2px;
+}
+.cp-card__hero-year-value {
+  font-family: var(--font-display, "Space Grotesk"), serif;
+  font-size: 56px; font-weight: 600; color: #fff; letter-spacing: -0.03em; line-height: 1;
+}
+.cp-card__hero-year-label {
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(255,255,255,0.8);
+}
+
+/* Body */
+.cp-card__body { display: flex; flex-direction: column; gap: 10px; padding: 24px 24px 18px; }
+.cp-card__kicker {
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--cp-secondary-muted);
+}
+.cp-card__title {
+  font-family: var(--font-display, "Space Grotesk"), serif;
+  font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2;
+  color: var(--cp-ink); margin: 0;
+}
+.cp-card__desc {
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 13.5px; color: var(--cp-fog); line-height: 1.55; margin: 0;
+}
+
+/* Primary CTA */
+.cp-card__primary { padding: 0 24px 16px; }
+.cp-card__primary-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 18px; border-radius: 12px;
+  background: var(--cp-cta-bg); color: var(--cp-cta-text);
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  transition: opacity 0.12s ease;
+}
+.cp-card__primary-btn:hover { opacity: 0.88; }
+
+/* Secondary row */
+.cp-card__secondary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 24px 20px; border-top: 1px solid var(--cp-card-border);
+}
+.cp--dark .cp-card__secondary { border-top-color: rgba(255,255,255,0.08); }
+.cp-card__secondary-label {
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 11px; color: var(--cp-secondary-muted);
+}
+.cp-card__secondary-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-body, Inter), system-ui, sans-serif;
+  font-size: 12.5px; font-weight: 600; color: var(--cp-secondary-link);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+</style>

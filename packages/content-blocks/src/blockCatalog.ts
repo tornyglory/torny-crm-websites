@@ -131,6 +131,11 @@ export const BLOCK_CATALOG: Record<BlockType, BlockCatalogEntry> = {
   bistroMenu:               { type: 'bistroMenu',               category: 'commerce',    tier: 'core' },
   contactForm:              { type: 'contactForm',              category: 'commerce',    tier: 'core' },
   reviews:                  { type: 'reviews',                  category: 'commerce',    tier: 'core' },
+
+  // ── Composite · Club Pillars (events + tournaments + honour board in one)
+  // Pro because it compounds three pro-tier data sources — if any of
+  // those underlying blocks ever become core, revisit this gating too.
+  clubPillars:              { type: 'clubPillars',              category: 'layout',      tier: 'pro' },
 }
 
 /**

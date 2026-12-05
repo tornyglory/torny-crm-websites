@@ -38,6 +38,7 @@ import TwoColumnBlock from './blocks/TwoColumnBlock.vue'
 import DividerBlock from './blocks/DividerBlock.vue'
 import CustomAiBlock from './blocks/CustomAiBlock.vue'
 import ReviewsBlock from './blocks/ReviewsBlock.vue'
+import ClubPillarsBlock from './blocks/ClubPillarsBlock.vue'
 
 defineProps<{ block: Block }>()
 </script>
@@ -77,4 +78,5 @@ defineProps<{ block: Block }>()
   <DividerBlock v-else-if="block.type === 'divider'" v-bind="block.props" />
   <CustomAiBlock v-else-if="block.type === 'customAi'" v-bind="block.props" :block-id="block.id" />
   <ReviewsBlock v-else-if="block.type === 'reviews'" v-bind="block.props" />
+  <ClubPillarsBlock v-else-if="block.type === 'clubPillars'" v-bind="block.props" />
 </template>

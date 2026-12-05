@@ -96,6 +96,7 @@ const TAGS_BY_TYPE: Record<BlockType, Tag[]> = {
   divider:        ['utility'],
   customAi:       ['layout', 'utility'],
   reviews:        ['text', 'data'],
+  clubPillars:    ['layout', 'data'],
 }
 
 const activeTag = ref<Tag>('all')

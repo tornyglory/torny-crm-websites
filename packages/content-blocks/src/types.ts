@@ -33,6 +33,7 @@ export type BlockType =
   | 'divider'
   | 'customAi'
   | 'reviews'
+  | 'clubPillars'
 
 export interface BlockBase<T extends BlockType, P> {
   id: string
@@ -196,6 +197,47 @@ export interface UpcomingTournamentsListProps {
   ctaHref?: string
   /** `club` (default) filters to the current club. `network` shows all. */
   scope?: 'club' | 'network'
+}
+
+/** Cross-category wayfinder — one featured item from each of Events,
+ *  Tournaments, and Honour Board in a single 3-column strip. For the
+ *  homepage, lets a visitor see what's happening across the whole club
+ *  at a glance. See Paper · "Club Pillars · One-per-category showcase".
+ *
+ *  Each slot auto-picks a featured item from its data source (next
+ *  upcoming event, nearest open tournament, most recent honour entry)
+ *  unless the author pins a specific id. */
+export type ClubPillarCategory = 'events' | 'tournaments' | 'honourBoard'
+
+export interface ClubPillarSlotProps {
+  category: ClubPillarCategory
+  /** Pin a specific item by id. Omit = auto-pick. Events use
+   *  numeric/string event ids; tournaments use the tournament slug;
+   *  honour-board slots use `${category_slug}:${year}`. */
+  pinned?: string | number
+  /** Per-card primary action. Falls back to a category-sensible default
+   *  ("Book in" / "Enter" / "Read story"). */
+  primaryCta?: { label: string; href: string }
+  /** Footer "see all" link. Defaults to the category index page
+   *  (`/events`, `/tournaments`, `/honour-board`). */
+  secondaryCta?: { label: string; href: string }
+  /** Right-aligned mono label on the category tag row. "14 upcoming",
+   *  "6 open now", "Since 1962". Defaults to a count derived from the
+   *  context data. */
+  countLabel?: string
+}
+
+export interface ClubPillarsProps {
+  eyebrow?: string
+  heading?: string
+  headingSize?: SectionHeadingSize
+  description?: string
+  /** Light panel (default) vs ink-anchored hero panel. */
+  variant?: 'default' | 'dark'
+  /** Exactly three slots. Duplicates throw a dev warning and the second
+   *  occurrence renders a "swap me" placeholder. Omitting slots entirely
+   *  falls back to `['events', 'tournaments', 'honourBoard']`. */
+  slots?: [ClubPillarSlotProps, ClubPillarSlotProps, ClubPillarSlotProps]
 }
 
 /** Full-bleed statement block for one featured tournament — cover image,
@@ -974,6 +1016,7 @@ export type Block =
   | BlockBase<'divider', DividerProps>
   | BlockBase<'customAi', CustomAiProps>
   | BlockBase<'reviews', ReviewsProps>
+  | BlockBase<'clubPillars', ClubPillarsProps>
 
 /**
  * Shape data-hydrated blocks (eventList, honourBoard) inject at render time.

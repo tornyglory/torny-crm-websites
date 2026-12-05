@@ -10,12 +10,14 @@ import SendEmailModal, { type EmailRecipient } from '@/components/modals/SendEma
 import TornySelect from '@/components/TornySelect.vue'
 import NewSeasonModal from './NewSeasonModal.vue'
 import MemberSummaryStats from './MemberSummaryStats.vue'
+import SaveSegmentModal from '@/components/SaveSegmentModal.vue'
 import { useToast } from '@/composables/useToast'
 import { useMemberSearch } from '@/composables/useMemberSearch'
 import { usePermissions } from '@/composables/usePermissions'
+import { useSegments } from '@/composables/useSegments'
 import { useClubStore } from '@/stores/club'
 import { useAuthStore } from '@/stores/auth'
-import { members as membersApi, seasons as seasonsApi, customFacets as customFacetsApi, ApiError, type PaymentMethod, type PositionGroup, type RosterMember, type RosterPagination, type RosterSort, type MembersSummary, type MembershipTierListItem, type Season, type FacetAvailability, type FacetInputType, type CustomFacet, type FacetValueInput } from '@torny/api-client'
+import { members as membersApi, seasons as seasonsApi, customFacets as customFacetsApi, ApiError, type PaymentMethod, type PositionGroup, type RosterMember, type RosterPagination, type RosterSort, type MembersSummary, type MembershipTierListItem, type Season, type FacetAvailability, type FacetInputType, type CustomFacet, type FacetValueInput, type Segment, type SegmentFilters } from '@torny/api-client'
 
 const toast = useToast()
 const clubStore = useClubStore()
@@ -162,6 +164,95 @@ function resetFilters() {
   search.value = ''
   facetFilters.value = {}
 }
+
+// ── Segments — save + apply ───────────────────────────────────────
+
+const clubIdRefForSegments = computed<number | null>(() => clubStore.current?.id ?? null)
+const { find: findSegment, ready: segmentsReady } = useSegments(clubIdRefForSegments)
+
+const saveSegmentOpen = ref(false)
+const savedFilterSnapshot = ref<SegmentFilters>({})
+
+/** Build a SegmentFilters payload from the current rail state. Lives
+ *  behind a function (not a computed) so the modal captures a frozen
+ *  snapshot on open — if the admin keeps filtering while typing a
+ *  name, the save payload still matches what they clicked "save" on. */
+function currentSegmentFilters(): SegmentFilters {
+  const f: SegmentFilters = {}
+  if (statusFilter.value !== 'all') {
+    f.status = statusFilter.value.toLowerCase() as SegmentFilters['status']
+  }
+  if (membershipFilter.value !== 'all') {
+    // Members page stores a single slug today; the API accepts an
+    // array for OR semantics so wrap on the way out.
+    f.membership_type_slug = [membershipFilter.value]
+  }
+  if (selectedSeasonId.value != null) f.season_id = selectedSeasonId.value
+  const facets: Record<string, string[]> = {}
+  for (const [slug, values] of Object.entries(facetFilters.value)) {
+    if (values.length > 0) facets[slug] = [...values]
+  }
+  if (Object.keys(facets).length > 0) f.facets = facets
+  if (search.value.trim().length > 0) f.search = search.value.trim()
+  return f
+}
+
+/** Hydrate the rail from a saved segment. Status strings come back as
+ *  lowercase ('active'); the Members page uses uppercase ('Active') so
+ *  we map on the way in. `role` isn't surfaced in the Members rail yet
+ *  (it's a Compose-only lever at the moment) so the field is skipped. */
+function applySegmentFilters(f: SegmentFilters): void {
+  const CAP: Record<string, 'Active' | 'Lead' | 'Pending' | 'Lapsed'> = {
+    active: 'Active', lead: 'Lead', pending: 'Pending', lapsed: 'Lapsed',
+    // Legacy pre-brief-145 aliases collapse into Lead for display.
+    prospect: 'Lead', visitor: 'Lead',
+  }
+  statusFilter.value = f.status && f.status !== 'all' ? (CAP[f.status] ?? 'all') : 'all'
+  if (Array.isArray(f.membership_type_slug) && f.membership_type_slug.length > 0) {
+    membershipFilter.value = f.membership_type_slug[0] ?? 'all'
+  } else if (typeof f.membership_type_slug === 'string' && f.membership_type_slug.length > 0) {
+    membershipFilter.value = f.membership_type_slug
+  } else {
+    membershipFilter.value = 'all'
+  }
+  if (f.season_id != null) selectedSeasonId.value = f.season_id
+  facetFilters.value = f.facets ? { ...f.facets } : {}
+  search.value = f.search ?? ''
+}
+
+function openSaveSegment(): void {
+  savedFilterSnapshot.value = currentSegmentFilters()
+  saveSegmentOpen.value = true
+}
+
+function onSegmentSaved(seg: Segment): void {
+  toast.success(`Saved "${seg.name}" — available on Members + Compose.`)
+}
+
+/** `?segment=<id>` — the Segments manager's "Apply" button sends admins
+ *  here with a segment id in the query. Wait for the segments composable
+ *  to hydrate, look up the row, apply it, then strip the query string
+ *  so a refresh doesn't re-apply (and so the URL doesn't leak into
+ *  shared links). */
+watch(
+  [segmentsReady, () => route.query.segment],
+  ([ready, segQuery]) => {
+    if (!ready) return
+    if (typeof segQuery !== 'string') return
+    const id = Number(segQuery)
+    if (!Number.isFinite(id)) return
+    const seg = findSegment(id)
+    if (!seg) {
+      toast.error('That segment is no longer available.')
+    } else {
+      applySegmentFilters(seg.filters)
+      toast.success(`Applied segment "${seg.name}".`)
+    }
+    // Strip the query without a page reload.
+    void router.replace({ query: { ...route.query, segment: undefined } })
+  },
+  { immediate: true },
+)
 
 /** Toggle an option value for a facet. Empty-arrays-removed invariant
  *  so the request serialiser doesn't emit `facet_<slug>=` with no values. */
@@ -1540,6 +1631,12 @@ async function submit() {
       </div>
       <div v-if="hasActiveFilter" class="filters__result">
         {{ filtered.length }} of {{ counts.all }}
+        <button
+          type="button"
+          class="filters__save"
+          :disabled="clubStore.current?.id == null"
+          @click="openSaveSegment"
+        >Save as segment</button>
         <button type="button" class="filters__reset" @click="resetFilters">Reset</button>
       </div>
     </div>
@@ -2215,6 +2312,13 @@ async function submit() {
       @close="sendEmailOpen = false"
       @sent="onBulkEmailSent"
     />
+
+    <SaveSegmentModal
+      v-model:open="saveSegmentOpen"
+      :club-id="clubStore.current?.id ?? null"
+      :filters="savedFilterSnapshot"
+      @saved="onSegmentSaved"
+    />
   </div>
 </template>
 
@@ -2251,6 +2355,9 @@ async function submit() {
 .filters__result { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); display: inline-flex; align-items: center; gap: 10px; }
 .filters__reset { background: none; border: 0; padding: 0; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--color-accent); cursor: pointer; }
 .filters__reset:hover { text-decoration: underline; }
+.filters__save { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; background: var(--color-ink); border: 1px solid var(--color-ink); border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 600; color: #fff; cursor: pointer; }
+.filters__save:hover:not(:disabled) { background: var(--color-graphite); border-color: var(--color-graphite); }
+.filters__save:disabled { opacity: 0.5; cursor: not-allowed; }
 .filters__selects { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 /* Brief 105 — custom-facet filter chips. One block per facet, options

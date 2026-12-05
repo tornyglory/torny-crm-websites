@@ -26,8 +26,11 @@ import {
   type RosterMember,
   type Season,
 } from '@torny/api-client'
+import type { Segment } from '@torny/api-client'
+import SaveSegmentModal from '@/components/SaveSegmentModal.vue'
 import { useSegments, type SegmentFilters } from '@/composables/useSegments'
 import { useMembershipTiersStore } from '@/stores/membershipTiers'
+import { useToast } from '@/composables/useToast'
 
 const props = defineProps<{
   clubId: number
@@ -39,6 +42,20 @@ const emit = defineEmits<{
 }>()
 
 const tiersStore = useMembershipTiersStore()
+const toast = useToast()
+
+// ── Save-as-segment ───────────────────────────────────────────────
+
+const saveSegmentOpen = ref(false)
+const savedSnapshot = ref<SegmentFilters>({})
+
+function openSaveSegment(): void {
+  savedSnapshot.value = { ...currentFilter.value }
+  saveSegmentOpen.value = true
+}
+function onSegmentSaved(seg: Segment): void {
+  toast.success(`Saved "${seg.name}" — available on Members + next time you compose.`)
+}
 
 // ── Filter state (matches SegmentFilters) ─────────────────────────
 
@@ -676,10 +693,27 @@ function joinedYear(m: RosterMember): string {
         <div class="cr-aud__hint">
           <div class="cr-aud__hint-head">Save this as a segment</div>
           <p>Giving it a name saves these exact filters so you can reuse them on the Members tab and next time you compose.</p>
-          <p class="cr-aud__hint-note">Saving opens the Create Segment page — your draft stays intact.</p>
+          <button
+            type="button"
+            class="cr-aud__hint-btn"
+            :disabled="total === 0 || total == null"
+            @click="openSaveSegment"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Save filter stack as segment
+          </button>
         </div>
       </aside>
     </div>
+
+    <SaveSegmentModal
+      v-model:open="saveSegmentOpen"
+      :club-id="clubId"
+      :filters="savedSnapshot"
+      @saved="onSegmentSaved"
+    />
   </div>
 </template>
 
@@ -812,10 +846,12 @@ function joinedYear(m: RosterMember): string {
 .cr-aud__num-label { font-family: var(--font-body); font-size: 13px; color: rgba(255,255,255,0.72); }
 .cr-aud__desc { font-family: var(--font-body); font-size: 12px; color: rgba(255,255,255,0.56); line-height: 1.55; margin: 0; }
 
-.cr-aud__hint { padding: 18px 20px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; display: flex; flex-direction: column; gap: 8px; }
+.cr-aud__hint { padding: 18px 20px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; display: flex; flex-direction: column; gap: 10px; }
 .cr-aud__hint-head { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-ink); }
 .cr-aud__hint p { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); line-height: 1.55; margin: 0; }
-.cr-aud__hint-note { color: var(--color-mute) !important; }
+.cr-aud__hint-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; margin-top: 4px; background: var(--color-ink); border: 1px solid var(--color-ink); border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: #fff; cursor: pointer; }
+.cr-aud__hint-btn:hover:not(:disabled) { background: var(--color-graphite); border-color: var(--color-graphite); }
+.cr-aud__hint-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Links */
 .cr-link { border: 0; background: transparent; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0; }

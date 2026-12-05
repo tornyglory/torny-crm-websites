@@ -34,6 +34,15 @@ export type {
   FacetErrorCode,
 } from './resources/customFacets'
 
+export * as segments from './resources/segments'
+export type {
+  Segment,
+  SegmentFilters,
+  SegmentCreatedBy,
+  SegmentWriteInput,
+  SegmentErrorCode,
+} from './resources/segments'
+
 export * as members from './resources/members'
 export type {
   MemberStatus,

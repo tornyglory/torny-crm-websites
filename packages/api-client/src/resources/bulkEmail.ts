@@ -30,7 +30,10 @@ export interface BulkEmailRecipientsIds {
 export interface BulkEmailRecipientsFilter {
   mode: 'filter'
   filter: {
-    status?: 'all' | 'active' | 'pending' | 'lapsed' | 'lead'
+    /** Brief 145 collapses `prospect | visitor` into `lead` server-side;
+     *  legacy aliases retained in the union so a segment stored
+     *  pre-migration still typechecks when applied as recipients. */
+    status?: 'all' | 'active' | 'pending' | 'lapsed' | 'lead' | 'prospect' | 'visitor'
     role?: 'owner' | 'admin' | 'member' | 'player'
     search?: string
     membership_type_slug?: string | string[]

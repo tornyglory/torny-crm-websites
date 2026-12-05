@@ -63,6 +63,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'dashboard', name: 'dashboard', component: () => import('@/views/dashboard/DashboardView.vue') },
       { path: 'members', name: 'members', component: () => import('@/views/members/MembersView.vue'), meta: { permission: 'members:read' } },
       { path: 'members/import', name: 'members-import', component: () => import('@/views/members/MembersImportView.vue'), meta: { permission: 'members:write' } },
+      { path: 'members/segments', name: 'members-segments', component: () => import('@/views/members/SegmentsView.vue'), meta: { permission: 'members:read' } },
       // `:tab` and `:commId` are optional. /crm/members/42 lands on the
       // default tab; /crm/members/42/communications/123 deep-links into
       // the Communications tab with thread #123 already expanded. Used

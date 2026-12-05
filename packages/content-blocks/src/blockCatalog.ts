@@ -133,9 +133,10 @@ export const BLOCK_CATALOG: Record<BlockType, BlockCatalogEntry> = {
   reviews:                  { type: 'reviews',                  category: 'commerce',    tier: 'core' },
 
   // ── Composite · Club Pillars (events + tournaments + honour board in one)
-  // Pro because it compounds three pro-tier data sources — if any of
-  // those underlying blocks ever become core, revisit this gating too.
-  clubPillars:              { type: 'clubPillars',              category: 'layout',      tier: 'pro' },
+  // Core so Starter clubs can surface the cross-category homepage
+  // wayfinder without the Pro upgrade. The three per-category
+  // workhorses stay Pro — this block just previews one item from each.
+  clubPillars:              { type: 'clubPillars',              category: 'layout',      tier: 'core' },
 }
 
 /**

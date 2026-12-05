@@ -22,13 +22,21 @@ export interface BulkEmailRecipientsIds {
 
 /** Send to everyone matching a roster filter. Same shape as
  *  `ListRosterParams` on the members resource — server resolves the
- *  filter to a concrete recipient list at send time. */
+ *  filter to a concrete recipient list at send time.
+ *
+ *  Brief 149 §5 confirms the backend accepts the same filter JSON that
+ *  segments persist, so the shape here mirrors `SegmentFilters`: tier +
+ *  season + facets + lead + exclude-revoked, not just status/role/search. */
 export interface BulkEmailRecipientsFilter {
   mode: 'filter'
   filter: {
-    status?: 'all' | 'active' | 'pending' | 'lapsed'
+    status?: 'all' | 'active' | 'pending' | 'lapsed' | 'lead'
     role?: 'owner' | 'admin' | 'member' | 'player'
     search?: string
+    membership_type_slug?: string | string[]
+    season_id?: number
+    exclude_revoked?: boolean
+    facets?: Record<string, string[]>
   }
 }
 

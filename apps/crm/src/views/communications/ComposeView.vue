@@ -17,48 +17,22 @@ import {
   ApiError,
   bulkEmail as bulkEmailApi,
   emailTemplate as emailTemplateApi,
-  members as membersApi,
   type BulkEmailInput,
   type BulkEmailRecipients,
   type BulkEmailResult,
   type EmailTemplate,
   type EmailVariable,
-  type RosterMember,
 } from '@torny/api-client'
+import ComposeRecipientsStep from '@/components/ComposeRecipientsStep.vue'
 import CrmModal from '@/components/modals/CrmModal.vue'
-import TornySelect from '@/components/TornySelect.vue'
 import { useToast } from '@/composables/useToast'
 import { useClubStore } from '@/stores/club'
-import { useMembershipTiersStore } from '@/stores/membershipTiers'
 import { sanitizeEmailHtml } from '@/utils/sanitizeHtml'
 
 const toast = useToast()
 const clubStore = useClubStore()
-const tiersStore = useMembershipTiersStore()
 const route = useRoute()
 const router = useRouter()
-
-// ── Audience presets — resolve to real filters ────────────────────
-
-interface AudienceFilter {
-  status?: 'all' | 'active' | 'pending' | 'lapsed'
-  role?: 'owner' | 'admin' | 'member' | 'player'
-  search?: string
-}
-
-interface AudiencePreset {
-  key: 'all' | 'active_players' | 'team_members' | 'admins' | 'specific'
-  label: string
-  hint: string
-  filter?: AudienceFilter
-}
-
-const PRESETS: AudiencePreset[] = [
-  { key: 'all', label: 'All members', hint: 'Everyone with an email', filter: { status: 'active' } },
-  { key: 'active_players', label: 'Active players', hint: 'Active playing members', filter: { status: 'active', role: 'player' } },
-  { key: 'team_members', label: 'Team members', hint: 'People with CRM access', filter: { status: 'active', role: 'member' } },
-  { key: 'admins', label: 'Admins', hint: 'CRM admins + owners', filter: { status: 'active', role: 'admin' } },
-]
 
 // ── State — page-level ────────────────────────────────────────────
 
@@ -85,32 +59,22 @@ function prevStep() {
   if (i > 0) step.value = STEPS[i - 1]!.key
 }
 
-const composerPreset = ref<AudiencePreset['key']>('all')
 const composerSubject = ref('')
 const composerBody = ref('')
 const composerSending = ref(false)
+
+/** Live count of recipients the filter resolves to. The child Step 1
+ *  component owns the filter state + fetching; it emits
+ *  `update:count` on every page/filter change. */
 const composerCount = ref<number | null>(null)
-const composerCountLoading = ref(false)
 
-// Specific-members mode (mode=ids)
-const composerMemberSearch = ref('')
-const composerMemberResults = ref<RosterMember[]>([])
-const composerMemberSearching = ref(false)
-const composerSelectedMembers = ref<RosterMember[]>([])
-
-/** Filters for the hand-pick picker. Default to `status=active` so a
- *  fresh open shows live members only — the compose target audience is
- *  almost always active members unless the owner explicitly widens. */
-const pickerStatus = ref<'all' | 'active' | 'pending' | 'lapsed' | 'prospect' | 'visitor'>('active')
-const pickerRole = ref<'any' | 'owner' | 'admin' | 'member' | 'player'>('any')
-/** Tier filter: numeric id, `'none'` sentinel for members with no active
- *  tier, or `'any'` for no filter. Matches `membership_type_id` wire format. */
-const pickerTier = ref<'any' | 'none' | number>('any')
-const pickerPage = ref(1)
-const pickerHasMore = ref(false)
-const pickerTotal = ref<number | null>(null)
-const pickerLoading = ref(false)
-const PICKER_PAGE_SIZE = 20
+/** Recipients payload the child emits on every filter change. Default
+ *  is an empty-filter active-members send so a brand-new campaign still
+ *  has a resolvable audience before the admin touches anything. */
+const composerRecipients = ref<BulkEmailRecipients>({
+  mode: 'filter',
+  filter: { status: 'active', exclude_revoked: true },
+})
 
 const previewDevice = ref<'desktop' | 'mobile'>('desktop')
 
@@ -190,201 +154,24 @@ function substituteTokens(html: string): string {
 
 // ── Recipient resolution ──────────────────────────────────────────
 
-const currentPreset = computed<AudiencePreset>(() => PRESETS.find(p => p.key === composerPreset.value) ?? PRESETS[0]!)
-const isSpecificMode = computed(() => composerPreset.value === 'specific')
-
-const recipients = computed<BulkEmailRecipients>(() => {
-  if (isSpecificMode.value) {
-    return { mode: 'ids', user_ids: composerSelectedMembers.value.map(m => m.user_id) }
-  }
-  return { mode: 'filter', filter: currentPreset.value.filter ?? {} }
-})
-
-/** How many members the recipient selection resolves to right now. */
-async function refreshComposerCount() {
-  const cid = clubStore.current?.id
-  if (typeof cid !== 'number') return
-
-  if (isSpecificMode.value) {
-    composerCount.value = composerSelectedMembers.value.length
-    return
-  }
-
-  composerCountLoading.value = true
-  try {
-    const filter = currentPreset.value.filter ?? {}
-    const res = await membersApi.listRoster(cid, {
-      status: filter.status ?? 'active',
-      role: filter.role,
-      limit: 1,
-      include_invites: false,
-    })
-    composerCount.value = res.pagination.total_items
-  } catch {
-    composerCount.value = null
-  } finally {
-    composerCountLoading.value = false
-  }
-}
-
-watch(composerPreset, () => { void refreshComposerCount() })
-watch(composerSelectedMembers, () => { void refreshComposerCount() }, { deep: true })
-
-// ── Member picker (specific mode) ─────────────────────────────────
-//
-// The hand-pick picker shows the full roster as a scrollable list — no
-// "type to see anything" dead state. Filters + search narrow the list;
-// pagination appends with "Show more". `membersApi.listRoster` already
-// accepts every filter we need (status / role / membership_type_id /
-// search) so this is a thin wrapper that owns pagination + append.
-
-let pickerAbort: AbortController | null = null
-
-async function loadPicker(opts: { append?: boolean } = {}): Promise<void> {
-  const cid = clubStore.current?.id
-  if (typeof cid !== 'number') return
-
-  pickerAbort?.abort()
-  pickerAbort = new AbortController()
-  pickerLoading.value = true
-  composerMemberSearching.value = !opts.append
-
-  try {
-    const page = opts.append ? pickerPage.value + 1 : 1
-    const search = composerMemberSearch.value.trim()
-    const res = await membersApi.listRoster(cid, {
-      search: search.length > 0 ? search : undefined,
-      status: pickerStatus.value,
-      role: pickerRole.value === 'any' ? undefined : pickerRole.value,
-      membership_type_id: pickerTier.value === 'any' ? undefined : pickerTier.value,
-      limit: PICKER_PAGE_SIZE,
-      page,
-      include_invites: false,
-    }, { signal: pickerAbort.signal })
-
-    composerMemberResults.value = opts.append
-      ? [...composerMemberResults.value, ...res.members]
-      : res.members
-    pickerPage.value = res.pagination.page
-    pickerHasMore.value = res.pagination.has_next_page
-    pickerTotal.value = res.pagination.total_items
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') return
-    if (err instanceof ApiError) toast.error(err.message)
-  } finally {
-    pickerLoading.value = false
-    composerMemberSearching.value = false
-  }
-}
-
-// Debounced reload on search typing (replaces old 2-char-minimum logic).
-let searchDebounce: number | null = null
-watch(composerMemberSearch, () => {
-  if (searchDebounce) window.clearTimeout(searchDebounce)
-  searchDebounce = window.setTimeout(() => { void loadPicker() }, 220)
-})
-
-// Any filter change → reset to page 1 and reload.
-watch([pickerStatus, pickerRole, pickerTier], () => {
-  void loadPicker()
-})
-
-// Entering specific mode → initial load so the list isn't blank.
-// Also hydrate tiers so the tier filter dropdown has labels.
-watch(() => composerPreset.value, (next) => {
-  if (next === 'specific') {
-    const cid = clubStore.current?.id
-    if (typeof cid === 'number') void tiersStore.fetch(cid)
-    void loadPicker()
-  }
-})
-
-// ── Filter option lists ───────────────────────────────────────────
-
-const STATUS_OPTIONS: { value: string; label: string }[] = [
-  { value: 'active',   label: 'Active' },
-  { value: 'all',      label: 'All statuses' },
-  { value: 'pending',  label: 'Pending' },
-  { value: 'lapsed',   label: 'Lapsed' },
-  { value: 'prospect', label: 'Prospects' },
-  { value: 'visitor',  label: 'Visitors' },
-]
-
-const ROLE_OPTIONS: { value: string; label: string }[] = [
-  { value: 'any',    label: 'Any role' },
-  { value: 'owner',  label: 'Owners' },
-  { value: 'admin',  label: 'Admins' },
-  { value: 'member', label: 'CRM members' },
-  { value: 'player', label: 'Players' },
-]
-
-/** Tier filter options — `'any'`, `'none'` (no tier), then every tier
- *  from the membership tiers store. Store is lazy-hydrated in the
- *  specific-mode watcher above. */
-const tierOptions = computed<{ value: string; label: string }[]>(() => {
-  const opts: { value: string; label: string }[] = [
-    { value: 'any',  label: 'Any tier' },
-    { value: 'none', label: 'No active tier' },
-  ]
-  for (const t of tiersStore.sortedTiers) {
-    opts.push({ value: String(t.id), label: t.type_name })
-  }
-  return opts
-})
-
-// TornySelect is string-typed, so wrap tier state in a string proxy.
-const pickerTierStr = computed({
-  get: (): string => pickerTier.value === 'any' || pickerTier.value === 'none'
-    ? pickerTier.value
-    : String(pickerTier.value),
-  set: (v: string) => {
-    if (v === 'any' || v === 'none') pickerTier.value = v
-    else pickerTier.value = Number(v)
-  },
-})
-
-const pickerStatusStr = computed({
-  get: (): string => pickerStatus.value,
-  set: (v: string) => { pickerStatus.value = v as typeof pickerStatus.value },
-})
-const pickerRoleStr = computed({
-  get: (): string => pickerRole.value,
-  set: (v: string) => { pickerRole.value = v as typeof pickerRole.value },
-})
-
-function toggleMember(m: RosterMember) {
-  const idx = composerSelectedMembers.value.findIndex(x => x.user_id === m.user_id)
-  if (idx >= 0) composerSelectedMembers.value.splice(idx, 1)
-  else composerSelectedMembers.value.push(m)
-}
-function isSelected(m: RosterMember): boolean {
-  return composerSelectedMembers.value.some(x => x.user_id === m.user_id)
-}
-function removeSelected(userId: number) {
-  const idx = composerSelectedMembers.value.findIndex(x => x.user_id === userId)
-  if (idx >= 0) composerSelectedMembers.value.splice(idx, 1)
-}
+const recipients = computed<BulkEmailRecipients>(() => composerRecipients.value)
 
 // ── Compose lifecycle ─────────────────────────────────────────────
 
 function openCompose() {
-  composerPreset.value = 'all'
   composerSubject.value = ''
   composerBody.value = ''
-  composerSelectedMembers.value = []
-  composerMemberSearch.value = ''
-  composerMemberResults.value = []
   composerCount.value = null
+  composerRecipients.value = {
+    mode: 'filter',
+    filter: { status: 'active', exclude_revoked: true },
+  }
   step.value = 'recipients'
   composeOpen.value = true
-  void refreshComposerCount()
 }
 
 // ── Step gating ───────────────────────────────────────────────────
-const canAdvanceRecipients = computed(() => {
-  if (isSpecificMode.value) return composerSelectedMembers.value.length > 0
-  return (composerCount.value ?? 0) > 0
-})
+const canAdvanceRecipients = computed(() => (composerCount.value ?? 0) > 0)
 const canAdvanceCompose = computed(() =>
   composerSubject.value.trim().length > 0 && composerBody.value.trim().length > 0,
 )
@@ -392,12 +179,6 @@ const subjectLen = computed(() => composerSubject.value.trim().length)
 const tokensUsed = computed(() => {
   const text = `${composerSubject.value}\n${composerBody.value}`
   return variables.value.filter(v => text.includes(v.token)).length
-})
-const previewRecipient = computed(() => {
-  if (isSpecificMode.value && composerSelectedMembers.value.length > 0) {
-    return composerSelectedMembers.value[0]!
-  }
-  return null
 })
 function closeCompose() {
   if (composerSending.value) return
@@ -440,8 +221,8 @@ function insertToken(token: string) {
 function openSend() {
   if (!composerSubject.value.trim()) { toast.error('Give it a subject.'); return }
   if (!composerBody.value.trim()) { toast.error('Add some body text.'); return }
-  if (isSpecificMode.value && composerSelectedMembers.value.length === 0) {
-    toast.error('Pick at least one member.')
+  if ((composerCount.value ?? 0) === 0) {
+    toast.error('No members match the current filters.')
     return
   }
   confirmOpen.value = true
@@ -546,119 +327,18 @@ watch(() => clubStore.current?.id, loadTemplate)
         <!-- Step canvas -->
         <main class="wz__canvas">
           <!-- ─── Step 1 · Recipients ──────────────────────── -->
-          <section v-if="step === 'recipients'" class="wz-step1">
+          <section v-if="step === 'recipients'" class="wz-step1 wz-step1--wide">
             <div class="wz-hero">
               <div class="wz-hero__eyebrow">Step 1 of 3</div>
-              <h1 class="wz-hero__title">Who are you emailing?</h1>
-              <p class="wz-hero__sub">Pick a group, slice the roster with filters, or hand-pick individuals. We'll show the exact count once you've chosen.</p>
+              <h1 class="wz-hero__title">Pick who hears about this.</h1>
+              <p class="wz-hero__sub">Start from a saved segment, filter the roster, or search for individuals. Recipients lock when you move to Content — you can come back and change them until the email goes out.</p>
             </div>
-
-            <div class="wz-tiles">
-              <button
-                v-for="p in PRESETS"
-                :key="p.key"
-                type="button"
-                class="wz-tile"
-                :class="{ 'wz-tile--active': composerPreset === p.key }"
-                @click="composerPreset = p.key"
-              >
-                <div class="wz-tile__row">
-                  <span class="wz-tile__eyebrow">{{ p.hint }}</span>
-                  <span v-if="composerPreset === p.key" class="wz-tile__check">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 4L6 11l-3-3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  </span>
-                </div>
-                <div class="wz-tile__label">{{ p.label }}</div>
-                <div class="wz-tile__meta">
-                  <template v-if="composerPreset === p.key && composerCountLoading">counting…</template>
-                  <template v-else-if="composerPreset === p.key && composerCount != null">
-                    <span class="wz-tile__count">{{ composerCount }} member{{ composerCount === 1 ? '' : 's' }}</span>
-                  </template>
-                  <template v-else>Select to count</template>
-                </div>
-              </button>
-            </div>
-
-            <!-- Hand-pick row -->
-            <button
-              type="button"
-              class="wz-handpick"
-              :class="{ 'wz-handpick--active': composerPreset === 'specific' }"
-              @click="composerPreset = 'specific'"
-            >
-              <div class="wz-handpick__text">
-                <div class="wz-handpick__title">Hand-pick specific members</div>
-                <div class="wz-handpick__hint">Search by name, email, or phone. Combine with filters later.</div>
-              </div>
-              <span class="wz-handpick__chip">
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                {{ composerPreset === 'specific' ? 'Picking…' : 'Search roster' }}
-              </span>
-            </button>
-
-            <!-- Specific-members picker: the full roster, always visible,
-                 with filter chips + search + pagination. Replaces the
-                 earlier "type ≥2 chars to see anything" dead state. -->
-            <div v-if="isSpecificMode" class="wz-picker">
-              <div class="wz-picker__input">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                <input
-                  v-model="composerMemberSearch"
-                  type="text"
-                  placeholder="Search by name, email, or phone…"
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <span v-if="composerMemberSearching" class="wz-picker__spin">…</span>
-              </div>
-
-              <div class="wz-picker__filters">
-                <TornySelect v-model="pickerStatusStr" :options="STATUS_OPTIONS" class="wz-picker__select" aria-label="Filter by status" />
-                <TornySelect v-model="pickerRoleStr"   :options="ROLE_OPTIONS"   class="wz-picker__select" aria-label="Filter by role" />
-                <TornySelect v-model="pickerTierStr"   :options="tierOptions"    class="wz-picker__select" aria-label="Filter by membership tier" />
-                <span class="wz-picker__total">
-                  <template v-if="pickerTotal != null">
-                    {{ pickerTotal }} match{{ pickerTotal === 1 ? '' : 'es' }}
-                  </template>
-                </span>
-              </div>
-
-              <ul v-if="composerMemberResults.length > 0" class="wz-picker__results">
-                <li
-                  v-for="m in composerMemberResults"
-                  :key="m.user_id"
-                  class="wz-picker__row"
-                  :class="{ 'wz-picker__row--on': isSelected(m) }"
-                  @click="toggleMember(m)"
-                >
-                  <div class="wz-picker__row-main">
-                    <div class="wz-picker__row-name">{{ m.name }}</div>
-                    <div class="wz-picker__row-email">{{ m.email ?? '—' }}</div>
-                  </div>
-                  <div class="wz-picker__row-check">{{ isSelected(m) ? '✓' : '+' }}</div>
-                </li>
-              </ul>
-              <p v-else-if="!pickerLoading" class="wz-picker__empty">
-                <template v-if="composerMemberSearch.length > 0">No matches for "{{ composerMemberSearch }}".</template>
-                <template v-else>No members match the current filters.</template>
-              </p>
-
-              <div v-if="pickerHasMore && composerMemberResults.length > 0" class="wz-picker__more-row">
-                <button type="button" class="wz-picker__more" :disabled="pickerLoading" @click="loadPicker({ append: true })">
-                  {{ pickerLoading ? 'Loading…' : 'Show more' }}
-                </button>
-              </div>
-
-              <div v-if="composerSelectedMembers.length > 0" class="wz-picker__selected">
-                <div class="wz-picker__selected-head">Selected · {{ composerSelectedMembers.length }}</div>
-                <div class="wz-picker__chips">
-                  <span v-for="m in composerSelectedMembers" :key="m.user_id" class="wz-chip">
-                    {{ m.name }}
-                    <button type="button" class="wz-chip__x" @click.stop="removeSelected(m.user_id)" aria-label="Remove">×</button>
-                  </span>
-                </div>
-              </div>
-            </div>
+            <ComposeRecipientsStep
+              v-if="clubStore.current?.id != null"
+              :club-id="clubStore.current.id"
+              @update:recipients="composerRecipients = $event"
+              @update:count="composerCount = $event"
+            />
           </section>
 
           <!-- ─── Step 2 · Compose ───────────────────────────── -->
@@ -756,10 +436,7 @@ watch(() => clubStore.current?.id, loadTemplate)
                   </div>
                   <div class="wz-preview__meta">
                     <span class="wz-preview__meta-label">To</span>
-                    <span class="wz-preview__meta-value">
-                      <template v-if="previewRecipient">{{ previewRecipient.name }} &lt;{{ previewRecipient.email ?? '—' }}&gt;</template>
-                      <template v-else>Frances Roydon-Miller &lt;frances@example.co.nz&gt;</template>
-                    </span>
+                    <span class="wz-preview__meta-value">Frances Roydon-Miller &lt;frances@example.co.nz&gt;</span>
                   </div>
                   <div class="wz-preview__meta">
                     <span class="wz-preview__meta-label">Subject</span>
@@ -961,10 +638,15 @@ watch(() => clubStore.current?.id, loadTemplate)
 .wz-step__sep { width: 120px; height: 1px; background: var(--color-hairline); margin: 14px 20px 0; align-self: flex-start; }
 
 /* Canvas */
-.wz__canvas { flex: 1; padding: 48px 32px 32px; display: flex; flex-direction: column; align-items: center; gap: 28px; background: var(--color-surface); }
+.wz__canvas { flex: 1; padding: 40px 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 28px; background: var(--color-surface); }
 .wz-step1,
 .wz-step2,
 .wz-step3 { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+
+/* Step 1 uses a 3-column layout, so let the child expand beyond the
+   800px center column. The hero stays left-aligned at full width. */
+.wz-step1--wide { max-width: 1360px; align-items: stretch; }
+.wz-step1--wide .wz-hero { max-width: 1360px; }
 
 /* Hero per step */
 .wz-hero { display: flex; flex-direction: column; gap: 10px; max-width: 800px; width: 100%; }
@@ -979,85 +661,6 @@ watch(() => clubStore.current?.id, loadTemplate)
 .wz-device { display: inline-flex; padding: 3px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 999px; }
 .wz-device button { padding: 5px 14px; background: transparent; border: 0; border-radius: 999px; cursor: pointer; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-fog); }
 .wz-device button.is-on { background: var(--color-ink); color: #fff; font-weight: 600; }
-
-/* Step 1 — tiles */
-.wz-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; max-width: 800px; width: 100%; }
-.wz-tile { display: flex; flex-direction: column; gap: 10px; padding: 24px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; color: var(--color-ink); cursor: pointer; text-align: left; transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease; }
-.wz-tile:hover { border-color: var(--color-ink); background: var(--color-surface); }
-.wz-tile--active { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
-.wz-tile--active:hover { background: var(--color-ink); color: #fff; }
-.wz-tile__row { display: flex; align-items: center; justify-content: space-between; }
-.wz-tile__eyebrow { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-fog); }
-.wz-tile--active .wz-tile__eyebrow { color: rgba(255, 255, 255, 0.6); }
-.wz-tile__check { width: 24px; height: 24px; border-radius: 999px; background: #fff; color: var(--color-ink); display: inline-flex; align-items: center; justify-content: center; }
-.wz-tile__label { font-family: var(--font-display); font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
-.wz-tile__meta { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
-.wz-tile--active .wz-tile__meta { color: rgba(255, 255, 255, 0.6); }
-.wz-tile__count { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--color-ink); letter-spacing: 0.02em; }
-.wz-tile--active .wz-tile__count { color: #fff; }
-
-/* Hand-pick row */
-.wz-handpick { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 800px; width: 100%; padding: 18px 24px; background: #fff; border: 1px dashed var(--color-hairline); border-radius: 16px; text-align: left; cursor: pointer; color: var(--color-ink); transition: border-color 0.12s ease, background 0.12s ease; }
-.wz-handpick:hover { border-color: var(--color-ink); background: var(--color-surface); }
-.wz-handpick--active { background: var(--color-ink); color: #fff; border-color: var(--color-ink); border-style: solid; }
-.wz-handpick--active:hover { background: var(--color-ink); color: #fff; }
-.wz-handpick__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.wz-handpick__title { font-family: var(--font-body); font-size: 14px; font-weight: 600; }
-.wz-handpick__hint { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
-.wz-handpick--active .wz-handpick__hint { color: rgba(255, 255, 255, 0.6); }
-.wz-handpick__chip { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px; border-radius: 999px; border: 1px solid var(--color-hairline); background: #fff; color: var(--color-ink); font-family: var(--font-body); font-size: 13px; font-weight: 600; flex-shrink: 0; }
-.wz-handpick--active .wz-handpick__chip { background: #fff; color: var(--color-ink); }
-
-/* Picker */
-.wz-picker { max-width: 800px; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; }
-.wz-picker__input { position: relative; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px 0 16px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 999px; color: var(--color-fog); }
-.wz-picker__input:focus-within { border-color: var(--color-ink); color: var(--color-ink); background: #fff; }
-.wz-picker__input input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-family: var(--font-body); font-size: 14px; color: var(--color-ink); }
-.wz-picker__spin { font-family: var(--font-mono); font-size: 12px; color: var(--color-fog); }
-.wz-picker__results { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; border: 1px solid var(--color-hairline); border-radius: 12px; overflow: hidden; }
-.wz-picker__row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; transition: background 0.12s ease; }
-.wz-picker__row + .wz-picker__row { border-top: 1px solid var(--color-hairline); }
-.wz-picker__row:hover { background: var(--color-surface); }
-.wz-picker__row--on { background: var(--color-surface); }
-.wz-picker__row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.wz-picker__row-name { font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--color-ink); }
-.wz-picker__row-email { font-family: var(--font-mono); font-size: 11px; color: var(--color-fog); }
-.wz-picker__row-check { width: 24px; height: 24px; border-radius: 999px; background: var(--color-surface); color: var(--color-fog); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 12px; }
-.wz-picker__row--on .wz-picker__row-check { background: var(--color-ink); color: #fff; }
-.wz-picker__empty { margin: 0; padding: 24px; text-align: center; font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
-
-.wz-picker__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.wz-picker__select { min-width: 150px; max-width: 200px; }
-.wz-picker__total {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-fog);
-  font-weight: 700;
-}
-
-.wz-picker__more-row { display: flex; justify-content: center; padding-top: 4px; }
-.wz-picker__more {
-  padding: 7px 18px;
-  background: #fff;
-  border: 1px solid var(--color-hairline);
-  border-radius: 999px;
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-ink);
-  cursor: pointer;
-}
-.wz-picker__more:hover:not(:disabled) { border-color: var(--color-ink); }
-.wz-picker__more:disabled { opacity: 0.5; cursor: wait; }
-.wz-picker__selected { display: flex; flex-direction: column; gap: 8px; }
-.wz-picker__selected-head { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-fog); }
-.wz-picker__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.wz-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; color: var(--color-ink); }
-.wz-chip__x { border: 0; background: transparent; color: var(--color-fog); cursor: pointer; font-size: 14px; padding: 0 4px; line-height: 1; }
-.wz-chip__x:hover { color: var(--color-ink); }
 
 /* Step 2 — editor card */
 .wz-editor { max-width: 800px; width: 100%; background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
@@ -1152,7 +755,6 @@ watch(() => clubStore.current?.id, loadTemplate)
   .wz__footer { padding: 12px 20px; flex-wrap: wrap; gap: 10px; }
   .wz__progress { padding: 20px 20px 0; }
   .wz__status { display: none; }
-  .wz-tiles { grid-template-columns: 1fr; }
   .wz-hero__title { font-size: 32px; }
   .result__stats { grid-template-columns: 1fr; }
 }

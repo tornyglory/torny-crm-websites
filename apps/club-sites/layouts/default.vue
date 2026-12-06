@@ -391,11 +391,17 @@ const footerContact = computed<FooterContact>(() => {
          by unhead on route change. `useHead` still emits equivalents into
          <head> for the SSR first paint; on client-side nav, these are the
          safety net that keeps the font loaded and :root CSS vars live
-         even if the <head> entries flicker between navs. <style> and
-         <link rel="stylesheet"> are both valid body-level content per
-         HTML5 and apply globally regardless of location in the DOM. -->
-    <component :is="'style'" v-text="themeCss" />
-    <component :is="'link'" v-if="fontsHref" rel="stylesheet" :href="fontsHref" />
+         even if the <head> entries flicker between navs.
+         Wrapped in <ClientOnly> so they skip SSR entirely — rendering
+         <style> + <link rel="stylesheet"> inside the body during SSR
+         caused hydration mismatches (Vue would then bail out + fully
+         re-render client-side, which is itself a visible flash). The
+         useHead entries carry the server paint; these mount post-
+         hydration and stay stable across every client-side nav. -->
+    <ClientOnly>
+      <component :is="'style'" v-text="themeCss" />
+      <component :is="'link'" v-if="fontsHref" rel="stylesheet" :href="fontsHref" />
+    </ClientOnly>
 
     <SiteHeader
       :club="chromeClub"

@@ -833,7 +833,7 @@ function joinFormErrorMessage(err: unknown): string {
 .jf__steps-eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--color-fog); text-transform: uppercase; }
 .jf__step { display: flex; align-items: center; gap: 12px; }
 .jf__step-marker { width: 20px; height: 20px; border-radius: 999px; background: transparent; border: 1px solid var(--color-hairline); color: var(--color-mute); font-family: var(--font-mono); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.jf__step-marker--done { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
+.jf__step-marker--done { background: var(--color-accent, var(--color-ink)); border-color: var(--color-accent, var(--color-ink)); color: #fff; }
 .jf__step-label { font-family: var(--font-body); font-size: 14px; font-weight: 600; color: var(--color-ink); }
 .jf__step-label--muted { font-weight: 500; color: var(--color-fog); }
 
@@ -936,20 +936,20 @@ function joinFormErrorMessage(err: unknown): string {
 .jf__chips { display: flex; flex-direction: row; gap: 8px; flex-wrap: wrap; }
 .jf__chip { position: relative; padding: 8px 14px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--color-graphite); cursor: pointer; transition: background 120ms, color 120ms, border-color 120ms; }
 .jf__chip:not(.jf__chip--on):hover { border-color: var(--color-ink); color: var(--color-ink); }
-.jf__chip--on { background: var(--color-ink); color: #fff; border-color: var(--color-ink); font-weight: 600; }
+.jf__chip--on { background: var(--color-accent, var(--color-ink)); color: #fff; border-color: var(--color-accent, var(--color-ink)); font-weight: 600; }
 .jf__chip--on:hover { background: var(--color-graphite); }
 
 .jf__days { display: flex; flex-direction: row; gap: 8px; flex-wrap: wrap; }
 .jf__day { padding: 10px 16px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: var(--color-fog); text-transform: uppercase; cursor: pointer; transition: background 120ms, color 120ms, border-color 120ms; }
 .jf__day:not(.jf__day--on):hover { border-color: var(--color-ink); color: var(--color-ink); }
-.jf__day--on { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+.jf__day--on { background: var(--color-accent, var(--color-ink)); color: #fff; border-color: var(--color-accent, var(--color-ink)); }
 .jf__day--on:hover { background: var(--color-graphite); }
 
 /* Consent block */
 .jf__consent { display: flex; flex-direction: column; gap: 14px; padding: 20px; background: var(--color-surface); border-radius: 14px; }
 .jf__consent-row { display: flex; align-items: flex-start; gap: 12px; font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--color-ink); line-height: 150%; cursor: pointer; }
 .jf__consent-row input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--color-hairline); background: #fff; flex-shrink: 0; margin-top: 1px; cursor: pointer; position: relative; }
-.jf__consent-row input[type="checkbox"]:checked { background: var(--color-ink); border-color: var(--color-ink); }
+.jf__consent-row input[type="checkbox"]:checked { background: var(--color-accent, var(--color-ink)); border-color: var(--color-accent, var(--color-ink)); }
 .jf__consent-row input[type="checkbox"]:checked::after { content: ''; position: absolute; top: 4px; left: 7px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .jf__consent-copy { display: flex; flex-direction: column; gap: 4px; }
 .jf__consent-hint { font-family: var(--font-body); font-size: 12px; font-weight: 400; color: var(--color-fog); line-height: 150%; }

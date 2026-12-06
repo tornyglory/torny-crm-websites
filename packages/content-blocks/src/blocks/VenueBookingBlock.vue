@@ -1162,7 +1162,7 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 .vb__step--active { color: var(--color-ink); font-weight: 600; }
 .vb__step--done { color: var(--color-fog); text-decoration: line-through; }
 .vb__step-dot { width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 1px solid var(--color-hairline); color: var(--color-mute); font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
-.vb__step--active .vb__step-dot { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+.vb__step--active .vb__step-dot { background: var(--color-accent, var(--color-ink)); color: #fff; border-color: var(--color-accent, var(--color-ink)); }
 .vb__step--done .vb__step-dot { background: var(--color-success); color: #fff; border-color: var(--color-success); }
 .vb__step-line { width: 36px; height: 1px; background: var(--color-hairline); }
 .vb__step-line--done { background: var(--color-success); }
@@ -1201,7 +1201,7 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 .vb__cal-day--free { background: #F0FDF4; }
 .vb__cal-day--full { background: #FEF2F2; color: var(--color-mute); cursor: not-allowed; }
 .vb__cal-day-sub--full { color: #B91C1C; }
-.vb__cal-day--selected { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+.vb__cal-day--selected { background: var(--color-accent, var(--color-ink)); color: #fff; border-color: var(--color-accent, var(--color-ink)); }
 .vb__cal-day--selected .vb__cal-day-sub { color: rgba(255,255,255,0.7); }
 
 /* Slot rail */
@@ -1272,7 +1272,7 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 .vb__chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .vb__chip { padding: 8px 14px; border-radius: 999px; background: transparent; border: 1px solid var(--color-hairline); font-family: var(--font-body); font-size: 13px; color: var(--color-graphite); cursor: pointer; }
 .vb__chip:hover { background: var(--color-surface); color: var(--color-ink); }
-.vb__chip--active { background: var(--color-ink); color: #fff; border-color: var(--color-ink); font-weight: 600; }
+.vb__chip--active { background: var(--color-accent, var(--color-ink)); color: #fff; border-color: var(--color-accent, var(--color-ink)); font-weight: 600; }
 /* Active chip hover — the base :hover above would otherwise swap the
  * background to light while --active keeps the text white, making the
  * label disappear. Flip to a readable outlined state. */
@@ -1283,7 +1283,7 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 .vb__stepper input { flex: 1; }
 .vb__step-btn { width: 36px; border-radius: 10px; background: #fff; border: 1px solid var(--color-hairline); cursor: pointer; font-family: var(--font-body); font-size: 16px; color: var(--color-graphite); display: inline-flex; align-items: center; justify-content: center; }
 .vb__step-btn:hover { background: var(--color-surface); }
-.vb__step-btn--dark { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+.vb__step-btn--dark { background: var(--color-accent, var(--color-ink)); color: #fff; border-color: var(--color-accent, var(--color-ink)); }
 .vb__step-btn--dark:hover { background: var(--color-graphite); }
 
 /* Add-ons */

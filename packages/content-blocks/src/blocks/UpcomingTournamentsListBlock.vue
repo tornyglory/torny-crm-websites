@@ -275,7 +275,7 @@ function href(t: PublicTournamentCard): string {
 .ut-list__progress-fill--violet { background: #7C3AED; }
 .ut-list__progress-fill--fog { background: var(--color-mute); }
 
-.ut-list__row-enter { padding: 8px 16px; background: var(--color-ink); color: #FFFFFF; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; }
+.ut-list__row-enter { padding: 8px 16px; background: var(--color-accent, var(--color-ink)); color: #FFFFFF; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; }
 .ut-list__row-enter--muted { background: transparent; color: var(--color-fog); border: 1px solid var(--color-hairline); }
 
 @media (max-width: 760px) {

@@ -429,7 +429,7 @@ function href(t: PublicTournamentCard): string {
 .tsx__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tsx__chip { padding: 6px 12px; background: #FFFFFF; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-ink); cursor: pointer; }
 .tsx__chip:hover { border-color: var(--color-mute); }
-.tsx__chip.is-on { background: var(--color-ink); color: #FFFFFF; border-color: var(--color-ink); font-weight: 600; }
+.tsx__chip.is-on { background: var(--color-accent, var(--color-ink)); color: #FFFFFF; border-color: var(--color-accent, var(--color-ink)); font-weight: 600; }
 
 .tsx__toggle { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid var(--color-hairline); cursor: pointer; }
 .tsx__toggle input { width: 16px; height: 16px; accent-color: var(--color-ink); }
@@ -514,7 +514,7 @@ function href(t: PublicTournamentCard): string {
 .tsx__row-close--mint { color: #16A34A; }
 .tsx__row-close--tangerine { color: #EA580C; }
 .tsx__row-close--fog { color: var(--color-fog); }
-.tsx__row-enter { padding: 6px 14px; background: var(--color-ink); color: #FFFFFF; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; }
+.tsx__row-enter { padding: 6px 14px; background: var(--color-accent, var(--color-ink)); color: #FFFFFF; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; }
 
 @media (max-width: 1023px) {
   .tsx { padding: 56px 20px; }

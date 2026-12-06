@@ -254,7 +254,7 @@ const bgClass = computed(() => (props.background === 'surface' ? 'ms--bg-surface
   align-items: center;
   gap: 8px;
   padding: 14px 22px;
-  background: var(--color-ink);
+  background: var(--color-accent, var(--color-ink));
   color: var(--color-ground);
   border-radius: var(--btn-radius);
   font-family: var(--font-body);

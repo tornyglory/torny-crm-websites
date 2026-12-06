@@ -462,13 +462,13 @@ function enquiryErrorMessage(err: unknown): string {
   transition: background 120ms, color 120ms, border-color 120ms;
 }
 .cf__chip:not(.cf__chip--on):hover { border-color: var(--color-ink); color: var(--color-ink); }
-.cf__chip--on { background: var(--color-ink); color: #fff; border-color: var(--color-ink); font-weight: 600; }
+.cf__chip--on { background: var(--color-accent, var(--color-ink)); color: #fff; border-color: var(--color-accent, var(--color-ink)); font-weight: 600; }
 .cf__chip--on:hover { background: var(--color-graphite); }
 
 /* Consent */
 .cf__consent { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; background: var(--color-surface); border-radius: 12px; cursor: pointer; }
 .cf__consent input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--color-hairline); background: #fff; flex-shrink: 0; margin-top: 1px; cursor: pointer; position: relative; }
-.cf__consent input[type="checkbox"]:checked { background: var(--color-ink); border-color: var(--color-ink); }
+.cf__consent input[type="checkbox"]:checked { background: var(--color-accent, var(--color-ink)); border-color: var(--color-accent, var(--color-ink)); }
 .cf__consent input[type="checkbox"]:checked::after { content: ''; position: absolute; top: 4px; left: 7px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .cf__consent-copy { display: flex; flex-direction: column; gap: 3px; font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--color-ink); line-height: 150%; }
 .cf__consent-link { font-size: 12px; font-weight: 400; color: var(--color-fog); text-decoration: underline; text-underline-offset: 3px; }

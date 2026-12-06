@@ -306,7 +306,7 @@ function toggleMute() {
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 .fbm__cta--primary {
-  background: #fff;
+  background: var(--color-ground);
   color: var(--color-ink);
 }
 .fbm__cta--primary:hover {

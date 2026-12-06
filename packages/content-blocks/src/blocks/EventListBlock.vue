@@ -245,7 +245,7 @@ function goingLabel(e: EventEntry): string {
 .evh__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .evh__chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--color-graphite); cursor: pointer; }
 .evh__chip:hover { background: #fff; }
-.evh__chip--active { background: var(--color-ink); color: #fff; border-color: var(--color-ink); font-weight: 600; }
+.evh__chip--active { background: var(--color-accent, var(--color-ink)); color: #fff; border-color: var(--color-accent, var(--color-ink)); font-weight: 600; }
 /* Active chip would otherwise go white-on-white because the base :hover
  * forces the background to #fff — keep the dark pill on hover. */
 .evh__chip--active:hover { background: var(--color-graphite); }

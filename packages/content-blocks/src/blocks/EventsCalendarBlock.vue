@@ -843,12 +843,12 @@ function spotsTaken(e: EventEntry): number {
  * would leave the text invisible when the hover tried to flip the
  * background. */
 .evc__chip:hover { background: #fff; color: var(--color-ink); border-color: var(--color-ink); }
-.evc__chip--active { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+.evc__chip--active { background: var(--color-accent, var(--color-ink)); color: #fff; border-color: var(--color-accent, var(--color-ink)); }
 .evc__chip--active:hover { background: #fff; color: var(--color-ink); border-color: var(--color-ink); }
 .evc__chip-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
 .evc__chip-count { font-family: var(--font-mono); font-size: 10px; opacity: 0.7; }
 
-.evc__ical { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--color-ink); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; }
+.evc__ical { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--color-accent, var(--color-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; }
 .evc__ical:hover { background: var(--color-graphite); }
 
 /* View toggle (Month / List) */

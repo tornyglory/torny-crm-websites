@@ -403,8 +403,17 @@ async function persistTheme(
   themeSaving.value = flag
 
   // Optimistic update — reflect the theme in the clubStore + preview
-  // iframe immediately. Even if the backend 400s (brief 153 not
-  // shipped yet), the admin can still author + preview themes locally.
+  // iframe immediately. Server echo reconciles on success; on failure
+  // we roll back to the prior state so the admin sees the save didn't
+  // stick.
+  const priorTheme = clubStore.current?.clubTheme
+    ? {
+        preset: clubStore.current.clubTheme.preset ?? null,
+        overrides: clubStore.current.clubTheme.overrides
+          ? { ...clubStore.current.clubTheme.overrides }
+          : null,
+      }
+    : null
   const mergedOverrides: Record<string, string | null> = {}
   const currOverrides = clubStore.current?.clubTheme?.overrides ?? {}
   for (const k of Object.keys(currOverrides)) {
@@ -428,31 +437,24 @@ async function persistTheme(
     },
   })
 
-  // Try to persist. On failure, leave the local state (user keeps the
-  // theme while they're editing; it'll land properly once brief 153
-  // ships).
   try {
     const res = await clubs.updateBrandAssets(clubId, { club_theme: nextTheme })
-    // Reconcile with server echo if it supports club_theme.
-    if (res.club_theme !== undefined) {
-      clubStore.setBrandAssets({
-        logoUrl: res.logo_url,
-        faviconUrl: res.favicon_url,
-        imageStyle: res.image_style,
-        brandPrimary: res.brand_primary ?? null,
-        brandAccent: res.brand_accent ?? null,
-        brandPalette: res.brand_palette ?? null,
-        clubTheme: res.club_theme ?? null,
-      })
-    }
+    // Reconcile with the server echo.
+    clubStore.setBrandAssets({
+      logoUrl: res.logo_url,
+      faviconUrl: res.favicon_url,
+      imageStyle: res.image_style,
+      brandPrimary: res.brand_primary ?? null,
+      brandAccent: res.brand_accent ?? null,
+      brandPalette: res.brand_palette ?? null,
+      clubTheme: res.club_theme ?? null,
+    })
     toast.success('Theme updated.')
   } catch (err) {
-    const msg = err instanceof ApiError
-      ? (err.status === 400
-        ? 'Theme saved locally — server persistence pending backend update.'
-        : err.message)
-      : 'Could not save theme.'
-    toast.info?.(msg) ?? toast.success(msg)
+    // Roll back the optimistic update so the admin sees the save
+    // didn't stick and can retry.
+    clubStore.setBrandAssets({ clubTheme: priorTheme })
+    toast.error(err instanceof ApiError ? err.message : 'Could not save theme.')
   } finally {
     themeSaving.value = null
   }

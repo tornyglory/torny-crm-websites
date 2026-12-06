@@ -101,6 +101,14 @@ export interface HostThemeMessage {
     fog?: string | null
     [key: string]: string | null | undefined
   } | null
+  /** Brief 153 — richer theme (preset slug + per-role overrides). The
+   *  preview resolves the preset to concrete hex, applies overrides,
+   *  and emits each role as a `--surface-*` / `--text-*` / `--accent`
+   *  CSS variable at :root so every block themes via the cascade. */
+  theme?: {
+    preset?: string | null
+    overrides?: Record<string, string | null | undefined> | null
+  } | null
 }
 
 /** Context payload carrying everything the public-site PageRenderer

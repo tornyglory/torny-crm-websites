@@ -12,6 +12,7 @@ import {
   type ClubColorScheme,
   type ClubFonts,
   type ClubPalette,
+  type ClubTheme,
   type ClubStyle,
   type ClubNavigation,
   type UserClub,
@@ -167,6 +168,7 @@ export const useClubStore = defineStore('club', () => {
         brandPrimary: pick<string | null>('brandPrimary', 'brand_primary') ?? c.brandPrimary ?? null,
         brandAccent: pick<string | null>('brandAccent', 'brand_accent') ?? c.brandAccent ?? null,
         brandPalette: pick<ClubPalette | null>('brandPalette', 'brand_palette') ?? c.brandPalette ?? null,
+        clubTheme: pick<ClubTheme | null>('clubTheme', 'club_theme') ?? c.clubTheme ?? null,
         logoUrl: pick<string | null>('logoUrl', 'logo_url') ?? c.logoUrl ?? null,
         faviconUrl: pick<string | null>('faviconUrl', 'favicon_url') ?? c.faviconUrl ?? null,
         imageStyle: pick<Club['imageStyle']>('imageStyle', 'image_style') ?? c.imageStyle,
@@ -250,6 +252,7 @@ export const useClubStore = defineStore('club', () => {
     brandPrimary?: string | null
     brandAccent?: string | null
     brandPalette?: ClubPalette | null
+    clubTheme?: ClubTheme | null
   }) {
     const c = current.value
     if (!c) return
@@ -261,6 +264,7 @@ export const useClubStore = defineStore('club', () => {
       ...(patch.brandPrimary !== undefined ? { brandPrimary: patch.brandPrimary } : {}),
       ...(patch.brandAccent !== undefined ? { brandAccent: patch.brandAccent } : {}),
       ...(patch.brandPalette !== undefined ? { brandPalette: patch.brandPalette } : {}),
+      ...(patch.clubTheme !== undefined ? { clubTheme: patch.clubTheme } : {}),
     })
   }
 

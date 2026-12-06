@@ -8,6 +8,32 @@ import { authedFetch, publicFetch } from '../http'
 
 export type ImageStyle = 'soft' | 'studio' | 'archive'
 
+/** Brief 153 — a club's full theme = a preset slug + optional
+ *  per-role overrides. Supersedes brief 152's ClubPalette but
+ *  coexists with it (ClubPalette stays for backwards compat; new UI
+ *  writes ClubTheme). PageRenderer resolves the preset to concrete
+ *  hex, applies overrides on top, and writes role tokens onto
+ *  `.page-blocks` as CSS variables. */
+export interface ClubTheme {
+  /** Slug of a THEME_PRESETS entry in `@torny/design-tokens`. Null or
+   *  unknown slug = fall back to the "classic" preset. */
+  preset?: string | null
+  /** Per-role hex overrides layered on top of the preset. Any key
+   *  absent / null = use the preset's value. */
+  overrides?: {
+    surfacePage?:   string | null
+    surfaceRaised?: string | null
+    surfaceInk?:    string | null
+    textPrimary?:   string | null
+    textMuted?:     string | null
+    border?:        string | null
+    accent?:        string | null
+    accentStrong?:  string | null
+    accentInk?:     string | null
+    [key: string]: string | null | undefined
+  } | null
+}
+
 /** Brief 152 — full site palette. Any key absent or null = fall back
  *  to the design-tokens default at render time. Lets clubs theme the
  *  entire public site (not just the accent dots) — a club picking a
@@ -15,7 +41,10 @@ export type ImageStyle = 'soft' | 'studio' | 'archive'
  *  automatically via the CSS cascade in `PageRenderer`.
  *
  *  Forward compat: unknown keys are stored + echoed by the server, so
- *  future token additions don't require a backend deploy. */
+ *  future token additions don't require a backend deploy.
+ *
+ *  Note: superseded by `ClubTheme` in brief 153 but still honoured
+ *  for pre-migration clubs. */
 export interface ClubPalette {
   /** Page / card bg. Default `#FFFFFF`. */
   ground?: string | null
@@ -44,6 +73,10 @@ export interface BrandAssetsPatch {
    *  "leave unchanged"; explicit `null` resets that token to the
    *  design-tokens default. */
   brand_palette?: ClubPalette | null
+  /** Brief 153 — the richer theme model. `preset` picks from the
+   *  THEME_PRESETS palette set; `overrides` fine-tunes individual
+   *  role tokens on top. Partial: absent = unchanged, null = reset. */
+  club_theme?: ClubTheme | null
 }
 
 export interface BrandAssetsResponse {
@@ -60,6 +93,9 @@ export interface BrandAssetsResponse {
    *  default). Absent entirely (or whole key absent) = pre-migration
    *  backend; FE treats same as all-null. */
   brand_palette?: ClubPalette | null
+  /** Brief 153 — full theme echoed on PATCH. Null = no theme set
+   *  (FE falls back to 'classic' preset). */
+  club_theme?: ClubTheme | null
 }
 
 interface Envelope<T> {

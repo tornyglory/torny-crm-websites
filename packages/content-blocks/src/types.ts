@@ -1,6 +1,6 @@
-import type { ClubPalette, PublicTournamentCard } from '@torny/api-client'
+import type { ClubPalette, ClubTheme, PublicTournamentCard } from '@torny/api-client'
 
-export type { ClubPalette }
+export type { ClubPalette, ClubTheme }
 
 export type BlockType =
   | 'hero'
@@ -1053,6 +1053,12 @@ export interface BlockContext {
    *  need to read this — they already consume design tokens via
    *  `var(--color-ink)`, `var(--color-ground)`, etc. */
   palette?: ClubPalette | null
+  /** Brief 153 — richer theme model: preset slug + per-role overrides.
+   *  Same host-emits-CSS-vars pattern as `palette` — blocks don't read
+   *  this directly, they just consume the role tokens (`--surface-page`,
+   *  `--text-primary`, `--accent`, etc.) which `PageRenderer` resolves
+   *  and writes at the page-blocks root. */
+  theme?: ClubTheme | null
   /** Tenant club id. Prefer this over slug/subdomain when filtering
    *  response data by club — it survives brief-110 slug drift and
    *  is stable across every endpoint that returns a `club` object. */

@@ -122,6 +122,12 @@ export interface SiteClub {
     fog?: string | null
     [key: string]: string | null | undefined
   } | null
+  /** Brief 153 — richer theme (preset + role overrides). PageRenderer
+   *  resolves + writes role-token CSS vars. */
+  club_theme?: {
+    preset?: string | null
+    overrides?: Record<string, string | null | undefined> | null
+  } | null
   logo_url: string | null
   favicon_url: string | null
   /** Image treatment preset (brief 79). Added to the public hydrate

@@ -15,6 +15,7 @@
  *   3. `data-image-style` body attribute (brief 79) so image-treatment
  *      CSS vars pick up the admin's chosen preset.
  */
+import { getThemePreset, ROLE_CSS_VARS, type ThemeTokens } from '@torny/design-tokens'
 import type {
   HostThemeMessage,
   PreviewFontsSpec,
@@ -147,6 +148,21 @@ export function applyTheme(msg: HostThemeMessage): void {
       if (typeof v === 'string' && v.length > 0) {
         declarations.push(`--color-${k}: ${v} !important;`)
       }
+    }
+  }
+  // Brief 153 — resolve the richer theme (preset + overrides) to role
+  // tokens + emit each one. Always emits something because an absent
+  // theme message still falls back to the "classic" preset.
+  if (msg.theme) {
+    const preset = getThemePreset(msg.theme.preset ?? null)
+    const overrides = msg.theme.overrides ?? {}
+    const resolved: ThemeTokens = { ...preset.tokens }
+    for (const k of Object.keys(resolved) as (keyof ThemeTokens)[]) {
+      const v = overrides[k]
+      if (typeof v === 'string' && v.length > 0) resolved[k] = v
+    }
+    for (const k of Object.keys(ROLE_CSS_VARS) as (keyof ThemeTokens)[]) {
+      declarations.push(`${ROLE_CSS_VARS[k]}: ${resolved[k]} !important;`)
     }
   }
 

@@ -194,6 +194,7 @@ export type {
   BrandAssetsPatch,
   BrandAssetsResponse,
   ClubPalette,
+  ClubTheme,
   ImageStyle,
   ChangeSubdomainErrorCode,
   ChangeSubdomainResult,

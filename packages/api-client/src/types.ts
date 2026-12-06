@@ -216,6 +216,9 @@ export interface Club {
    *  every block already consumes design tokens so the cascade does
    *  the themeing for free. */
   brandPalette?: import('./resources/clubs').ClubPalette | null
+  /** Brief 153 — richer theme model (preset + role overrides).
+   *  Supersedes brandPalette but coexists. */
+  clubTheme?: import('./resources/clubs').ClubTheme | null
   logoUrl?: string | null
   faviconUrl?: string | null
   /** Image treatment preset for the public site (brief 79). One of

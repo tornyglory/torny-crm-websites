@@ -15,6 +15,28 @@
   --color-accent-strong: #1E40AF;
   --color-accent-soft: #DBEAFE;
 
+  /* ────────────────────────────────────────────────────────────────
+   * Role tokens — the public contract blocks should reference.
+   *
+   * Every block's CSS uses these (e.g. `color: var(--text-primary)`)
+   * so that a club swapping their theme in Settings → Brand recolours
+   * every block via a single :root override written by PageRenderer.
+   *
+   * The `--color-*` tokens above remain as the baseline fallback so
+   * pre-migration blocks (and anything that hasn't moved to roles
+   * yet) keep rendering. Once a block is swept over to roles it
+   * themes automatically.
+   * ──────────────────────────────────────────────────────────────── */
+  --surface-page:    var(--color-ground);
+  --surface-raised:  var(--color-surface);
+  --surface-ink:     var(--color-ink);
+  --text-primary:    var(--color-ink);
+  --text-muted:      var(--color-fog);
+  --border:          var(--color-hairline);
+  --accent:          var(--color-accent);
+  --accent-strong:   var(--color-accent-strong);
+  --accent-ink:      var(--color-accent-ink);
+
   /* Sky palette (used on public sites) */
   --color-sky-1: #87CEEB;
   --color-sky-2: #98D8E8;

@@ -85,3 +85,115 @@ export type ColorToken = keyof typeof color
 export type FontToken = keyof typeof font
 export type RadiusToken = keyof typeof radius
 export type SpaceToken = keyof typeof space
+
+// ── Role tokens + theme presets (brief 153) ──────────────────────
+//
+// Blocks' CSS references `var(--surface-page)`, `var(--text-primary)`,
+// etc. — the role tokens. A club picks a theme preset in Settings and
+// `PageRenderer` writes the resolved hex onto `.page-blocks` as CSS
+// variables, so the whole site retints via the cascade.
+
+/** The eight role tokens a theme resolves to. The values on each
+ *  theme are concrete hex strings. */
+export interface ThemeTokens {
+  /** Page / section bg — the "light" surface. */
+  surfacePage:   string
+  /** Card / subtle panel bg. Sits a shade off the page. */
+  surfaceRaised: string
+  /** "Dark panel" bg + the colour the site inverts to in dark tone. */
+  surfaceInk:    string
+  /** Headings + body text. */
+  textPrimary:   string
+  /** Captions + hints + meta. */
+  textMuted:     string
+  /** Borders, dividers, card edges. */
+  border:        string
+  /** Brand splash — buttons, chips, selected states, links. */
+  accent:        string
+  /** Hover / pressed variant — auto-derived from accent if omitted. */
+  accentStrong:  string
+  /** Text colour on accent-filled buttons (usually white). */
+  accentInk:     string
+}
+
+export type ThemeTokenKey = keyof ThemeTokens
+
+/** A named preset — one of the six paired palettes clubs pick from. */
+export interface ThemePreset {
+  slug:   string
+  name:   string
+  swatch: string
+  tokens: ThemeTokens
+}
+
+export const THEME_PRESETS: readonly ThemePreset[] = [
+  {
+    slug: 'classic', name: 'Classic', swatch: '#0A0A0B',
+    tokens: {
+      surfacePage: '#FFFFFF', surfaceRaised: '#F5F5F2', surfaceInk: '#0A0A0B',
+      textPrimary: '#0A0A0B', textMuted: '#6B6B72', border: '#E7E7E1',
+      accent: '#2563EB', accentStrong: '#1E40AF', accentInk: '#FFFFFF',
+    },
+  },
+  {
+    slug: 'navy', name: 'Navy', swatch: '#0E1C3A',
+    tokens: {
+      surfacePage: '#FFFFFF', surfaceRaised: '#F3F5FA', surfaceInk: '#0E1C3A',
+      textPrimary: '#0E1C3A', textMuted: '#4C5878', border: '#D8DCE6',
+      accent: '#F59E0B', accentStrong: '#B45309', accentInk: '#FFFFFF',
+    },
+  },
+  {
+    slug: 'forest', name: 'Forest', swatch: '#152E24',
+    tokens: {
+      surfacePage: '#F8F9F6', surfaceRaised: '#F2F5F2', surfaceInk: '#152E24',
+      textPrimary: '#152E24', textMuted: '#486057', border: '#D9E2DC',
+      accent: '#D97706', accentStrong: '#B45309', accentInk: '#FFFFFF',
+    },
+  },
+  {
+    slug: 'burgundy', name: 'Burgundy', swatch: '#4B1220',
+    tokens: {
+      surfacePage: '#FAF4F4', surfaceRaised: '#F4EBEB', surfaceInk: '#4B1220',
+      textPrimary: '#4B1220', textMuted: '#7A5058', border: '#E9D8DB',
+      accent: '#C2410C', accentStrong: '#9A3412', accentInk: '#FFFFFF',
+    },
+  },
+  {
+    slug: 'sand', name: 'Sand', swatch: '#2C1F10',
+    tokens: {
+      surfacePage: '#FDF9F2', surfaceRaised: '#F3EBDC', surfaceInk: '#2C1F10',
+      textPrimary: '#2C1F10', textMuted: '#6F5A3A', border: '#E4D6BA',
+      accent: '#B45309', accentStrong: '#92400E', accentInk: '#FFFFFF',
+    },
+  },
+  {
+    slug: 'graphite', name: 'Graphite', swatch: '#25272B',
+    tokens: {
+      surfacePage: '#FAFAFA', surfaceRaised: '#F0F1F3', surfaceInk: '#25272B',
+      textPrimary: '#25272B', textMuted: '#5E6268', border: '#DADCE0',
+      accent: '#059669', accentStrong: '#047857', accentInk: '#FFFFFF',
+    },
+  },
+]
+
+/** Look up a preset by slug; falls back to `classic` for unknown slugs
+ *  so a saved theme that references a future preset doesn't crash. */
+export function getThemePreset(slug: string | null | undefined): ThemePreset {
+  return THEME_PRESETS.find((p) => p.slug === slug) ?? THEME_PRESETS[0]!
+}
+
+/** Map each role token to its emitted CSS variable name. Single source
+ *  of truth — used by PageRenderer on the public site + applyTheme in
+ *  the CRM preview iframe. */
+export const ROLE_CSS_VARS: Readonly<Record<ThemeTokenKey, string>> = {
+  surfacePage:   '--surface-page',
+  surfaceRaised: '--surface-raised',
+  surfaceInk:    '--surface-ink',
+  textPrimary:   '--text-primary',
+  textMuted:     '--text-muted',
+  border:        '--border',
+  accent:        '--accent',
+  accentStrong:  '--accent-strong',
+  accentInk:     '--accent-ink',
+}

@@ -125,6 +125,14 @@ function buildTheme(): HostThemeMessage | null {
     palette: c.brandPalette
       ? { ...c.brandPalette }
       : null,
+    // Brief 153 — richer theme model. Same shallow-copy trick to
+    // dodge Proxy structured-clone fails.
+    theme: c.clubTheme
+      ? {
+          preset: c.clubTheme.preset ?? null,
+          overrides: c.clubTheme.overrides ? { ...c.clubTheme.overrides } : null,
+        }
+      : null,
   }
   return msg
 }
@@ -151,6 +159,7 @@ watch(
     clubStore.current?.colorScheme?.slug,
     clubStore.current?.imageStyle,
     clubStore.current?.brandPalette,
+    clubStore.current?.clubTheme,
   ],
   postTheme,
   { deep: true },

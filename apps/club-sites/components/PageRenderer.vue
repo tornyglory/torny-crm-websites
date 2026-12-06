@@ -15,6 +15,7 @@
  *   </PageRenderer>
  */
 import { BlockRenderer, BLOCK_CONTEXT_KEY, type Block, type BlockContext } from '@torny/content-blocks'
+import { getThemePreset, ROLE_CSS_VARS, type ThemeTokens } from '@torny/design-tokens'
 import type { PageSlug } from '~/server/utils/tornyApi'
 
 const props = defineProps<{ slug: PageSlug }>()
@@ -123,8 +124,40 @@ function darkenOklch(hex: string, deltaL = 0.12): string {
   return `#${toHex(rC)}${toHex(gC)}${toHex(bC)}`.toUpperCase()
 }
 
+// Brief 153 — resolve the club's theme (preset + overrides). Each
+// key is a role token; the resolved value is what we emit as a CSS
+// variable at the page-blocks root. Preset tokens come first, then
+// per-role overrides win.
+interface SiteTheme {
+  preset?: string | null
+  overrides?: Record<string, string | null | undefined> | null
+}
+const theme = computed<SiteTheme>(() => {
+  const siteT = (site.value?.club as { club_theme?: SiteTheme | null } | undefined)?.club_theme
+  const clubT = (club.value as { club_theme?: SiteTheme | null } | undefined)?.club_theme
+  return siteT ?? clubT ?? {}
+})
+const resolvedTheme = computed<ThemeTokens>(() => {
+  const preset = getThemePreset(theme.value.preset ?? null)
+  const overrides = theme.value.overrides ?? {}
+  const out: ThemeTokens = { ...preset.tokens }
+  for (const k of Object.keys(out) as (keyof ThemeTokens)[]) {
+    const v = overrides[k]
+    if (typeof v === 'string' && v.length > 0) out[k] = v
+  }
+  return out
+})
+
 const paletteStyle = computed<Record<string, string>>(() => {
   const out: Record<string, string> = { '--brand': accent.value }
+
+  // Brief 153 — role tokens derived from the theme. Emitted whether
+  // or not the club explicitly saved a theme, because every club gets
+  // the "classic" preset by default.
+  const rt = resolvedTheme.value
+  for (const k of Object.keys(ROLE_CSS_VARS) as (keyof ThemeTokens)[]) {
+    out[ROLE_CSS_VARS[k]] = rt[k]
+  }
 
   // brand_primary → also override --color-accent + --color-accent-strong
   // so EVERY design-token consumer picks it up (not just the ~8 blocks
@@ -183,6 +216,8 @@ provide(BLOCK_CONTEXT_KEY, computed<BlockContext>(() => ({
   // read it directly if they ever need to (none do today — the
   // paletteStyle on .page-blocks below handles it via CSS cascade).
   palette: palette.value,
+  // Brief 153 — same pattern for the richer theme model.
+  theme: theme.value,
   membershipTiers: site.value?.membership_tiers ?? [],
   cadence: site.value?.cadence ?? null,
   firstYearDiscount: site.value?.first_year_discount ?? false,

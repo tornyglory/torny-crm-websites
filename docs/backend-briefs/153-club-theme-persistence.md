@@ -69,6 +69,24 @@ Validation:
 
 ### 3.1 `PATCH /clubs/{cid}/brand-assets`
 
+**Important** — the current request-shape validator rejects PATCH
+bodies that don't contain at least one of
+`logo_url / favicon_url / image_style / brand_primary / brand_accent /
+brand_palette`. That whitelist needs to grow to include `club_theme`
+so a theme-only PATCH passes the shape check. Observed error on the
+wire today:
+
+```json
+{
+  "status": "error",
+  "code": "nothing_to_update",
+  "message": "at least one of logo_url, favicon_url, image_style, brand_primary, brand_accent, brand_palette required"
+}
+```
+
+FE sends `{ club_theme: {...} }` with no other fields; validator
+currently 400s before the handler runs.
+
 Accept `club_theme` alongside existing fields:
 
 ```jsonc

@@ -140,31 +140,40 @@ export async function useTheme() {
       const cs = colorScheme.value
       if (cs) declarations.push(...colorSchemeDeclarations(cs))
 
-      // Brief 153 — theme wins over the legacy brand_primary / brand_accent.
-      // If a theme is saved, emit the whole role-token + legacy-alias
-      // bundle so chrome AND un-swept blocks follow the theme. When no
-      // theme is set, fall back to the legacy brand_primary override.
+      // Brief 153 — ALWAYS emit the resolved theme (role tokens +
+      // legacy aliases) so every navigation renders with the theme
+      // from the first paint. getThemePreset(null) falls back to the
+      // "classic" preset, so even clubs without a saved club_theme
+      // (and clubs whose /site is briefly null between navigations)
+      // still get a coherent palette emitted — no flash.
       const theme = (site.value?.club as { club_theme?: SiteTheme | null } | undefined)?.club_theme
         ?? (club.value as { club_theme?: SiteTheme | null } | undefined)?.club_theme
         ?? null
+      declarations.push(...themeDeclarations(theme ?? { preset: null, overrides: null }))
+
+      // Legacy brand_primary override — only when NO theme is saved.
+      // Lets pre-brief-153 clubs on just brand_primary keep their look
+      // without having to pick a theme. When a theme IS saved, it wins.
       const hasTheme = !!theme && (
         theme.preset != null
         || (theme.overrides != null && Object.keys(theme.overrides).length > 0)
       )
-      if (hasTheme) {
-        declarations.push(...themeDeclarations(theme!))
-      } else {
+      if (!hasTheme) {
         const primary = club.value?.brand_primary
-        if (primary) declarations.push(`--color-accent: ${primary} !important;`)
-        // Brief 81: secondary-accent override. Lands on --color-accent-strong
-        // (used by primary CTA buttons across the blocks) so admins see
-        // their accent on every page's main action.
-        const accent = site.value?.club?.brand_accent
-        if (accent) declarations.push(`--color-accent-strong: ${accent} !important;`)
+        if (primary) {
+          declarations.push(`--color-accent: ${primary} !important;`)
+          declarations.push(`--accent: ${primary} !important;`)
+          declarations.push(`--brand: ${primary} !important;`)
+        }
+        const accentOverride = site.value?.club?.brand_accent
+        if (accentOverride) declarations.push(`--color-accent-strong: ${accentOverride} !important;`)
       }
 
-      if (declarations.length === 0) return []
-      return [{ innerHTML: `:root { ${declarations.join(' ')} }` }]
+      // Always emit SOMETHING so the <style> tag never empties between
+      // navigations — the stable `key` + non-empty innerHTML keeps
+      // Nuxt from tearing it down + recreating on every route change
+      // (which is what was causing the grey-flash on client navigation).
+      return [{ key: 'torny-theme', innerHTML: `:root { ${declarations.join(' ')} }` }]
     }),
   })
 }

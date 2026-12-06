@@ -73,4 +73,21 @@ export default defineNuxtConfig({
   typescript: {
     strict: true,
   },
+
+  vite: {
+    build: {
+      // Disable per-route CSS code splitting. Vite's default splits
+      // each page/component's scoped CSS into its own chunk, which is
+      // lazy-loaded on nav. The gap between the new route's component
+      // mounting and its CSS chunk arriving is a visible FOUC — text
+      // paints with previous-route styles, then re-renders with the
+      // right font-weight / size when the chunk lands. That was the
+      // "thin → bold flash on every page load" bug.
+      //
+      // One bundled CSS file loads once with the app shell and applies
+      // to every route. Larger first paint, zero nav-time style loading.
+      // For a site this size the tradeoff is clearly worth it.
+      cssCodeSplit: false,
+    },
+  },
 })

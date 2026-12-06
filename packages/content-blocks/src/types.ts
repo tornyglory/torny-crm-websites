@@ -1,4 +1,6 @@
-import type { PublicTournamentCard } from '@torny/api-client'
+import type { ClubPalette, PublicTournamentCard } from '@torny/api-client'
+
+export type { ClubPalette }
 
 export type BlockType =
   | 'hero'
@@ -1043,6 +1045,14 @@ export type Block =
  */
 export interface BlockContext {
   brandPrimary?: string | null
+  /** Brief 152 — per-club site palette. When present, the host
+   *  (`apps/club-sites/components/PageRenderer.vue` on the public site,
+   *  the CRM editor preview canvas on the admin side) writes these as
+   *  `--color-*` overrides on the page-blocks wrapper so every block
+   *  inherits the theme via the CSS cascade. Blocks themselves don't
+   *  need to read this — they already consume design tokens via
+   *  `var(--color-ink)`, `var(--color-ground)`, etc. */
+  palette?: ClubPalette | null
   /** Tenant club id. Prefer this over slug/subdomain when filtering
    *  response data by club — it survives brief-110 slug drift and
    *  is stable across every endpoint that returns a `club` object. */

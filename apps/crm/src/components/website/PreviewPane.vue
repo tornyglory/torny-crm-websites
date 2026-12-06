@@ -118,6 +118,13 @@ function buildTheme(): HostThemeMessage | null {
       : null,
     colorScheme: c.colorScheme ? { tokens: { ...c.colorScheme.tokens } } : null,
     imageStyle: c.imageStyle ?? null,
+    // Brief 152 — site palette. Shallow-copy so preview iframe gets a
+    // plain object across postMessage (deep-reactive Proxies trip the
+    // structured clone). Null-coalescing leaves it absent when the
+    // club hasn't overridden anything.
+    palette: c.brandPalette
+      ? { ...c.brandPalette }
+      : null,
   }
   return msg
 }
@@ -143,6 +150,7 @@ watch(
     clubStore.current?.style?.slug,
     clubStore.current?.colorScheme?.slug,
     clubStore.current?.imageStyle,
+    clubStore.current?.brandPalette,
   ],
   postTheme,
   { deep: true },

@@ -89,6 +89,18 @@ export interface HostThemeMessage {
   /** Image treatment preset (brief 79). Written as a body attribute so
    *  the preview-wide image CSS vars resolve. */
   imageStyle?: 'soft' | 'studio' | 'archive' | null
+  /** Brief 152 — site palette overrides. Any non-null value emits a
+   *  `--color-<key>` CSS variable at the preview root so every block
+   *  themes via the cascade. Matches the brand_palette shape on the
+   *  wire. */
+  palette?: {
+    ground?: string | null
+    surface?: string | null
+    ink?: string | null
+    hairline?: string | null
+    fog?: string | null
+    [key: string]: string | null | undefined
+  } | null
 }
 
 /** Context payload carrying everything the public-site PageRenderer

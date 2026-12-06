@@ -193,6 +193,7 @@ export * as clubs from './resources/clubs'
 export type {
   BrandAssetsPatch,
   BrandAssetsResponse,
+  ClubPalette,
   ImageStyle,
   ChangeSubdomainErrorCode,
   ChangeSubdomainResult,

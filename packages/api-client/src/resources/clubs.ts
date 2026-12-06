@@ -8,6 +8,29 @@ import { authedFetch, publicFetch } from '../http'
 
 export type ImageStyle = 'soft' | 'studio' | 'archive'
 
+/** Brief 152 — full site palette. Any key absent or null = fall back
+ *  to the design-tokens default at render time. Lets clubs theme the
+ *  entire public site (not just the accent dots) — a club picking a
+ *  navy `ink` sees every dark panel + heading flip to navy
+ *  automatically via the CSS cascade in `PageRenderer`.
+ *
+ *  Forward compat: unknown keys are stored + echoed by the server, so
+ *  future token additions don't require a backend deploy. */
+export interface ClubPalette {
+  /** Page / card bg. Default `#FFFFFF`. */
+  ground?: string | null
+  /** Subtle panel / chip bg. Default `#F5F5F2`. */
+  surface?: string | null
+  /** Primary text + "dark panel" bg. Default `#0A0A0B`. */
+  ink?: string | null
+  /** Borders / hairlines. Default `#E7E7E1`. */
+  hairline?: string | null
+  /** Secondary text. Default `#6B6B72`. */
+  fog?: string | null
+  /** Forward compat — unknown token keys stored + echoed. */
+  [key: string]: string | null | undefined
+}
+
 export interface BrandAssetsPatch {
   logo_url?: string | null
   favicon_url?: string | null
@@ -17,6 +40,10 @@ export interface BrandAssetsPatch {
   brand_primary?: string | null
   /** 6-digit hex (`#RRGGBB`). Null clears the override. Brief 81. */
   brand_accent?: string | null
+  /** Brief 152 — site palette. Partial updates: any key absent means
+   *  "leave unchanged"; explicit `null` resets that token to the
+   *  design-tokens default. */
+  brand_palette?: ClubPalette | null
 }
 
 export interface BrandAssetsResponse {
@@ -28,6 +55,11 @@ export interface BrandAssetsResponse {
   /** Hex overrides — present once brief 81 ships. Null = no override. */
   brand_primary?: string | null
   brand_accent?: string | null
+  /** Brief 152 — palette echoed in full on every PATCH response. Keys
+   *  with explicit null mean "no override" (fall back to design-tokens
+   *  default). Absent entirely (or whole key absent) = pre-migration
+   *  backend; FE treats same as all-null. */
+  brand_palette?: ClubPalette | null
 }
 
 interface Envelope<T> {

@@ -345,6 +345,139 @@ watch(
   },
 )
 
+// ── Site palette (brief 152) ──────────────────────────────────────
+// Five neutral tokens — ground / surface / ink / hairline / fog —
+// override the design-tokens defaults at the tenant root so every
+// block picks them up via the CSS cascade. `brand_primary` + accent
+// keep their own card above; this card themes the neutrals.
+//
+// Null in the stored palette = "no override" (design-tokens default
+// at render). Reset button on each token sends `null` for just that
+// key, leaving the rest untouched.
+type PaletteTokenKey = 'ground' | 'surface' | 'ink' | 'hairline' | 'fog'
+interface PaletteToken {
+  key: PaletteTokenKey
+  label: string
+  hint: string
+  defaultHex: string
+}
+const PALETTE_TOKENS: readonly PaletteToken[] = [
+  { key: 'ground',   label: 'Page background',    hint: 'Behind every section — pure white or a cream paper.',   defaultHex: '#FFFFFF' },
+  { key: 'surface',  label: 'Subtle panel',        hint: 'Chip + card backgrounds. Sits a shade off the page.',   defaultHex: '#F5F5F2' },
+  { key: 'ink',      label: 'Primary + dark bg',  hint: 'Headings, body text, and the "dark panel" background.', defaultHex: '#0A0A0B' },
+  { key: 'hairline', label: 'Borders',             hint: 'Card edges, dividers, inputs.',                          defaultHex: '#E7E7E1' },
+  { key: 'fog',      label: 'Secondary text',     hint: 'Meta captions, hints, muted copy.',                      defaultHex: '#6B6B72' },
+] as const
+
+interface PaletteSwatch {
+  name: string
+  swatch: string
+  values: Record<PaletteTokenKey, string>
+}
+const PALETTE_PRESETS: readonly PaletteSwatch[] = [
+  { name: 'Ink',       swatch: '#0A0A0B', values: { ground: '#FFFFFF', surface: '#F5F5F2', ink: '#0A0A0B', hairline: '#E7E7E1', fog: '#6B6B72' } },
+  { name: 'Navy',      swatch: '#0E1C3A', values: { ground: '#FFFFFF', surface: '#F3F5FA', ink: '#0E1C3A', hairline: '#D8DCE6', fog: '#4C5878' } },
+  { name: 'Forest',    swatch: '#152E24', values: { ground: '#FFFFFF', surface: '#F2F5F2', ink: '#152E24', hairline: '#D9E2DC', fog: '#486057' } },
+  { name: 'Burgundy',  swatch: '#4B1220', values: { ground: '#FFFFFF', surface: '#FAF4F4', ink: '#4B1220', hairline: '#E9D8DB', fog: '#7A5058' } },
+  { name: 'Graphite',  swatch: '#25272B', values: { ground: '#FAFAFA', surface: '#F0F1F3', ink: '#25272B', hairline: '#DADCE0', fog: '#5E6268' } },
+  { name: 'Sand',      swatch: '#2C1F10', values: { ground: '#FDF9F2', surface: '#F3EBDC', ink: '#2C1F10', hairline: '#E4D6BA', fog: '#6F5A3A' } },
+] as const
+
+const brandPalette = ref<Record<PaletteTokenKey, string>>({
+  ground:   clubStore.current?.brandPalette?.ground   ?? '#FFFFFF',
+  surface:  clubStore.current?.brandPalette?.surface  ?? '#F5F5F2',
+  ink:      clubStore.current?.brandPalette?.ink      ?? '#0A0A0B',
+  hairline: clubStore.current?.brandPalette?.hairline ?? '#E7E7E1',
+  fog:      clubStore.current?.brandPalette?.fog      ?? '#6B6B72',
+})
+const brandPaletteOverridden = ref<Record<PaletteTokenKey, boolean>>({
+  ground:   clubStore.current?.brandPalette?.ground   != null,
+  surface:  clubStore.current?.brandPalette?.surface  != null,
+  ink:      clubStore.current?.brandPalette?.ink      != null,
+  hairline: clubStore.current?.brandPalette?.hairline != null,
+  fog:      clubStore.current?.brandPalette?.fog      != null,
+})
+const brandPaletteSaving = ref<PaletteTokenKey | 'preset' | null>(null)
+
+async function persistPalette(
+  patch: Partial<Record<PaletteTokenKey, string | null>>,
+  flag: PaletteTokenKey | 'preset',
+): Promise<void> {
+  const clubId = clubStore.current?.id
+  if (typeof clubId !== 'number') { toast.error('No active club.'); return }
+  for (const [k, v] of Object.entries(patch)) {
+    if (typeof v === 'string' && !HEX_RE.test(v)) {
+      toast.error(`${k}: must be a 6-digit hex.`)
+      return
+    }
+  }
+  brandPaletteSaving.value = flag
+  try {
+    const res = await clubs.updateBrandAssets(clubId, { brand_palette: patch })
+    clubStore.setBrandAssets({
+      logoUrl: res.logo_url,
+      faviconUrl: res.favicon_url,
+      imageStyle: res.image_style,
+      brandPrimary: res.brand_primary ?? null,
+      brandAccent: res.brand_accent ?? null,
+      brandPalette: res.brand_palette ?? null,
+    })
+    const live = res.brand_palette ?? {}
+    for (const t of PALETTE_TOKENS) {
+      const val = (live as Record<string, string | null | undefined>)[t.key]
+      brandPalette.value[t.key] = typeof val === 'string' ? val : t.defaultHex
+      brandPaletteOverridden.value[t.key] = typeof val === 'string'
+    }
+    toast.success('Palette updated.')
+  } catch (err) {
+    toast.error(err instanceof ApiError ? err.message : 'Could not save palette.')
+  } finally {
+    brandPaletteSaving.value = null
+  }
+}
+
+function onPaletteTokenChange(key: PaletteTokenKey, hex: string): void {
+  void persistPalette({ [key]: hex.toUpperCase() }, key)
+}
+function resetPaletteToken(key: PaletteTokenKey): void {
+  void persistPalette({ [key]: null }, key)
+}
+function applyPresetPalette(preset: PaletteSwatch): void {
+  void persistPalette({ ...preset.values }, 'preset')
+}
+function resetAllPalette(): void {
+  void persistPalette(
+    { ground: null, surface: null, ink: null, hairline: null, fog: null },
+    'preset',
+  )
+}
+
+const activePresetName = computed(() => {
+  for (const p of PALETTE_PRESETS) {
+    if (
+      p.values.ground   === brandPalette.value.ground &&
+      p.values.surface  === brandPalette.value.surface &&
+      p.values.ink      === brandPalette.value.ink &&
+      p.values.hairline === brandPalette.value.hairline &&
+      p.values.fog      === brandPalette.value.fog
+    ) return p.name
+  }
+  return null
+})
+
+// Keep palette refs in sync with the store on hydrateFull.
+watch(
+  () => clubStore.current?.brandPalette,
+  (p) => {
+    if (brandPaletteSaving.value) return
+    for (const t of PALETTE_TOKENS) {
+      const val = (p ?? {})[t.key as keyof typeof p]
+      brandPalette.value[t.key] = typeof val === 'string' ? val : t.defaultHex
+      brandPaletteOverridden.value[t.key] = typeof val === 'string'
+    }
+  },
+)
+
 async function persistBrandAsset(field: 'logo_url' | 'favicon_url', value: string) {
   const clubId = clubStore.current?.id
   if (typeof clubId !== 'number') {
@@ -1339,6 +1472,109 @@ function dnsCheckKind(key: string): string {
         </div>
       </div>
       <div class="ws-card">
+        <div class="ws-card__eyebrow">Site palette</div>
+        <p class="ws-image-style__lede">
+          Themes every section + every block on the public site. Pick a preset or dial each token in by hex — the whole site rebuilds in-place using the colours you pick. These are the neutrals (text, backgrounds, borders); the primary + accent above layer on top as splash colours.
+        </p>
+
+        <!-- Preset buttons -->
+        <div class="ws-palette-presets">
+          <button
+            v-for="p in PALETTE_PRESETS"
+            :key="p.name"
+            type="button"
+            class="ws-palette-preset"
+            :class="{ 'ws-palette-preset--active': activePresetName === p.name }"
+            :disabled="brandPaletteSaving === 'preset'"
+            @click="applyPresetPalette(p)"
+          >
+            <span class="ws-palette-preset__swatches">
+              <span :style="{ background: p.values.ground }"></span>
+              <span :style="{ background: p.values.surface }"></span>
+              <span :style="{ background: p.values.ink }"></span>
+              <span :style="{ background: p.values.fog }"></span>
+            </span>
+            <span class="ws-palette-preset__name">{{ p.name }}</span>
+          </button>
+        </div>
+
+        <!-- Live preview -->
+        <div class="ws-palette-preview">
+          <div
+            class="ws-palette-preview__light"
+            :style="{
+              background: brandPalette.ground,
+              borderColor: brandPalette.hairline,
+              color: brandPalette.ink,
+            }"
+          >
+            <span
+              class="ws-palette-preview__eyebrow"
+              :style="{ color: brandPalette.fog }"
+            >LIGHT SECTION</span>
+            <strong class="ws-palette-preview__title">Light panel heading.</strong>
+            <span
+              class="ws-palette-preview__body"
+              :style="{ color: brandPalette.fog }"
+            >Body copy sits in fog. Hairlines separate sections.</span>
+          </div>
+          <div
+            class="ws-palette-preview__dark"
+            :style="{
+              background: brandPalette.ink,
+              color: brandPalette.ground,
+            }"
+          >
+            <span
+              class="ws-palette-preview__eyebrow"
+              :style="{ color: brandPalette.surface, opacity: 0.6 }"
+            >DARK SECTION</span>
+            <strong class="ws-palette-preview__title">Dark panel heading.</strong>
+            <span
+              class="ws-palette-preview__body"
+              :style="{ color: brandPalette.surface, opacity: 0.72 }"
+            >Blocks that opt into the dark tone pick this up automatically.</span>
+          </div>
+        </div>
+
+        <!-- Per-token hex controls -->
+        <div class="ws-palette-tokens">
+          <div v-for="t in PALETTE_TOKENS" :key="t.key" class="ws-palette-token">
+            <input
+              type="color"
+              :value="brandPalette[t.key]"
+              :disabled="brandPaletteSaving === t.key || brandPaletteSaving === 'preset'"
+              @change="onPaletteTokenChange(t.key, ($event.target as HTMLInputElement).value)"
+            />
+            <div class="ws-palette-token__body">
+              <div class="ws-palette-token__row">
+                <span>{{ t.label }}</span>
+                <button
+                  v-if="brandPaletteOverridden[t.key]"
+                  type="button"
+                  class="ws-colour__reset"
+                  :disabled="brandPaletteSaving === t.key || brandPaletteSaving === 'preset'"
+                  @click="resetPaletteToken(t.key)"
+                >Reset</button>
+                <span v-else class="ws-colour__badge">default</span>
+              </div>
+              <span class="ws-mono">{{ brandPalette[t.key] }}</span>
+              <span class="ws-palette-token__hint">{{ t.hint }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ws-palette-foot">
+          <button
+            type="button"
+            class="ws-palette-reset-all"
+            :disabled="brandPaletteSaving != null"
+            @click="resetAllPalette"
+          >Reset all tokens to defaults</button>
+        </div>
+      </div>
+
+      <div class="ws-card">
         <div class="ws-card__eyebrow">Typography</div>
         <FontPicker
           :club-id="clubStore.current?.id ?? null"
@@ -1831,6 +2067,36 @@ function dnsCheckKind(key: string): string {
 .ws-colour__reset:disabled { opacity: 0.5; cursor: not-allowed; }
 .ws-colour__badge { padding: 2px 8px; background: var(--color-surface); border-radius: 999px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-fog); font-weight: 700; }
 
+/* Site palette (brief 152) */
+.ws-palette-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 12px; }
+.ws-palette-preset { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; background: var(--color-ground); border: 1px solid var(--color-hairline); border-radius: 12px; cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease; }
+.ws-palette-preset:hover:not(:disabled) { border-color: var(--color-ink); }
+.ws-palette-preset--active { border-color: var(--color-ink); background: var(--color-surface); }
+.ws-palette-preset:disabled { opacity: 0.5; cursor: wait; }
+.ws-palette-preset__swatches { display: flex; gap: 2px; border-radius: 8px; overflow: hidden; height: 28px; }
+.ws-palette-preset__swatches span { flex: 1; }
+.ws-palette-preset__name { font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--color-ink); text-align: left; }
+
+.ws-palette-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; border-radius: 14px; overflow: hidden; }
+.ws-palette-preview__light, .ws-palette-preview__dark { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; min-height: 120px; border: 1px solid transparent; border-radius: 12px; }
+.ws-palette-preview__light { border-color: var(--color-hairline); }
+.ws-palette-preview__eyebrow { font-family: var(--font-body); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.ws-palette-preview__title { font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
+.ws-palette-preview__body { font-family: var(--font-body); font-size: 12px; line-height: 1.5; }
+
+.ws-palette-tokens { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ws-palette-token { display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 10px; }
+.ws-palette-token input[type="color"] { width: 48px; height: 48px; padding: 0; border: 1px solid var(--color-hairline); border-radius: 10px; background: #fff; cursor: pointer; flex-shrink: 0; }
+.ws-palette-token input[type="color"]:disabled { cursor: progress; opacity: 0.6; }
+.ws-palette-token__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ws-palette-token__row { display: flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: 12px; color: var(--color-ink); font-weight: 600; }
+.ws-palette-token__hint { font-family: var(--font-body); font-size: 11px; color: var(--color-fog); line-height: 1.4; }
+
+.ws-palette-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+.ws-palette-reset-all { padding: 7px 14px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--color-fog); cursor: pointer; }
+.ws-palette-reset-all:hover:not(:disabled) { border-color: var(--color-ink); color: var(--color-ink); }
+.ws-palette-reset-all:disabled { opacity: 0.5; cursor: wait; }
+
 .ws-upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ws-upload__label { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-fog); margin-bottom: 8px; }
 .ws-upload__chip { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--color-surface); border-radius: 8px; }
@@ -2177,5 +2443,8 @@ function dnsCheckKind(key: string): string {
 
 @media (max-width: 900px) {
   .ws-colours, .ws-upload-grid { grid-template-columns: 1fr; }
+  .ws-palette-presets { grid-template-columns: repeat(3, 1fr); }
+  .ws-palette-preview { grid-template-columns: 1fr; }
+  .ws-palette-tokens { grid-template-columns: 1fr; }
 }
 </style>

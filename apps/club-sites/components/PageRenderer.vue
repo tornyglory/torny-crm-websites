@@ -57,6 +57,39 @@ const flushTop = computed<boolean>(() => {
 
 const accent = computed(() => site.value?.club.brand_primary ?? club.value?.brand_primary ?? '#2563EB')
 
+// Brief 152 — site palette. Grabbed from either /site.club or the
+// cached useClub() reference. Null keys mean "no override", so we
+// only emit a CSS variable for keys that are actual hex strings.
+// Falls back to an empty palette on pre-migration backends; the
+// design-tokens defaults then rule.
+interface SitePalette {
+  ground?: string | null
+  surface?: string | null
+  ink?: string | null
+  hairline?: string | null
+  fog?: string | null
+  [key: string]: string | null | undefined
+}
+const palette = computed<SitePalette>(() => {
+  const siteP = (site.value?.club as { brand_palette?: SitePalette | null } | undefined)?.brand_palette
+  const clubP = (club.value as { brand_palette?: SitePalette | null } | undefined)?.brand_palette
+  return siteP ?? clubP ?? {}
+})
+
+/** Map `--color-*` CSS custom-property names to the palette keys the
+ *  server sends. Any hex value → inline CSS variable. Null / missing
+ *  → not emitted (design-tokens default wins). */
+const paletteStyle = computed<Record<string, string>>(() => {
+  const out: Record<string, string> = { '--brand': accent.value }
+  const p = palette.value
+  if (p.ground)   out['--color-ground']   = p.ground
+  if (p.surface)  out['--color-surface']  = p.surface
+  if (p.ink)      out['--color-ink']      = p.ink
+  if (p.hairline) out['--color-hairline'] = p.hairline
+  if (p.fog)      out['--color-fog']      = p.fog
+  return out
+})
+
 // Provide the block context so data-hydrated blocks work without any
 // wiring at the page level. Non-data blocks ignore this.
 provide(BLOCK_CONTEXT_KEY, computed<BlockContext>(() => ({
@@ -79,6 +112,10 @@ provide(BLOCK_CONTEXT_KEY, computed<BlockContext>(() => ({
   // "pre-migration host" (key absent) and fall back to its own fetch
   // only in the latter case.
   upcomingTournaments: site.value?.upcoming_tournaments as BlockContext['upcomingTournaments'],
+  // Brief 152 — surface the palette on the context so blocks can
+  // read it directly if they ever need to (none do today — the
+  // paletteStyle on .page-blocks below handles it via CSS cascade).
+  palette: palette.value,
   membershipTiers: site.value?.membership_tiers ?? [],
   cadence: site.value?.cadence ?? null,
   firstYearDiscount: site.value?.first_year_discount ?? false,
@@ -95,7 +132,7 @@ provide(BLOCK_CONTEXT_KEY, computed<BlockContext>(() => ({
     v-if="blocks"
     class="page-blocks"
     :class="{ 'page-blocks--flush-top': flushTop }"
-    :style="{ '--brand': accent } as any"
+    :style="paletteStyle as any"
   >
     <BlockRenderer v-for="b in blocks" :key="b.id" :block="b" />
   </div>

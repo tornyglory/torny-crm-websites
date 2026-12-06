@@ -110,6 +110,18 @@ export interface SiteClub {
   /** Hex override that takes precedence over the colour scheme's
    *  secondary accent. Brief 81. Null falls back to the preset. */
   brand_accent?: string | null
+  /** Brief 152 — per-club site palette. Any key null or absent on the
+   *  wire means "no override", FE falls back to the design-tokens
+   *  default. PageRenderer writes the non-null keys as `--color-*`
+   *  CSS vars on the page-blocks wrapper so every block inherits. */
+  brand_palette?: {
+    ground?: string | null
+    surface?: string | null
+    ink?: string | null
+    hairline?: string | null
+    fog?: string | null
+    [key: string]: string | null | undefined
+  } | null
   logo_url: string | null
   favicon_url: string | null
   /** Image treatment preset (brief 79). Added to the public hydrate

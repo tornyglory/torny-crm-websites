@@ -11,6 +11,7 @@ import {
   type Club,
   type ClubColorScheme,
   type ClubFonts,
+  type ClubPalette,
   type ClubStyle,
   type ClubNavigation,
   type UserClub,
@@ -165,6 +166,7 @@ export const useClubStore = defineStore('club', () => {
         emailHandle: pick<string | null>('emailHandle', 'email_handle') ?? c.emailHandle ?? null,
         brandPrimary: pick<string | null>('brandPrimary', 'brand_primary') ?? c.brandPrimary ?? null,
         brandAccent: pick<string | null>('brandAccent', 'brand_accent') ?? c.brandAccent ?? null,
+        brandPalette: pick<ClubPalette | null>('brandPalette', 'brand_palette') ?? c.brandPalette ?? null,
         logoUrl: pick<string | null>('logoUrl', 'logo_url') ?? c.logoUrl ?? null,
         faviconUrl: pick<string | null>('faviconUrl', 'favicon_url') ?? c.faviconUrl ?? null,
         imageStyle: pick<Club['imageStyle']>('imageStyle', 'image_style') ?? c.imageStyle,
@@ -247,6 +249,7 @@ export const useClubStore = defineStore('club', () => {
     imageStyle?: 'soft' | 'studio' | 'archive'
     brandPrimary?: string | null
     brandAccent?: string | null
+    brandPalette?: ClubPalette | null
   }) {
     const c = current.value
     if (!c) return
@@ -257,6 +260,7 @@ export const useClubStore = defineStore('club', () => {
       ...(patch.imageStyle !== undefined ? { imageStyle: patch.imageStyle } : {}),
       ...(patch.brandPrimary !== undefined ? { brandPrimary: patch.brandPrimary } : {}),
       ...(patch.brandAccent !== undefined ? { brandAccent: patch.brandAccent } : {}),
+      ...(patch.brandPalette !== undefined ? { brandPalette: patch.brandPalette } : {}),
     })
   }
 

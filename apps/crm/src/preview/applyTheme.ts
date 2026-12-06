@@ -96,6 +96,19 @@ export function applyTheme(msg: HostThemeMessage): void {
   if (msg.brandAccent) {
     declarations.push(`--color-accent-strong: ${msg.brandAccent} !important;`)
   }
+  // Brief 152 — site palette. Only emit a declaration for keys with a
+  // real hex string; null / absent falls through to the design-tokens
+  // default. Keeps the editor preview visually in lockstep with the
+  // public site's cascade order.
+  if (msg.palette) {
+    const keys = ['ground', 'surface', 'ink', 'hairline', 'fog'] as const
+    for (const k of keys) {
+      const v = msg.palette[k]
+      if (typeof v === 'string' && v.length > 0) {
+        declarations.push(`--color-${k}: ${v} !important;`)
+      }
+    }
+  }
 
   // Style tag — overwrite in full. Previous editors would accumulate
   // overrides across edits; one tag kills that risk.

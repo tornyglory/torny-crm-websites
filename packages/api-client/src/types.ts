@@ -208,6 +208,14 @@ export interface Club {
   /** Optional accent-colour override. When null, public site falls
    *  back to the colour-scheme preset. Brief 81. */
   brandAccent?: string | null
+  /** Brief 152 — per-club site palette (ground / surface / ink /
+   *  hairline / fog). Any key null or absent = fall back to the
+   *  design-tokens default at render time. Lets the club theme the
+   *  entire site (not just accent dots) because `PageRenderer` writes
+   *  these onto the page-blocks wrapper as `--color-*` overrides, and
+   *  every block already consumes design tokens so the cascade does
+   *  the themeing for free. */
+  brandPalette?: import('./resources/clubs').ClubPalette | null
   logoUrl?: string | null
   faviconUrl?: string | null
   /** Image treatment preset for the public site (brief 79). One of

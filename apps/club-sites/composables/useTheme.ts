@@ -105,11 +105,40 @@ export async function useTheme() {
   // reuses this call.
   const { data: site } = await useSite()
 
-  const fonts = computed<SiteFonts | undefined>(() => site.value?.club?.fonts)
-  const style = computed<SiteStyle | undefined>(() => site.value?.club?.style)
-  const colorScheme = computed<SiteColorScheme | undefined>(() => site.value?.club?.color_scheme)
+  // ── Latched sources ────────────────────────────────────────────
+  // `useAsyncData` briefly flips `site.value` to `undefined` during
+  // client-side nav even when `getCachedData` is in play (one reactive
+  // tick between the previous key tearing down and the cache hit
+  // replacing it). If useHead's computed reads the raw `site.value`,
+  // those ticks:
+  //   1. Drop fonts → <link> removed → browser evicts the webfont →
+  //      text re-paints in system-ui (the "normal → bold" flash).
+  //   2. Drop club_theme → themeDeclarations falls back to the
+  //      "classic" preset for one tick → chrome accent flashes.
+  //
+  // Latching holds the last-known-good value so transient nulls can't
+  // regress what's in <head>. Only overwritten when a non-nullish value
+  // comes through — so a genuine theme change in the CRM still
+  // propagates, but a Nuxt-cache-refresh null doesn't.
+  const fonts = ref<SiteFonts | undefined>(site.value?.club?.fonts)
+  const style = ref<SiteStyle | undefined>(site.value?.club?.style)
+  const colorScheme = ref<SiteColorScheme | undefined>(site.value?.club?.color_scheme)
+  const favicon = ref<string | null>(site.value?.club?.favicon_url ?? null)
+  const latchedTheme = ref<SiteTheme | null>(
+    (site.value?.club as { club_theme?: SiteTheme | null } | undefined)?.club_theme
+      ?? (club.value as { club_theme?: SiteTheme | null } | undefined)?.club_theme
+      ?? null,
+  )
 
-  const favicon = computed<string | null>(() => site.value?.club?.favicon_url ?? null)
+  watch(() => site.value?.club?.fonts, (v) => { if (v) fonts.value = v })
+  watch(() => site.value?.club?.style, (v) => { if (v) style.value = v })
+  watch(() => site.value?.club?.color_scheme, (v) => { if (v) colorScheme.value = v })
+  watch(() => site.value?.club?.favicon_url, (v) => { if (v) favicon.value = v })
+  watch(
+    () => (site.value?.club as { club_theme?: SiteTheme | null } | undefined)?.club_theme
+      ?? (club.value as { club_theme?: SiteTheme | null } | undefined)?.club_theme,
+    (v) => { if (v) latchedTheme.value = v },
+  )
 
   useHead({
     link: computed(() => {
@@ -155,13 +184,11 @@ export async function useTheme() {
 
       // Brief 153 — ALWAYS emit the resolved theme (role tokens +
       // legacy aliases) so every navigation renders with the theme
-      // from the first paint. getThemePreset(null) falls back to the
-      // "classic" preset, so even clubs without a saved club_theme
-      // (and clubs whose /site is briefly null between navigations)
-      // still get a coherent palette emitted — no flash.
-      const theme = (site.value?.club as { club_theme?: SiteTheme | null } | undefined)?.club_theme
-        ?? (club.value as { club_theme?: SiteTheme | null } | undefined)?.club_theme
-        ?? null
+      // from the first paint. Reads from `latchedTheme`, not
+      // `site.value?.club?.club_theme` directly — latching stops the
+      // nav-change flash where the preset briefly falls back to
+      // "classic" during a Nuxt data-cache refresh tick.
+      const theme = latchedTheme.value
       declarations.push(...themeDeclarations(theme ?? { preset: null, overrides: null }))
 
       // Legacy brand_primary override — only when NO theme is saved.

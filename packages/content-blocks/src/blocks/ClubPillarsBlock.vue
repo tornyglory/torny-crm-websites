@@ -33,6 +33,7 @@ import {
   type ClubPillarSlotProps,
   type ClubPillarsProps,
 } from '../types'
+import { entryStatusCopy } from '../utils/tournamentStatus'
 
 const props = withDefaults(defineProps<ClubPillarsProps>(), {
   eyebrow: '',
@@ -80,45 +81,66 @@ function isDuplicate(slotIndex: number): boolean {
 
 // ── Tournaments ───────────────────────────────────────────────────
 //
-// Brief 150 live — hosts running the post-migration backend surface
-// `upcoming_tournaments[]` on `/site`, which the host maps onto
-// `BlockContext.upcomingTournaments`. We prefer the context (one less
-// network hop + SSR-correct first paint) and fall back to a direct
-// fetch only when the key is undefined (pre-migration host / cached
-// region).
+// Two-tier auto-pick so the slot never falls into the awkward
+// "nothing on right now" state when the club has anything scheduled:
+//
+//   1. Prefer `BlockContext.upcomingTournaments` — brief 150 live
+//      pushes open-entries tournaments onto `/site`, so on migrated
+//      hosts this is zero network hops and SSR-correct.
+//   2. If that's empty (either never populated on a pre-migration
+//      host, OR populated but genuinely empty because no tournament
+//      is taking entries right now), fall back to a widened fetch:
+//      next scheduled tournament regardless of entry status. Keeps
+//      the card featuring something concrete when a tournament is on
+//      the calendar but not yet open for entries.
+//
+// Honest trade-off: step 2 can show a tournament that isn't bookable
+// yet. That's fine — the card's CTA ("Enter now") stays accurate
+// because it defaults to `/tournaments/<slug>` where the detail page
+// explains the entry-window state. Better than a blank slot.
 
 const contextTournaments = computed<PublicTournamentCard[] | null>(() => {
   const rows = ctx.value?.upcomingTournaments
   return Array.isArray(rows) ? rows : null
 })
-const legacyFetched = ref<PublicTournamentCard[]>([])
+const widenedFetched = ref<PublicTournamentCard[]>([])
 const tournamentsLoading = ref(true)
 
-const tournamentRows = computed<PublicTournamentCard[]>(
-  () => contextTournaments.value ?? legacyFetched.value,
-)
+const tournamentRows = computed<PublicTournamentCard[]>(() => {
+  const ctxRows = contextTournaments.value ?? []
+  if (ctxRows.length > 0) return ctxRows
+  return widenedFetched.value
+})
 
 async function loadTournaments(): Promise<void> {
   if (!clubSlug.value) { tournamentsLoading.value = false; return }
   try {
+    // Widen the net — next scheduled, any entry status, sorted so the
+    // soonest comes first. Backend returns tournaments across every
+    // club, so filter client-side to this host.
     const res = await tournamentsApi.publicList({
-      open_only: true,
+      open_only: false,
       limit: 20,
-      sort: 'entries_close_asc',
+      sort: 'starts_asc',
     })
-    legacyFetched.value = res.tournaments.filter(
-      (t) => t.club.slug === clubSlug.value,
-    )
+    const nowIso = new Date().toISOString()
+    widenedFetched.value = res.tournaments
+      .filter((t) => t.club.slug === clubSlug.value)
+      // Drop tournaments that have already started (anything in the
+      // past doesn't belong on a "coming up" card). Keep tournaments
+      // with no starts_at — they're draft-like but at least present.
+      .filter((t) => !t.starts_at || t.starts_at >= nowIso)
   } catch {
-    legacyFetched.value = []
+    widenedFetched.value = []
   } finally {
     tournamentsLoading.value = false
   }
 }
 
 onMounted(() => {
-  // Only hit the network when context is pre-migration.
-  if (contextTournaments.value !== null) {
+  // Skip the fetch when the context already has at least one open-entries
+  // tournament — the home page doesn't need a second network hop.
+  if ((contextTournaments.value ?? []).length > 0) {
     tournamentsLoading.value = false
     return
   }
@@ -142,7 +164,13 @@ interface ResolvedHonour { kind: 'honour'; data: HonourEntry }
  *  the data-driven badges (date / prize-pool / year). */
 interface ResolvedCustom { kind: 'custom' }
 interface ResolvedEmpty { kind: 'empty' }
-type Resolved = ResolvedEvent | ResolvedTournament | ResolvedHonour | ResolvedCustom | ResolvedEmpty
+type Resolved =
+  | ResolvedEvent
+  | ResolvedTournament
+  | ResolvedHonour
+  | ResolvedCustom
+  | ResolvedEmpty
+  | { kind: 'loading' }
 
 function pickEvent(pinned: string | number | undefined): Resolved {
   const all = ctx.value?.events ?? []
@@ -158,13 +186,19 @@ function pickEvent(pinned: string | number | undefined): Resolved {
   return { kind: 'empty' }
 }
 
-function pickTournament(pinned: string | number | undefined): Resolved {
+interface ResolvedLoading { kind: 'loading' }
+
+function pickTournament(pinned: string | number | undefined): Resolved | ResolvedLoading {
   const all = tournamentRows.value
   if (pinned != null) {
     const match = all.find((t) => t.slug === String(pinned) || t.id === Number(pinned))
     if (match) return { kind: 'tournament', data: match }
   }
   if (all[0]) return { kind: 'tournament', data: all[0] }
+  // Still waiting on the widen-the-net fetch — hold off on the
+  // placeholder so the card doesn't flash "Nothing on right now"
+  // between mount and the fetch resolving.
+  if (tournamentsLoading.value) return { kind: 'loading' } as ResolvedLoading
   return { kind: 'empty' }
 }
 
@@ -282,7 +316,7 @@ const SECONDARY_CTA_DEFAULTS: Record<ClubPillarCategory, string> = {
 
 function primaryCtaFor(slot: ClubPillarSlotProps, resolved: Resolved): { label: string; href: string } | null {
   if (slot.primaryCta) return slot.primaryCta
-  if (resolved.kind === 'empty') return null
+  if (resolved.kind === 'empty' || resolved.kind === 'loading') return null
   const label = PRIMARY_CTA_DEFAULTS[slot.category]
   // `custom` means the author authored a card without live data —
   // default to the category index page so the card still links somewhere.
@@ -398,11 +432,19 @@ const isDark = computed(() => props.variant === 'dark')
             </div>
           </template>
 
-          <!-- Tournaments — big prize pool + centre/club flag -->
+          <!-- Tournaments — real entry-status badge (brief 139) + prize pool -->
           <template v-else-if="cell.resolved.kind === 'tournament'">
             <span class="cp-card__hero-badge cp-card__hero-badge--light">
-              <span class="cp-card__hero-badge-dot cp-card__hero-badge-dot--red"></span>
-              Entries open
+              <span
+                class="cp-card__hero-badge-dot"
+                :class="{
+                  'cp-card__hero-badge-dot--success': entryStatusCopy(cell.resolved.data).tone === 'success',
+                  'cp-card__hero-badge-dot--info':    entryStatusCopy(cell.resolved.data).tone === 'info',
+                  'cp-card__hero-badge-dot--red':     entryStatusCopy(cell.resolved.data).tone === 'danger',
+                  'cp-card__hero-badge-dot--muted':   ['muted'].includes(entryStatusCopy(cell.resolved.data).tone),
+                }"
+              ></span>
+              {{ entryStatusCopy(cell.resolved.data).label }}
             </span>
             <span class="cp-card__hero-badge cp-card__hero-badge--dark cp-card__hero-badge--right">
               {{ cell.resolved.data.sanctioned_by ?? (cell.resolved.data.category === 'championship' ? 'Centre event' : 'Club event') }}
@@ -433,6 +475,13 @@ const isDark = computed(() => props.variant === 'dark')
                otherwise a muted gradient. No data-badges. -->
           <template v-else-if="cell.resolved.kind === 'custom'">
             <span class="cp-card__hero-badge cp-card__hero-badge--dark">Featured</span>
+          </template>
+
+          <!-- Loading — hold off on the placeholder until the
+               widen-the-net fetch lands. Keeps the hero gradient in
+               place without any text so the layout doesn't jump. -->
+          <template v-else-if="cell.resolved.kind === 'loading'">
+            <span class="cp-card__hero-badge cp-card__hero-badge--dark">Loading…</span>
           </template>
 
           <!-- Empty — muted placeholder -->
@@ -475,6 +524,12 @@ const isDark = computed(() => props.variant === 'dark')
             <span class="cp-card__kicker">{{ cell.meta.label }}</span>
             <h3 class="cp-card__title">{{ cell.slot.titleOverride || `Featured ${cell.meta.label.toLowerCase()}` }}</h3>
             <p v-if="cell.slot.descriptionOverride" class="cp-card__desc">{{ cell.slot.descriptionOverride }}</p>
+          </template>
+
+          <!-- Loading — mute everything until the fetch resolves -->
+          <template v-else-if="cell.resolved.kind === 'loading'">
+            <span class="cp-card__kicker">{{ cell.meta.label }}</span>
+            <h3 class="cp-card__title">Loading…</h3>
           </template>
 
           <template v-else>
@@ -627,8 +682,11 @@ const isDark = computed(() => props.variant === 'dark')
 .cp-card__hero-badge--light { background: rgba(255,255,255,0.92); color: var(--color-ink, #0A0A0B); }
 .cp-card__hero-badge--dark { background: rgba(10,10,11,0.56); color: #fff; backdrop-filter: blur(8px); }
 .cp-card__hero-badge-dot { width: 5px; height: 5px; border-radius: 999px; display: inline-block; }
-.cp-card__hero-badge-dot--accent { background: var(--color-accent, #2563EB); }
-.cp-card__hero-badge-dot--red { background: var(--color-danger, #DC2F3B); }
+.cp-card__hero-badge-dot--accent  { background: var(--color-accent, #2563EB); }
+.cp-card__hero-badge-dot--red     { background: var(--color-danger, #DC2F3B); }
+.cp-card__hero-badge-dot--success { background: var(--color-success, #16A34A); }
+.cp-card__hero-badge-dot--info    { background: var(--color-accent, #2563EB); }
+.cp-card__hero-badge-dot--muted   { background: var(--color-mute, #A3A39B); }
 
 .cp-card__hero-date {
   position: absolute; right: 20px; bottom: 20px;

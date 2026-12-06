@@ -9,11 +9,18 @@
   --color-fog: #6B6B72;
   --color-mute: #A3A39B;
 
-  /* Accent */
-  --color-accent: #2563EB;
+  /* Accent — neutral grey at :root as the FOUC baseline. Every club
+   * gets a club_theme preset (default "classic") emitted by useTheme
+   * which overrides this via a scoped <style> tag. The neutral
+   * baseline means the brief first-paint before useTheme resolves
+   * reads as a muted grey rather than a loud, unrelated blue — makes
+   * the flash on navigation + hard-refresh perceptually invisible.
+   * If you need the Classic preset's blue, pick the Classic theme in
+   * Settings → Brand. */
+  --color-accent: #6B6B72;
   --color-accent-ink: #FFFFFF;
-  --color-accent-strong: #1E40AF;
-  --color-accent-soft: #DBEAFE;
+  --color-accent-strong: #4A4A50;
+  --color-accent-soft: #EAEAEA;
 
   /* ────────────────────────────────────────────────────────────────
    * Role tokens — the public contract blocks should reference.

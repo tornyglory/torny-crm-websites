@@ -582,10 +582,16 @@ const isDark = computed(() => props.variant === 'dark')
   display: flex;
   flex-direction: column;
   gap: 32px;
-  padding: 56px 40px 72px;
   background: var(--cp-bg);
-  border: 1px solid var(--cp-border);
-  border-radius: 28px;
+
+  /* Escape the PageRenderer's horizontal gutter so the panel runs
+     edge-to-edge like every other section block (Reviews, Hero,
+     MediaSplit). Padding matches the container's responsive gutter
+     so the inner content still aligns with the rest of the page. */
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  padding: 56px max(48px, calc((100vw - var(--container-content, 1280px)) / 2)) 72px;
 }
 
 .cp--dark {
@@ -623,7 +629,7 @@ const isDark = computed(() => props.variant === 'dark')
 /* Row */
 .cp__row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 @media (max-width: 899px) {
-  .cp { padding: 44px 20px 56px; border-radius: 20px; gap: 24px; }
+  .cp { padding: 44px 20px 56px; gap: 24px; }
   .cp__heading { font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
   .cp__eyebrow { font-size: 10px; }
   .cp__sub { font-size: 14px; }
@@ -650,7 +656,7 @@ const isDark = computed(() => props.variant === 'dark')
   .cp-card__secondary { padding: 12px 18px 16px; }
 }
 @media (max-width: 479px) {
-  .cp { padding: 32px 16px 44px; border-radius: 16px; }
+  .cp { padding: 32px 16px 44px; }
   .cp__heading { font-size: 28px; }
   .cp-card__hero-day,
   .cp-card__hero-prize-value,

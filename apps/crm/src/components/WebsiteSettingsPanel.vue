@@ -1419,9 +1419,9 @@ function dnsCheckKind(key: string): string {
         </div>
       </div>
       <div class="ws-card">
-        <div class="ws-card__eyebrow">Brand accents</div>
+        <div class="ws-card__eyebrow">Brand colour</div>
         <p class="ws-image-style__lede">
-          The two splash colours that tint accent dots, buttons, links, and hover states across every block. <strong>Primary</strong> is your main brand colour, <strong>accent</strong> is the secondary hover / strong variant. For the neutrals that make up the rest of the site (page background, dark panels, text, borders), use the <em>Site palette</em> card below.
+          The splash colour that tints accent dots, buttons, links, focus rings, and selected states across every block. Hover / pressed states auto-darken from your pick, so there's just one dial to turn. For the neutrals that make up the rest of the site (page background, dark panels, text, borders), use the <em>Site palette</em> card below.
         </p>
         <div class="ws-colours">
           <div class="ws-colour">
@@ -1444,28 +1444,6 @@ function dnsCheckKind(key: string): string {
                 <span v-else class="ws-colour__badge">palette default</span>
               </div>
               <span class="ws-mono">{{ brandPrimary }}</span>
-            </div>
-          </div>
-          <div class="ws-colour">
-            <input
-              type="color"
-              :value="brandAccent"
-              :disabled="brandSaving === 'accent'"
-              @change="onBrandColourChange('brand_accent', ($event.target as HTMLInputElement).value)"
-            />
-            <div class="ws-colour__body">
-              <div class="ws-colour__row">
-                <span>Accent</span>
-                <button
-                  v-if="brandAccentOverridden"
-                  type="button"
-                  class="ws-colour__reset"
-                  :disabled="brandSaving === 'accent'"
-                  @click="resetBrandColour('brand_accent')"
-                >Reset</button>
-                <span v-else class="ws-colour__badge">palette default</span>
-              </div>
-              <span class="ws-mono">{{ brandAccent }}</span>
             </div>
           </div>
         </div>

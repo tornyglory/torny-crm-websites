@@ -457,14 +457,14 @@ const isDark = computed(() => props.variant === 'dark')
             </div>
           </template>
 
-          <!-- Honour — year + trophy -->
+          <!-- Honour — year + trophy-in-badge (no more centered icon on the image) -->
           <template v-else-if="cell.resolved.kind === 'honour'">
-            <span class="cp-card__hero-badge cp-card__hero-badge--dark">Just added</span>
-            <div class="cp-card__hero-trophy">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <span class="cp-card__hero-badge cp-card__hero-badge--dark">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
               </svg>
-            </div>
+              Just added
+            </span>
             <div class="cp-card__hero-year">
               <span class="cp-card__hero-year-value">{{ cell.resolved.data.year }}</span>
               <span class="cp-card__hero-year-label">{{ cell.resolved.data.category_name }}</span>
@@ -715,11 +715,6 @@ const isDark = computed(() => props.variant === 'dark')
   color: rgba(255,255,255,0.8);
 }
 
-.cp-card__hero-trophy {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  color: #fff;
-}
-.cp-card__hero-trophy > svg { opacity: 0.9; }
 .cp-card__hero-year {
   position: absolute; left: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 2px;
 }

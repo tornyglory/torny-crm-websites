@@ -446,7 +446,8 @@ function href(t: PublicTournamentCard): string {
 /* ── Main column ─────────────────────────────────────────────── */
 .tsx__main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 
-.tsx__search { padding: 12px 16px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; gap: 10px; color: var(--text-muted); }
+.tsx__search { padding: 12px 16px; background: var(--surface-page); border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; gap: 10px; color: var(--text-muted); transition: border-color 120ms, box-shadow 120ms; }
+.tsx__search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 15%, transparent); }
 .tsx__search input { flex: 1; border: 0; outline: 0; font-family: var(--font-body); font-size: 14px; color: var(--text-primary); background: transparent; font-weight: 500; }
 .tsx__clear { padding: 4px 10px; background: var(--surface-raised); border: 0; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); letter-spacing: 0.12em; font-weight: 600; cursor: pointer; }
 

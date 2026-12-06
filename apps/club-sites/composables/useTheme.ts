@@ -7,6 +7,41 @@
 // so the head is populated before Nuxt serializes the SSR document.
 
 import type { SiteColorScheme, SiteFonts, SiteStyle } from '~/server/utils/tornyApi'
+import { getThemePreset, ROLE_CSS_VARS, type ThemeTokens } from '@torny/design-tokens'
+
+interface SiteTheme {
+  preset?: string | null
+  overrides?: Record<string, string | null | undefined> | null
+}
+
+/** Brief 153 — resolve club_theme (preset + overrides) to the full
+ *  set of CSS variable declarations. Role tokens come first; legacy
+ *  `--color-*` + `--brand` aliases are re-pointed at the resolved
+ *  theme so chrome (SiteHeader / SiteFooter / SiteMobileDrawer) and
+ *  any un-swept block tints consistently. */
+function themeDeclarations(theme: SiteTheme): string[] {
+  const preset = getThemePreset(theme.preset ?? null)
+  const overrides = theme.overrides ?? {}
+  const resolved: ThemeTokens = { ...preset.tokens }
+  for (const k of Object.keys(resolved) as (keyof ThemeTokens)[]) {
+    const v = overrides[k]
+    if (typeof v === 'string' && v.length > 0) resolved[k] = v
+  }
+  const decls: string[] = []
+  for (const k of Object.keys(ROLE_CSS_VARS) as (keyof ThemeTokens)[]) {
+    decls.push(`${ROLE_CSS_VARS[k]}: ${resolved[k]} !important;`)
+  }
+  decls.push(`--color-accent: ${resolved.accent} !important;`)
+  decls.push(`--color-accent-strong: ${resolved.accentStrong} !important;`)
+  decls.push(`--color-accent-ink: ${resolved.accentInk} !important;`)
+  decls.push(`--brand: ${resolved.accent} !important;`)
+  decls.push(`--color-ground: ${resolved.surfacePage} !important;`)
+  decls.push(`--color-surface: ${resolved.surfaceRaised} !important;`)
+  decls.push(`--color-ink: ${resolved.surfaceInk} !important;`)
+  decls.push(`--color-hairline: ${resolved.border} !important;`)
+  decls.push(`--color-fog: ${resolved.textMuted} !important;`)
+  return decls
+}
 
 function googleFontsHref(fonts: SiteFonts): string {
   const seen = new Set<string>()
@@ -121,13 +156,28 @@ export async function useTheme() {
       const cs = colorScheme.value
       if (cs) declarations.push(...colorSchemeDeclarations(cs))
 
-      const primary = club.value?.brand_primary
-      if (primary) declarations.push(`--color-accent: ${primary} !important;`)
-      // Brief 81: secondary-accent override. Lands on --color-accent-strong
-      // (used by primary CTA buttons across the blocks) so admins see
-      // their accent on every page's main action.
-      const accent = site.value?.club?.brand_accent
-      if (accent) declarations.push(`--color-accent-strong: ${accent} !important;`)
+      // Brief 153 — theme wins over the legacy brand_primary / brand_accent.
+      // If a theme is saved, emit the whole role-token + legacy-alias
+      // bundle so chrome AND un-swept blocks follow the theme. When no
+      // theme is set, fall back to the legacy brand_primary override.
+      const theme = (site.value?.club as { club_theme?: SiteTheme | null } | undefined)?.club_theme
+        ?? (club.value as { club_theme?: SiteTheme | null } | undefined)?.club_theme
+        ?? null
+      const hasTheme = !!theme && (
+        theme.preset != null
+        || (theme.overrides != null && Object.keys(theme.overrides).length > 0)
+      )
+      if (hasTheme) {
+        declarations.push(...themeDeclarations(theme!))
+      } else {
+        const primary = club.value?.brand_primary
+        if (primary) declarations.push(`--color-accent: ${primary} !important;`)
+        // Brief 81: secondary-accent override. Lands on --color-accent-strong
+        // (used by primary CTA buttons across the blocks) so admins see
+        // their accent on every page's main action.
+        const accent = site.value?.club?.brand_accent
+        if (accent) declarations.push(`--color-accent-strong: ${accent} !important;`)
+      }
 
       if (declarations.length === 0) return []
       return [{ innerHTML: `:root { ${declarations.join(' ')} }` }]

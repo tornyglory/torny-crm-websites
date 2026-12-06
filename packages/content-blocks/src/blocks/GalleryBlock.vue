@@ -28,11 +28,11 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--accent)')
 
 /** Preview colours for tiles without images — matches the CRM palette. */
 const TONE_MAP: Record<PeopleGridTone, string> = {
-  accent:    'linear-gradient(160deg, var(--color-accent, var(--color-accent)), var(--color-accent-strong, var(--color-accent-strong)))',
+  accent:    'linear-gradient(160deg, var(--color-accent, var(--accent)), var(--color-accent-strong, var(--accent-strong)))',
   ink:       'linear-gradient(160deg, #1f2b36, var(--color-ink))',
   mint:      'linear-gradient(160deg, #16A34A, #14532D)',
   tangerine: 'linear-gradient(160deg, #F97316, #C2410C)',
@@ -248,26 +248,26 @@ function onTileKey(event: KeyboardEvent, index: number): void {
   margin-right: calc(50% - 50vw);
   padding: 96px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-ground);
-  color: var(--color-ink);
+  background: var(--surface-page);
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
   gap: 48px;
 }
 
 /* Head */
-.gal__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--color-hairline); }
+.gal__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
 .gal__head-copy { display: flex; flex-direction: column; gap: 12px; }
-.gal__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--color-fog); text-transform: uppercase; }
+.gal__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
 .gal__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); flex-shrink: 0; }
-.gal__title { font-family: var(--font-display); font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--color-ink); margin: 0; }
-.gal__cta { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--color-ink); text-decoration: none; padding-bottom: 6px; border-bottom: 1px solid var(--color-ink); flex-shrink: 0; white-space: nowrap; }
+.gal__title { font-family: var(--font-display); font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; }
+.gal__cta { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--text-primary); text-decoration: none; padding-bottom: 6px; border-bottom: 1px solid var(--color-ink); flex-shrink: 0; white-space: nowrap; }
 .gal__cta:hover { color: var(--brand); border-color: var(--brand); }
 
 /* Grid — 3 columns with 220px min rows. Wide tiles span 2 columns, tall
    tiles span 2 rows; both flag together = huge feature. */
 .gal__grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 220px; gap: 16px; }
-.gal__tile { position: relative; border-radius: var(--image-radius-md, 14px); overflow: hidden; background: var(--color-surface); box-shadow: var(--image-ring, none); }
+.gal__tile { position: relative; border-radius: var(--image-radius-md, 14px); overflow: hidden; background: var(--surface-raised); box-shadow: var(--image-ring, none); }
 /* Image on a pseudo so --image-filter can run without affecting the
    caption. Brief 79. */
 .gal__tile::before {
@@ -307,7 +307,7 @@ function onTileKey(event: KeyboardEvent, index: number): void {
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
-  background: var(--color-ink);
+  background: var(--surface-ink);
   color: #fff;
   border-radius: 8px;
   font-family: var(--font-mono);
@@ -319,8 +319,8 @@ function onTileKey(event: KeyboardEvent, index: number): void {
 
 .gal__alt-sr { position: absolute; left: -9999px; }
 
-.gal__empty { padding: 48px; text-align: center; background: var(--color-surface); border: 1px dashed var(--color-hairline); border-radius: 16px; font-family: var(--font-body); color: var(--color-fog); }
-.gal__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--color-ink); margin-bottom: 6px; }
+.gal__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: 16px; font-family: var(--font-body); color: var(--text-muted); }
+.gal__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
 .gal__empty p { margin: 0; max-width: 380px; margin-left: auto; margin-right: auto; }
 
 @media (max-width: 1023px) {

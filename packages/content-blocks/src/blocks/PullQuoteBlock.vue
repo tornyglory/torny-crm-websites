@@ -45,8 +45,8 @@ const showAuthor = computed(() => Boolean(props.authorName || props.authorRole))
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
-  background: var(--color-ink);
-  color: var(--color-ground);
+  background: var(--surface-ink);
+  color: var(--surface-page);
 }
 
 .pq__inner {
@@ -65,7 +65,7 @@ const showAuthor = computed(() => Boolean(props.authorName || props.authorRole))
   font-weight: var(--weight-semibold);
   letter-spacing: 0.3em;
   line-height: 1;
-  color: var(--color-accent);
+  color: var(--accent);
 }
 
 .pq__quote {
@@ -76,7 +76,7 @@ const showAuthor = computed(() => Boolean(props.authorName || props.authorRole))
   font-weight: var(--weight-medium);
   letter-spacing: var(--track-tight);
   line-height: 120%;
-  color: var(--color-ground);
+  color: var(--surface-page);
 }
 
 .pq__author {
@@ -95,7 +95,7 @@ const showAuthor = computed(() => Boolean(props.authorName || props.authorRole))
   height: 44px;
   border-radius: var(--radius-pill);
   background: linear-gradient(135deg, #F5A623 0%, #E85D5D 100%);
-  color: var(--color-ink);
+  color: var(--text-primary);
   font-family: var(--font-display);
   font-size: 16px;
   font-weight: var(--weight-semibold);
@@ -116,7 +116,7 @@ const showAuthor = computed(() => Boolean(props.authorName || props.authorRole))
   font-size: 17px;
   font-weight: var(--weight-semibold);
   line-height: 22px;
-  color: var(--color-ground);
+  color: var(--surface-page);
 }
 .pq__author-role {
   font-family: var(--font-mono);

@@ -30,7 +30,7 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--accent)')
 
 type EventEntry = NonNullable<BlockContext['events']>[number]
 
@@ -234,18 +234,18 @@ function goingLabel(e: EventEntry): string {
 /* Head */
 .evh__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
 .evh__head-text { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
-.evh__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-fog); }
+.evh__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
 .evh__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); flex-shrink: 0; }
-.evh__heading { font-family: var(--font-display); font-size: clamp(32px, 4vw, 48px); font-weight: var(--weight-semibold, 600); letter-spacing: -0.02em; margin: 0; color: var(--color-ink); line-height: 1.05; }
+.evh__heading { font-family: var(--font-display); font-size: clamp(32px, 4vw, 48px); font-weight: var(--weight-semibold, 600); letter-spacing: -0.02em; margin: 0; color: var(--text-primary); line-height: 1.05; }
 .evh__sub { font-family: var(--font-body); font-size: 15px; color: var(--color-graphite); margin: 0; line-height: 1.55; max-width: 480px; }
-.evh__cta { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; background: var(--color-accent, var(--color-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 14px; font-weight: 600; text-decoration: none; flex-shrink: 0; }
+.evh__cta { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 14px; font-weight: 600; text-decoration: none; flex-shrink: 0; }
 .evh__cta:hover { background: var(--color-graphite); }
 
 /* Chips */
 .evh__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.evh__chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--color-graphite); cursor: pointer; }
+.evh__chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: transparent; border: 1px solid var(--border); border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--color-graphite); cursor: pointer; }
 .evh__chip:hover { background: #fff; }
-.evh__chip--active { background: var(--color-accent, var(--color-ink)); color: #fff; border-color: var(--color-accent, var(--color-ink)); font-weight: 600; }
+.evh__chip--active { background: var(--color-accent, var(--surface-ink)); color: #fff; border-color: var(--color-accent, var(--text-primary)); font-weight: 600; }
 /* Active chip would otherwise go white-on-white because the base :hover
  * forces the background to #fff — keep the dark pill on hover. */
 .evh__chip--active:hover { background: var(--color-graphite); }
@@ -253,7 +253,7 @@ function goingLabel(e: EventEntry): string {
 .evh__chip-count { font-family: var(--font-mono); font-size: 11px; opacity: 0.65; }
 
 /* Empty */
-.evh__empty { padding: 32px; text-align: center; background: var(--color-surface); border: 1px dashed var(--color-hairline); border-radius: 14px; font-family: var(--font-body); color: var(--color-fog); }
+.evh__empty { padding: 32px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: 14px; font-family: var(--font-body); color: var(--text-muted); }
 
 /* Grid */
 .evh__grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
@@ -263,31 +263,31 @@ function goingLabel(e: EventEntry): string {
 .evh__grid > li { display: flex; }
 
 /* Card */
-.ec { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 20px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; text-decoration: none; color: inherit; transition: transform 160ms, box-shadow 160ms, border-color 160ms; overflow: hidden; width: 100%; }
+.ec { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 20px; background: #fff; border: 1px solid var(--border); border-radius: 16px; text-decoration: none; color: inherit; transition: transform 160ms, box-shadow 160ms, border-color 160ms; overflow: hidden; width: 100%; }
 .ec::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--ec-from, #F5A623), var(--ec-to, #E85D5D)); }
 .ec:hover { transform: translateY(-2px); border-color: transparent; box-shadow: 0 10px 30px color-mix(in oklab, var(--ec-ring, var(--brand)) 22%, transparent); }
 
 .ec__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.ec__date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 52px; padding: 8px 4px; background: var(--color-ink); color: #fff; border-radius: 10px; box-shadow: 0 4px 12px color-mix(in oklab, var(--ec-ring, #F5A623) 25%, transparent); }
+.ec__date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 52px; padding: 8px 4px; background: var(--surface-ink); color: #fff; border-radius: 10px; box-shadow: 0 4px 12px color-mix(in oklab, var(--ec-ring, #F5A623) 25%, transparent); }
 .ec__dow { font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: 0.14em; opacity: 0.7; }
 .ec__day { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1; margin-top: 2px; }
 .ec__type { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: color-mix(in oklab, var(--ec-hue, #4B5563) 15%, #fff); color: var(--ec-hue, var(--color-graphite)); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; flex-shrink: 0; }
 .ec__type-dot { width: 5px; height: 5px; border-radius: 999px; background: currentColor; }
 
-.ec__title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--color-ink); line-height: 1.2; margin: 4px 0 0; }
+.ec__title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); line-height: 1.2; margin: 4px 0 0; }
 .ec__meta { font-family: var(--font-body); font-size: 13px; color: var(--color-graphite); line-height: 1.4; }
 .ec__sep { opacity: 0.5; margin: 0 5px; }
 
 /* `margin-top: auto` pushes the foot to the bottom of the card so short-title
  * cards share the same height as long-title ones in the row. */
-.ec__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--color-hairline); }
+.ec__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
 .ec__avatars { display: inline-flex; align-items: center; }
-.ec__avatar { width: 24px; height: 24px; border-radius: 999px; border: 2px solid #fff; background: var(--color-hairline); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 9px; font-weight: 700; margin-left: -6px; overflow: hidden; box-sizing: border-box; }
+.ec__avatar { width: 24px; height: 24px; border-radius: 999px; border: 2px solid #fff; background: var(--border); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 9px; font-weight: 700; margin-left: -6px; overflow: hidden; box-sizing: border-box; }
 .ec__avatar:first-child { margin-left: 0; }
 .ec__avatar img { width: 100%; height: 100%; object-fit: cover; filter: var(--image-filter, none); }
 .ec__going { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-graphite); flex: 1; }
-.ec__rsvp { font-family: var(--font-body); font-size: 12px; font-weight: 700; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
-.ec:hover .ec__rsvp { color: var(--ec-hue, var(--color-ink)); }
+.ec__rsvp { font-family: var(--font-body); font-size: 12px; font-weight: 700; color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.ec:hover .ec__rsvp { color: var(--ec-hue, var(--text-primary)); }
 
 @media (max-width: 1023px) {
   .evh__grid { grid-template-columns: repeat(2, 1fr); }

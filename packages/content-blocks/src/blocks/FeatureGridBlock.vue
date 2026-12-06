@@ -83,7 +83,7 @@ const gridStyle = computed(() => ({
   margin-right: calc(50% - 50vw);
   padding: 96px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-ground);
+  background: var(--surface-page);
 }
 
 .fg__head {
@@ -103,13 +103,13 @@ const gridStyle = computed(() => ({
   letter-spacing: var(--track-label);
   line-height: 16px;
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 .fg__eyebrow-dot {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--accent);
   flex-shrink: 0;
 }
 .fg__heading {
@@ -119,7 +119,7 @@ const gridStyle = computed(() => ({
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 
 .fg__grid {
@@ -147,7 +147,7 @@ const gridStyle = computed(() => ({
   border-radius: 14px;
   flex-shrink: 0;
 }
-.fg__icon--accent { background: var(--color-accent-soft); color: var(--color-accent); }
+.fg__icon--accent { background: var(--accent-soft); color: var(--accent); }
 .fg__icon--mint { background: #DCFCE7; color: var(--color-feature-mint); }
 .fg__icon--tangerine { background: #FED7AA; color: var(--color-feature-tangerine); }
 .fg__icon--violet { background: #EDE9FE; color: var(--color-feature-violet); }
@@ -161,7 +161,7 @@ const gridStyle = computed(() => ({
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: 28px;
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .fg__body {
   margin: 0;
@@ -177,13 +177,13 @@ const gridStyle = computed(() => ({
   gap: 6px;
   padding-top: 12px;
   margin-top: auto;
-  border-top: 1px solid var(--color-hairline);
+  border-top: 1px solid var(--border);
   align-self: flex-start;
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: var(--weight-medium);
   line-height: 16px;
-  color: var(--color-ink);
+  color: var(--text-primary);
   text-decoration: none;
 }
 .fg__link > span:first-child {

@@ -32,10 +32,10 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--accent)')
 
 const TONE_GRADIENTS: Record<VenueTone, string> = {
-  accent:    'linear-gradient(160deg, var(--color-accent, var(--color-accent)), var(--color-accent-strong, var(--color-accent-strong)))',
+  accent:    'linear-gradient(160deg, var(--color-accent, var(--accent)), var(--color-accent-strong, var(--accent-strong)))',
   ink:       'linear-gradient(160deg, #1f2b36, var(--color-ink))',
   mint:      'linear-gradient(160deg, #22C55E, #14532D)',
   tangerine: 'linear-gradient(160deg, #F97316, #C2410C)',
@@ -133,8 +133,8 @@ function initialsFor(name: string, initials?: string): string {
   margin-right: calc(50% - 50vw);
   padding: 72px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-ground);
-  color: var(--color-ink);
+  background: var(--surface-page);
+  color: var(--text-primary);
 }
 
 .vhh__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: stretch; min-height: 520px; }
@@ -146,11 +146,11 @@ function initialsFor(name: string, initials?: string): string {
 
 /* Left copy */
 .vhh__copy { display: flex; flex-direction: column; gap: 20px; }
-.vhh__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--color-fog); text-transform: uppercase; }
+.vhh__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
 .vhh__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); }
 /* Heading scale shared with every hero block (brief: HeroHeadingSize).
    Default is 'md'; override via the editor's size picker. */
-.vhh__title { font-family: var(--font-display); font-size: var(--h, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--color-ink); margin: 0; max-width: 528px; }
+.vhh__title { font-family: var(--font-display); font-size: var(--h, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; max-width: 528px; }
 .vhh__title--sm { --h: 48px; --h-md: 44px; --h-sm: 40px; --h-xs: 32px; }
 .vhh__title--md { --h: 72px; --h-md: 64px; --h-sm: 56px; --h-xs: 40px; }
 .vhh__title--lg { --h: 88px; --h-md: 80px; --h-sm: 64px; --h-xs: 44px; }
@@ -161,16 +161,16 @@ function initialsFor(name: string, initials?: string): string {
  * mid-page and was reading noticeably louder than its neighbours. */
 .vhh__desc { font-family: var(--font-body); font-size: 16px; font-weight: var(--weight-regular); line-height: 155%; color: var(--color-graphite); margin: 0; max-width: 520px; }
 
-.vhh__stats { list-style: none; padding: 24px 0; margin: 0; display: flex; flex-direction: row; gap: 48px; border-top: 1px solid var(--color-hairline); border-bottom: 1px solid var(--color-hairline); }
+.vhh__stats { list-style: none; padding: 24px 0; margin: 0; display: flex; flex-direction: row; gap: 48px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .vhh__stat { display: flex; flex-direction: column; gap: 4px; }
-.vhh__stat-value { font-family: var(--font-display); font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--color-ink); }
-.vhh__stat-label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: var(--color-fog); text-transform: uppercase; }
+.vhh__stat-value { font-family: var(--font-display); font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); }
+.vhh__stat-label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-muted); text-transform: uppercase; }
 
 .vhh__actions { display: flex; flex-direction: row; align-items: center; gap: 20px; margin-top: 8px; }
-.vhh__primary { display: inline-flex; align-items: center; gap: 10px; padding: 16px 28px; background: var(--color-accent, var(--color-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 15px; font-weight: 600; text-decoration: none; transition: filter 120ms; }
+.vhh__primary { display: inline-flex; align-items: center; gap: 10px; padding: 16px 28px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 15px; font-weight: 600; text-decoration: none; transition: filter 120ms; }
 .vhh__primary:hover { filter: brightness(0.92); }
 .vhh__secondary { font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--color-graphite); text-decoration: underline; text-underline-offset: 4px; }
-.vhh__secondary:hover { color: var(--color-ink); }
+.vhh__secondary:hover { color: var(--text-primary); }
 
 /* Right feature card */
 .vhh__card { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 32px; border-radius: 20px; overflow: hidden; color: #fff; min-height: 480px; }
@@ -199,7 +199,7 @@ function initialsFor(name: string, initials?: string): string {
 .vhh__card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .vhh__card-eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
 .vhh__card-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); }
-.vhh__card-badge { padding: 8px 14px; background: #fff; color: var(--color-ink); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.vhh__card-badge { padding: 8px 14px; background: #fff; color: var(--text-primary); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 
 .vhh__quote { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; background: rgba(10, 10, 11, 0.72); backdrop-filter: blur(8px); border-radius: 14px; align-self: flex-end; max-width: 340px; }
 .vhh__quote-body { font-family: var(--font-body); font-size: 14px; line-height: 155%; color: #fff; margin: 0; }
@@ -251,7 +251,7 @@ function initialsFor(name: string, initials?: string): string {
     justify-content: space-between;
     flex-wrap: nowrap;
   }
-  .vhh__stat { flex: 1; align-items: flex-start; gap: 2px; padding: 0 10px; border-left: 1px solid var(--color-hairline); }
+  .vhh__stat { flex: 1; align-items: flex-start; gap: 2px; padding: 0 10px; border-left: 1px solid var(--border); }
   .vhh__stat:first-child { padding-left: 0; border-left: 0; }
   .vhh__stat-value { font-size: 28px; letter-spacing: -0.02em; line-height: 100%; }
   .vhh__stat-label { font-size: 10px; letter-spacing: 0.08em; }
@@ -265,9 +265,9 @@ function initialsFor(name: string, initials?: string): string {
     justify-content: center;
     height: 44px;
     padding: 0 20px;
-    background: var(--color-ground);
-    color: var(--color-ink);
-    border: 1px solid var(--color-hairline);
+    background: var(--surface-page);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
     border-radius: 999px;
     font-weight: 600;
     text-decoration: none;

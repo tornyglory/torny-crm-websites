@@ -45,7 +45,7 @@ const ctx = computed<BlockContext | null>(() => {
 const clubSlug = computed<string | null>(
   () => ctx.value?.clubSubdomain ?? ctx.value?.clubSlug ?? null,
 )
-const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--accent)')
 
 // ── Position palette — shared with the honour-board / calendar system ─
 // Brief 146 — expanded to match the widened CRM position set. Gradients
@@ -312,50 +312,50 @@ function avatarPalette(m: PublicMember) {
 
 /* Head */
 .mem__head { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
-.mem__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-fog); }
+.mem__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
 .mem__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); }
-.mem__title { font-family: var(--font-display); font-size: clamp(32px, 4vw, 48px); font-weight: var(--weight-semibold, 600); letter-spacing: -0.02em; margin: 0; color: var(--color-ink); line-height: 1.05; }
+.mem__title { font-family: var(--font-display); font-size: clamp(32px, 4vw, 48px); font-weight: var(--weight-semibold, 600); letter-spacing: -0.02em; margin: 0; color: var(--text-primary); line-height: 1.05; }
 .mem__sub { font-family: var(--font-body); font-size: 15px; color: var(--color-graphite); margin: 0; max-width: 560px; line-height: 1.55; }
 
-.mem__placeholder { padding: 40px; text-align: center; background: var(--color-surface); border: 1px dashed var(--color-hairline); border-radius: 16px; font-family: var(--font-body); color: var(--color-graphite); }
-.mem__placeholder-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--color-ink); margin-bottom: 6px; }
+.mem__placeholder { padding: 40px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: 16px; font-family: var(--font-body); color: var(--color-graphite); }
+.mem__placeholder-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
 
 /* Toolbar — matches HonourBoardSearchBlock exactly */
 .mem__toolbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .mem__search { position: relative; flex: 1; min-width: 280px; }
-.mem__search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--color-fog); pointer-events: none; }
-.mem__search-input { width: 100%; padding: 12px 44px 12px 42px; border: 1px solid var(--color-hairline); border-radius: 10px; font-family: var(--font-body); font-size: 14px; background: #fff; color: var(--color-ink); box-sizing: border-box; }
+.mem__search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.mem__search-input { width: 100%; padding: 12px 44px 12px 42px; border: 1px solid var(--border); border-radius: 10px; font-family: var(--font-body); font-size: 14px; background: #fff; color: var(--text-primary); box-sizing: border-box; }
 .mem__search-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 15%, transparent); }
-.mem__search-clear { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: 0; font-size: 20px; color: var(--color-fog); cursor: pointer; padding: 0 6px; line-height: 1; }
+.mem__search-clear { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: 0; font-size: 20px; color: var(--text-muted); cursor: pointer; padding: 0 6px; line-height: 1; }
 .mem__filters { display: flex; gap: 10px; }
-.mem__select { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 10px; }
-.mem__select span { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-fog); font-weight: 700; }
-.mem__select select { border: 0; background: transparent; font-family: var(--font-body); font-size: 13px; color: var(--color-ink); font-weight: 600; cursor: pointer; }
+.mem__select { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border: 1px solid var(--border); border-radius: 10px; }
+.mem__select span { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+.mem__select select { border: 0; background: transparent; font-family: var(--font-body); font-size: 13px; color: var(--text-primary); font-weight: 600; cursor: pointer; }
 .mem__select select:focus { outline: none; }
 
 /* Empty */
-.mem__empty { padding: 40px; text-align: center; background: var(--color-surface); border: 1px dashed var(--color-hairline); border-radius: 16px; font-family: var(--font-body); color: var(--color-fog); }
-.mem__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--color-ink); margin-bottom: 6px; }
+.mem__empty { padding: 40px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: 16px; font-family: var(--font-body); color: var(--text-muted); }
+.mem__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
 .mem__empty p { margin: 0; }
 
 /* Grid */
 .mem__grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 
 /* Member card */
-.mc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 20px 20px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; text-decoration: none; color: inherit; transition: transform 160ms, box-shadow 160ms, border-color 160ms; overflow: hidden; text-align: center; }
+.mc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 20px 20px; background: #fff; border: 1px solid var(--border); border-radius: 16px; text-decoration: none; color: inherit; transition: transform 160ms, box-shadow 160ms, border-color 160ms; overflow: hidden; text-align: center; }
 .mc::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--mc-pos-from, var(--brand)), var(--mc-pos-to, var(--brand))); }
 .mc:hover { transform: translateY(-2px); border-color: transparent; box-shadow: 0 10px 30px color-mix(in oklab, var(--mc-ring, var(--brand)) 22%, transparent); }
 
 .mc__avatar { width: 72px; height: 72px; border-radius: 999px; overflow: hidden; background-image: linear-gradient(160deg, var(--mc-from, #F5A623) 0%, var(--mc-to, #E85D5D) 100%); box-shadow: 0 4px 12px color-mix(in oklab, var(--mc-ring, #F5A623) 30%, transparent); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .mc__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; filter: var(--image-filter, none); }
 
-.mc__name { font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--color-ink); letter-spacing: -0.01em; margin-top: 8px; }
+.mc__name { font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; margin-top: 8px; }
 .mc__title { font-family: var(--font-body); font-size: 13px; color: var(--color-graphite); margin-top: -2px; }
 
-.mc__foot { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--color-hairline); width: 100%; justify-content: center; flex-wrap: wrap; }
-.mc__position { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: color-mix(in oklab, var(--mc-pos-from, var(--brand)) 12%, #fff); color: var(--mc-pos-from, var(--color-ink)); font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.mc__foot { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border); width: 100%; justify-content: center; flex-wrap: wrap; }
+.mc__position { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: color-mix(in oklab, var(--mc-pos-from, var(--brand)) 12%, #fff); color: var(--mc-pos-from, var(--text-primary)); font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .mc__trophies { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: color-mix(in oklab, #F5A623 12%, #fff); color: #B45309; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; }
-.mc__since { font-family: var(--font-mono); font-size: 10px; color: var(--color-fog); letter-spacing: 0.06em; }
+.mc__since { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); letter-spacing: 0.06em; }
 
 /* Skeleton — same shape as the real card. */
 .mc--skel { pointer-events: none; }

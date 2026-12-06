@@ -39,12 +39,12 @@ const spacerStyle = computed(() => ({ height: `${props.height}px` }))
   margin-right: calc(50% - 50vw);
   padding: 40px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-ground);
+  background: var(--surface-page);
 }
 
 .dv__line {
   height: 1px;
-  background: var(--color-hairline);
+  background: var(--border);
 }
 
 .dv__label-row {
@@ -55,7 +55,7 @@ const spacerStyle = computed(() => ({ height: `${props.height}px` }))
 .dv__line-flex {
   flex: 1 1 0;
   height: 1px;
-  background: var(--color-hairline);
+  background: var(--border);
 }
 .dv__label {
   font-family: var(--font-mono);
@@ -64,7 +64,7 @@ const spacerStyle = computed(() => ({ height: `${props.height}px` }))
   letter-spacing: var(--track-label);
   line-height: 14px;
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 
 .dv__dots-row {
@@ -73,15 +73,15 @@ const spacerStyle = computed(() => ({ height: `${props.height}px` }))
   justify-content: center;
   gap: 12px;
 }
-.dv__stub { width: 32px; height: 1px; background: var(--color-hairline); flex-shrink: 0; }
+.dv__stub { width: 32px; height: 1px; background: var(--border); flex-shrink: 0; }
 .dv__dot {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-mute);
+  background: var(--text-muted);
   flex-shrink: 0;
 }
-.dv__dot--accent { background: var(--color-accent); }
+.dv__dot--accent { background: var(--accent); }
 
 .dv__spacer { width: 100%; }
 

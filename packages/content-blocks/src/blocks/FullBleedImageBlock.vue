@@ -114,7 +114,7 @@ const overlayStyle = computed(() => ({
   flex-shrink: 0;
 }
 .fbi__top-badge--green .fbi__badge-dot { background: #16A34A; }
-.fbi__top-badge--blue .fbi__badge-dot { background: var(--color-accent); }
+.fbi__top-badge--blue .fbi__badge-dot { background: var(--accent); }
 .fbi__top-badge--amber .fbi__badge-dot { background: #FDB94E; }
 
 .fbi__body {
@@ -166,8 +166,8 @@ const overlayStyle = computed(() => ({
   align-items: center;
   gap: 8px;
   padding: 16px 26px;
-  background: var(--color-ground);
-  color: var(--color-ink);
+  background: var(--surface-page);
+  color: var(--text-primary);
   border-radius: var(--btn-radius);
   font-family: var(--font-body);
   font-size: 15px;

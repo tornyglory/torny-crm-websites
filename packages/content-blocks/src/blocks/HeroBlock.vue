@@ -8,7 +8,7 @@ const bodyText = computed(() => props.description || props.subheading || '')
 const showStats = computed(() => (props.stats?.length ?? 0) > 0)
 
 const TONE_GRADIENTS: Record<NonNullable<HeroProps['cardTone']>, string> = {
-  accent:    'linear-gradient(160deg, var(--color-accent-soft), var(--color-accent) 60%, var(--color-accent-strong))',
+  accent:    'linear-gradient(160deg, var(--accent-soft), var(--accent) 60%, var(--accent-strong))',
   ink:       'linear-gradient(160deg, #4B5563, #1f2b36 60%, var(--color-ink))',
   mint:      'linear-gradient(160deg, #DCFCE7, #22C55E 60%, #14532D)',
   tangerine: 'linear-gradient(160deg, #FED7AA, #F97316 60%, #C2410C)',
@@ -99,8 +99,8 @@ function initialsFor(name: string, initials?: string): string {
 
 <style scoped>
 .hero {
-  background: var(--color-ground);
-  border-bottom: 1px solid var(--color-hairline);
+  background: var(--surface-page);
+  border-bottom: 1px solid var(--border);
   overflow: clip;
   /* Break out of the parent .page-blocks max-width and its 40px top padding
      so the hero spans the full viewport and sits flush under the site header. */
@@ -148,7 +148,7 @@ function initialsFor(name: string, initials?: string): string {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--accent);
   flex-shrink: 0;
 }
 .hero__eyebrow-text {
@@ -158,7 +158,7 @@ function initialsFor(name: string, initials?: string): string {
   letter-spacing: var(--track-label);
   line-height: 16px;
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 
 .hero__heading {
@@ -170,7 +170,7 @@ function initialsFor(name: string, initials?: string): string {
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);
-  color: var(--color-ink);
+  color: var(--text-primary);
   max-width: 528px;
 }
 .hero__heading--sm { --h: 48px; --h-md: 44px; --h-sm: 40px; --h-xs: 32px; }
@@ -201,8 +201,8 @@ function initialsFor(name: string, initials?: string): string {
   gap: 8px;
   padding: 16px 26px;
   /* Admin-overridable (brief 81) — falls back to ink. */
-  background: var(--color-accent, var(--color-ink));
-  color: var(--color-ground);
+  background: var(--color-accent, var(--surface-ink));
+  color: var(--surface-page);
   border-radius: var(--btn-radius);
   font-family: var(--font-body);
   font-size: 15px;
@@ -223,7 +223,7 @@ function initialsFor(name: string, initials?: string): string {
   font-weight: var(--weight-medium);
   letter-spacing: -0.005em;
   line-height: 18px;
-  color: var(--color-ink);
+  color: var(--text-primary);
   text-decoration: none;
 }
 
@@ -233,7 +233,7 @@ function initialsFor(name: string, initials?: string): string {
   gap: 40px;
   margin-top: 16px;
   padding-top: 40px;
-  border-top: 1px solid var(--color-hairline);
+  border-top: 1px solid var(--border);
 }
 .hero__stat {
   display: flex;
@@ -246,7 +246,7 @@ function initialsFor(name: string, initials?: string): string {
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .hero__stat-label {
   font-family: var(--font-mono);
@@ -255,12 +255,12 @@ function initialsFor(name: string, initials?: string): string {
   letter-spacing: var(--track-label);
   line-height: 14px;
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 .hero__stat-divider {
   width: 1px;
   align-self: stretch;
-  background: var(--color-hairline);
+  background: var(--border);
   flex-shrink: 0;
 }
 
@@ -328,13 +328,13 @@ function initialsFor(name: string, initials?: string): string {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent, var(--color-accent));
+  background: var(--color-accent, var(--accent));
   flex-shrink: 0;
 }
 .hero__card-badge {
   padding: 6px 14px;
   background: #fff;
-  color: var(--color-ink);
+  color: var(--text-primary);
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -370,7 +370,7 @@ function initialsFor(name: string, initials?: string): string {
   width: 32px;
   height: 32px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent, var(--color-accent));
+  background: var(--color-accent, var(--accent));
   color: #fff;
   display: inline-flex;
   align-items: center;

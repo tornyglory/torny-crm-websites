@@ -55,7 +55,7 @@ function yearToneClass(tone: string | undefined): string {
   margin-right: calc(50% - 50vw);
   padding: 128px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-ground);
+  background: var(--surface-page);
 }
 
 .tl__head { display: flex; flex-direction: column; gap: 16px; }
@@ -69,13 +69,13 @@ function yearToneClass(tone: string | undefined): string {
   letter-spacing: var(--track-label);
   line-height: 16px;
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 .tl__eyebrow-dot {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--accent);
   flex-shrink: 0;
 }
 .tl__heading {
@@ -85,7 +85,7 @@ function yearToneClass(tone: string | undefined): string {
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 
 .tl__list {
@@ -96,18 +96,18 @@ function yearToneClass(tone: string | undefined): string {
   display: flex;
   gap: 40px;
   padding: 32px 0;
-  border-bottom: 1px solid var(--color-hairline);
+  border-bottom: 1px solid var(--border);
 }
 .tl__row:last-child { border-bottom: 0; }
 
 .tl__row--highlight {
-  background: var(--color-accent-soft);
+  background: var(--accent-soft);
   border: 0;
   border-radius: 20px;
   padding: 32px;
   margin: 8px 0;
 }
-.tl__row--highlight + .tl__row { border-top: 1px solid var(--color-hairline); }
+.tl__row--highlight + .tl__row { border-top: 1px solid var(--border); }
 
 .tl__year {
   flex-shrink: 0;
@@ -124,9 +124,9 @@ function yearToneClass(tone: string | undefined): string {
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
-.tl__row--highlight .tl__year-value { color: var(--color-accent-strong); }
+.tl__row--highlight .tl__year-value { color: var(--accent-strong); }
 
 .tl__year-label {
   display: inline-flex;
@@ -139,17 +139,17 @@ function yearToneClass(tone: string | undefined): string {
   line-height: 14px;
   text-transform: uppercase;
 }
-.tl__year-label--default { color: var(--color-fog); }
+.tl__year-label--default { color: var(--text-muted); }
 .tl__year-label--danger { color: var(--color-danger); }
-.tl__year-label--accent { color: var(--color-accent-strong); }
+.tl__year-label--accent { color: var(--accent-strong); }
 .tl__year-label-dot {
   width: 5px;
   height: 5px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--accent);
   flex-shrink: 0;
 }
-.tl__row--highlight .tl__year-label { color: var(--color-accent-strong); }
+.tl__row--highlight .tl__year-label { color: var(--accent-strong); }
 
 .tl__body {
   flex: 1 1 0;
@@ -164,7 +164,7 @@ function yearToneClass(tone: string | undefined): string {
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: 30px;
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .tl__desc {
   margin: 0;
@@ -179,7 +179,7 @@ function yearToneClass(tone: string | undefined): string {
   align-self: flex-start;
   margin-top: 4px;
   padding: 4px 10px;
-  background: var(--color-surface);
+  background: var(--surface-raised);
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -199,7 +199,7 @@ function yearToneClass(tone: string | undefined): string {
   height: 56px;
   border-radius: var(--radius-pill);
   background: linear-gradient(135deg, #F5A623 0%, #E85D5D 100%);
-  color: var(--color-ink);
+  color: var(--text-primary);
   font-family: var(--font-display);
   font-size: 17px;
   font-weight: var(--weight-semibold);

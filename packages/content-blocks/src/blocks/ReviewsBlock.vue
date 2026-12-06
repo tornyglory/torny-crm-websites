@@ -191,7 +191,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
           <div class="reviews__author">
             <span
               class="reviews__avatar"
-              :style="r.authorAvatarUrl ? undefined : { background: r.authorAvatarColor ?? 'var(--color-ink)' }"
+              :style="r.authorAvatarUrl ? undefined : { background: r.authorAvatarColor ?? 'var(--surface-ink)' }"
             >
               <img v-if="r.authorAvatarUrl" :src="r.authorAvatarUrl" alt="" />
               <span v-else>{{ deriveInitials(r.author, r.authorInitials) }}</span>
@@ -261,7 +261,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
           <div class="reviews__author reviews__author--mini">
             <span
               class="reviews__avatar reviews__avatar--sm"
-              :style="r.authorAvatarUrl ? undefined : { background: r.authorAvatarColor ?? 'var(--color-ink)' }"
+              :style="r.authorAvatarUrl ? undefined : { background: r.authorAvatarColor ?? 'var(--surface-ink)' }"
             >
               <img v-if="r.authorAvatarUrl" :src="r.authorAvatarUrl" alt="" />
               <span v-else>{{ deriveInitials(r.author, r.authorInitials) }}</span>
@@ -318,8 +318,8 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   margin-right: calc(50% - 50vw);
   padding: 96px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-ground);
-  color: var(--color-ink);
+  background: var(--surface-page);
+  color: var(--text-primary);
 }
 .reviews--compact { padding: 48px max(48px, calc((100vw - var(--container-content, 1280px)) / 2)); }
 
@@ -362,9 +362,9 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-label);
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
-.reviews__eyebrow--on-dark { color: var(--color-mute); font-family: var(--font-mono); }
+.reviews__eyebrow--on-dark { color: var(--text-muted); font-family: var(--font-mono); }
 
 .reviews__heading {
   margin: 0;
@@ -373,7 +373,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   font-weight: var(--weight-bold);
   line-height: 105%;
   letter-spacing: var(--track-tight);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .reviews__heading--compact { font-size: clamp(24px, 3vw, 32px); line-height: 110%; }
 
@@ -395,7 +395,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: var(--weight-semibold);
-  color: var(--color-ink);
+  color: var(--text-primary);
   text-decoration: none;
   flex-shrink: 0;
   white-space: nowrap;
@@ -418,9 +418,9 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   font-weight: var(--weight-bold);
   line-height: 100%;
   letter-spacing: -0.03em;
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
-.reviews__score--md { font-size: 72px; color: var(--color-ground); }
+.reviews__score--md { font-size: 72px; color: var(--surface-page); }
 
 .reviews__count {
   font-family: var(--font-body);
@@ -428,7 +428,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   font-weight: var(--weight-medium);
   color: var(--color-graphite);
 }
-.reviews__count--on-dark { color: var(--color-mute); font-size: 12px; }
+.reviews__count--on-dark { color: var(--text-muted); font-size: 12px; }
 
 .reviews__sources {
   font-family: var(--font-mono);
@@ -436,7 +436,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   font-weight: var(--weight-medium);
   letter-spacing: var(--track-label);
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 
 /* ── Stars ──────────────────────────────────────────────────── */
@@ -493,8 +493,8 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   flex-direction: column;
   gap: 24px;
   padding: 32px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
   border-radius: 12px;
   min-width: 0;
 }
@@ -504,7 +504,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   font-weight: var(--weight-semibold);
   line-height: 130%;
   letter-spacing: -0.01em;
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .reviews__pull--sm { font-size: 18px; line-height: 135%; }
 
@@ -523,7 +523,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   gap: 12px;
   align-items: center;
   padding-top: 20px;
-  border-top: 1px solid var(--color-hairline);
+  border-top: 1px solid var(--border);
 }
 .reviews__author--mini { padding-top: 0; border-top: none; gap: 10px; }
 
@@ -534,8 +534,8 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   width: 40px;
   height: 40px;
   border-radius: var(--radius-pill);
-  background: var(--color-ink);
-  color: var(--color-ground);
+  background: var(--surface-ink);
+  color: var(--surface-page);
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: var(--weight-semibold);
@@ -557,13 +557,13 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: var(--weight-semibold);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .reviews__author-sub {
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: var(--weight-regular);
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 
 .reviews__chip {
@@ -571,8 +571,8 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   align-items: center;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  background: var(--color-ground);
-  border: 1px solid var(--color-hairline);
+  background: var(--surface-page);
+  border: 1px solid var(--border);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: var(--weight-semibold);
@@ -595,8 +595,8 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   justify-content: space-between;
   gap: 20px;
   padding: 28px 32px;
-  background: var(--color-ink);
-  color: var(--color-ground);
+  background: var(--surface-ink);
+  color: var(--surface-page);
   border-radius: 12px;
   /* Bump the empty-star alpha on the dark panel so the dim amber
      halves stay readable against the ink background. */
@@ -623,7 +623,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: var(--weight-semibold);
-  color: var(--color-ground);
+  color: var(--surface-page);
   text-decoration: none;
   transition: opacity 120ms ease;
 }
@@ -652,7 +652,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   font-weight: var(--weight-semibold);
   line-height: 130%;
   letter-spacing: -0.01em;
-  color: var(--color-ink);
+  color: var(--text-primary);
   max-width: 520px;
 }
 .reviews__cta-buttons {
@@ -677,30 +677,30 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   transition: opacity 120ms ease, transform 120ms ease;
 }
 .reviews__btn--ghost {
-  background: var(--color-ground);
+  background: var(--surface-page);
   border: 1px solid var(--color-ink);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .reviews__btn--solid {
-  background: var(--color-ink);
-  color: var(--color-ground);
+  background: var(--surface-ink);
+  color: var(--surface-page);
 }
 .reviews__btn:hover { opacity: 0.88; }
 
 /* ── Empty state ─────────────────────────────────────────────── */
 .reviews__empty {
   padding: 48px 32px;
-  border: 1px dashed var(--color-hairline);
+  border: 1px dashed var(--border);
   border-radius: 16px;
   text-align: center;
   font-family: var(--font-body);
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 .reviews__empty-title {
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: var(--weight-bold);
-  color: var(--color-ink);
+  color: var(--text-primary);
   margin-bottom: 6px;
 }
 .reviews__empty p { margin: 0; max-width: 460px; margin-left: auto; margin-right: auto; }

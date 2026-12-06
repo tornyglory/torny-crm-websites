@@ -240,7 +240,7 @@ const detailHref = computed(() => featured.value ? `/tournaments/${featured.valu
 </template>
 
 <style scoped>
-.ut-hero { position: relative; background: var(--color-ink); color: #FFFFFF; overflow: hidden; padding: 80px 48px; min-height: 640px; display: flex; }
+.ut-hero { position: relative; background: var(--surface-ink); color: #FFFFFF; overflow: hidden; padding: 80px 48px; min-height: 640px; display: flex; }
 .ut-hero--stub { min-height: 320px; padding: 96px 48px; }
 
 .ut-hero__bg { position: absolute; inset: 0; background-size: cover; background-position: center; z-index: 0; }
@@ -273,7 +273,7 @@ const detailHref = computed(() => featured.value ? `/tournaments/${featured.valu
 
 .ut-hero__ctas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ut-hero__cta { display: inline-flex; align-items: center; gap: 10px; padding: 16px 28px; border-radius: 999px; font-family: var(--font-body); font-size: 15px; font-weight: 700; text-decoration: none; }
-.ut-hero__cta--primary { background: var(--color-ground); color: var(--color-ink); }
+.ut-hero__cta--primary { background: var(--surface-page); color: var(--text-primary); }
 .ut-hero__cta--secondary { background: transparent; color: #FFFFFF; border: 1px solid rgba(255,255,255,0.24); font-weight: 600; }
 
 .ut-hero__card { width: 340px; flex-shrink: 0; padding: 28px; background: rgba(255,255,255,0.06); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; color: #FFFFFF; display: flex; flex-direction: column; gap: 20px; }

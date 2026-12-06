@@ -129,8 +129,8 @@ withDefaults(defineProps<BistroMenuProps>(), {
   margin-right: calc(50% - 50vw);
   padding: 96px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-ground);
-  color: var(--color-ink);
+  background: var(--surface-page);
+  color: var(--text-primary);
 }
 .bistro__inner {
   width: 100%;
@@ -160,7 +160,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-label);
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 .bistro__eyebrow-dot {
   width: 6px;
@@ -176,7 +176,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
   letter-spacing: var(--track-tight);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .bistro__desc {
   margin: 0;
@@ -194,7 +194,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   flex-wrap: wrap;
   gap: 32px;
   padding-top: 24px;
-  border-top: 1px solid var(--color-hairline);
+  border-top: 1px solid var(--border);
   margin-top: 16px;
 }
 .bistro__hour {
@@ -208,13 +208,13 @@ withDefaults(defineProps<BistroMenuProps>(), {
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-label);
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 .bistro__hour-value {
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: var(--weight-medium);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 
 .bistro__book {
@@ -222,8 +222,8 @@ withDefaults(defineProps<BistroMenuProps>(), {
   align-items: center;
   gap: 8px;
   padding: 12px 20px;
-  background: var(--color-accent, var(--color-ink));
-  color: var(--color-ground);
+  background: var(--color-accent, var(--surface-ink));
+  color: var(--surface-page);
   border-radius: var(--radius-pill);
   font-family: var(--font-body);
   font-size: 14px;
@@ -252,7 +252,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   align-items: center;
   gap: 24px;
   padding: 28px 0;
-  border-top: 1px solid var(--color-hairline);
+  border-top: 1px solid var(--border);
   text-decoration: none;
   color: inherit;
   transition: background-color 120ms ease;
@@ -265,8 +265,8 @@ withDefaults(defineProps<BistroMenuProps>(), {
   width: 52px;
   height: 64px;
   flex-shrink: 0;
-  background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -287,7 +287,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   right: 0;
   width: 12px;
   height: 12px;
-  background: var(--color-hairline);
+  background: var(--border);
   border-bottom-left-radius: 6px;
 }
 
@@ -310,7 +310,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   font-size: 26px;
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
-  color: var(--color-ink);
+  color: var(--text-primary);
   transition: color 120ms ease;
 }
 .bistro__updated {
@@ -326,7 +326,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   font-family: var(--font-body);
   font-size: 14px;
   line-height: 150%;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 
 .bistro__row-meta {
@@ -343,7 +343,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   font-weight: var(--weight-medium);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-mute);
+  color: var(--text-muted);
 }
 .bistro__download {
   display: inline-flex;
@@ -352,23 +352,23 @@ withDefaults(defineProps<BistroMenuProps>(), {
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: var(--weight-semibold);
-  color: var(--color-ink);
+  color: var(--text-primary);
   transition: color 120ms ease;
 }
 
 .bistro__list-terminator {
   height: 1px;
-  background: var(--color-hairline);
+  background: var(--border);
   list-style: none;
 }
 
 .bistro__empty {
   padding: 48px 32px;
-  border: 1px dashed var(--color-hairline);
+  border: 1px dashed var(--border);
   border-radius: 16px;
   text-align: center;
   font-family: var(--font-body);
-  color: var(--color-fog);
+  color: var(--text-muted);
   flex: 1;
   min-width: 0;
 }
@@ -376,7 +376,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: var(--weight-bold);
-  color: var(--color-ink);
+  color: var(--text-primary);
   margin-bottom: 6px;
 }
 .bistro__empty p { margin: 0; max-width: 380px; margin-left: auto; margin-right: auto; }

@@ -31,7 +31,7 @@ const alignClass = computed(() => (props.align === 'left' ? 'st--left' : 'st--ce
   margin-right: calc(50% - 50vw);
   padding: 128px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-ground);
+  background: var(--surface-page);
 }
 
 .st__inner {
@@ -54,13 +54,13 @@ const alignClass = computed(() => (props.align === 'left' ? 'st--left' : 'st--ce
   letter-spacing: var(--track-label);
   line-height: 16px;
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 .st__eyebrow-dot {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--accent);
   flex-shrink: 0;
 }
 
@@ -72,7 +72,7 @@ const alignClass = computed(() => (props.align === 'left' ? 'st--left' : 'st--ce
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 
 .st__body {
@@ -81,7 +81,7 @@ const alignClass = computed(() => (props.align === 'left' ? 'st--left' : 'st--ce
   font-family: var(--font-body);
   font-size: 19px;
   line-height: 160%;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 
 @media (max-width: 1023px) {

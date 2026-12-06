@@ -171,7 +171,7 @@ function toggleMute() {
   min-height: 720px;
   display: flex;
   overflow: hidden;
-  background: var(--color-ink);
+  background: var(--surface-ink);
   color: #fff;
 }
 /* Centred layout — flexbox centres the content block both axes. */
@@ -201,7 +201,7 @@ function toggleMute() {
   pointer-events: none;
 }
 .fbm__media--placeholder {
-  background: radial-gradient(circle at 70% 30%, var(--color-accent-strong) 0%, #0F172A 55%, #050812 100%);
+  background: radial-gradient(circle at 70% 30%, var(--accent-strong) 0%, #0F172A 55%, #050812 100%);
 }
 
 .fbm__scrim {
@@ -306,11 +306,11 @@ function toggleMute() {
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 .fbm__cta--primary {
-  background: var(--color-ground);
-  color: var(--color-ink);
+  background: var(--surface-page);
+  color: var(--text-primary);
 }
 .fbm__cta--primary:hover {
-  background: var(--color-surface, var(--color-surface));
+  background: var(--color-surface, var(--surface-raised));
   transform: translateY(-1px);
 }
 .fbm__cta--secondary {

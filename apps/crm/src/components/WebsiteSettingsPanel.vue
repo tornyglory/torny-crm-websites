@@ -345,6 +345,133 @@ watch(
   },
 )
 
+// ── Theme (brief 153) ─────────────────────────────────────────────
+//
+// Supersedes the legacy Brand colour + Site palette cards. Pick a
+// preset (Classic / Navy / Forest / …), optionally override
+// individual role tokens. PageRenderer resolves + emits role CSS
+// vars at :root so every block picks it up via the cascade.
+import { THEME_PRESETS, getThemePreset, type ThemeTokens, type ThemeTokenKey } from '@torny/design-tokens'
+
+interface ThemeRoleMeta {
+  key: ThemeTokenKey
+  label: string
+  hint: string
+}
+const THEME_ROLE_META: readonly ThemeRoleMeta[] = [
+  { key: 'surfacePage',   label: 'Page background',    hint: 'Behind every light section — pure white or a cream paper.' },
+  { key: 'surfaceRaised', label: 'Card / panel bg',    hint: 'Chip + raised card backgrounds. A shade off the page.' },
+  { key: 'surfaceInk',    label: 'Dark panel bg',      hint: 'Dark-tone sections + the inverted panel colour.' },
+  { key: 'textPrimary',   label: 'Primary text',       hint: 'Headings + body copy.' },
+  { key: 'textMuted',     label: 'Secondary text',     hint: 'Meta captions, hints, muted copy.' },
+  { key: 'border',        label: 'Borders',            hint: 'Card edges, dividers, hairlines.' },
+  { key: 'accent',        label: 'Accent (brand)',     hint: 'Buttons, chips, selected states, links.' },
+  { key: 'accentStrong',  label: 'Accent hover',       hint: 'Hover / pressed variant — slightly darker.' },
+  { key: 'accentInk',     label: 'Accent text',        hint: 'Text colour on accent-filled buttons.' },
+] as const
+
+const themeSaving = ref<ThemeTokenKey | 'preset' | null>(null)
+const themeAdvancedOpen = ref(false)
+
+const activeThemePreset = computed(() =>
+  getThemePreset(clubStore.current?.clubTheme?.preset ?? null),
+)
+
+const resolvedThemeTokens = computed<ThemeTokens>(() => {
+  const preset = activeThemePreset.value
+  const overrides = clubStore.current?.clubTheme?.overrides ?? {}
+  const out: ThemeTokens = { ...preset.tokens }
+  for (const k of Object.keys(out) as ThemeTokenKey[]) {
+    const v = overrides[k]
+    if (typeof v === 'string' && v.length > 0) out[k] = v
+  }
+  return out
+})
+
+const themeOverrideCount = computed(() => {
+  const o = clubStore.current?.clubTheme?.overrides ?? {}
+  return Object.values(o).filter((v) => typeof v === 'string' && v.length > 0).length
+})
+const themeHasOverrides = computed(() => themeOverrideCount.value > 0)
+
+async function persistTheme(
+  nextTheme: { preset?: string | null; overrides?: Record<string, string | null | undefined> | null },
+  flag: ThemeTokenKey | 'preset',
+): Promise<void> {
+  const clubId = clubStore.current?.id
+  if (typeof clubId !== 'number') { toast.error('No active club.'); return }
+  themeSaving.value = flag
+  try {
+    const res = await clubs.updateBrandAssets(clubId, { club_theme: nextTheme })
+    clubStore.setBrandAssets({
+      logoUrl: res.logo_url,
+      faviconUrl: res.favicon_url,
+      imageStyle: res.image_style,
+      brandPrimary: res.brand_primary ?? null,
+      brandAccent: res.brand_accent ?? null,
+      brandPalette: res.brand_palette ?? null,
+      clubTheme: res.club_theme ?? null,
+    })
+    toast.success('Theme updated.')
+  } catch (err) {
+    toast.error(err instanceof ApiError ? err.message : 'Could not save theme.')
+  } finally {
+    themeSaving.value = null
+  }
+}
+
+function applyPreset(slug: string): void {
+  // Switching preset wipes overrides — the whole point of a preset
+  // swap is a clean slate. Admin can re-override post-swap.
+  void persistTheme({ preset: slug, overrides: null }, 'preset')
+}
+function onThemeTokenChange(key: ThemeTokenKey, hex: string): void {
+  const curr = clubStore.current?.clubTheme?.overrides ?? {}
+  const next: Record<string, string | null> = {}
+  for (const k of Object.keys(curr)) {
+    const v = (curr as Record<string, unknown>)[k]
+    if (typeof v === 'string') next[k] = v
+    else if (v === null) next[k] = null
+  }
+  next[key] = hex.toUpperCase()
+  void persistTheme(
+    {
+      preset: clubStore.current?.clubTheme?.preset ?? activeThemePreset.value.slug,
+      overrides: next,
+    },
+    key,
+  )
+}
+function resetThemeToken(key: ThemeTokenKey): void {
+  // Explicit per-key copy — the api-client type says `string | null`
+  // but the index signature leaks undefined, which trips strict
+  // Record assignment.
+  const curr = clubStore.current?.clubTheme?.overrides ?? {}
+  const next: Record<string, string | null> = {}
+  for (const k of Object.keys(curr)) {
+    const v = (curr as Record<string, unknown>)[k]
+    if (typeof v === 'string') next[k] = v
+    else if (v === null) next[k] = null
+  }
+  next[key] = null
+  void persistTheme(
+    {
+      preset: clubStore.current?.clubTheme?.preset ?? activeThemePreset.value.slug,
+      overrides: next,
+    },
+    key,
+  )
+}
+function resetAllTheme(): void {
+  void persistTheme(
+    {
+      preset: clubStore.current?.clubTheme?.preset ?? activeThemePreset.value.slug,
+      overrides: null,
+    },
+    'preset',
+  )
+}
+
 // ── Site palette (brief 152) ──────────────────────────────────────
 // Five neutral tokens — ground / surface / ink / hairline / fog —
 // override the design-tokens defaults at the tenant root so every
@@ -1418,38 +1545,124 @@ function dnsCheckKind(key: string): string {
           </div>
         </div>
       </div>
+      <!-- Theme (brief 153) — unified replacement for the legacy
+           Brand colour + Site palette cards. Pick a preset or
+           override individual role tokens; the whole site retints
+           via the CSS cascade. -->
       <div class="ws-card">
-        <div class="ws-card__eyebrow">Brand colour</div>
+        <div class="ws-card__eyebrow">Theme</div>
         <p class="ws-image-style__lede">
-          The splash colour that tints accent dots, buttons, links, focus rings, and selected states across every block. Hover / pressed states auto-darken from your pick, so there's just one dial to turn. For the neutrals that make up the rest of the site (page background, dark panels, text, borders), use the <em>Site palette</em> card below.
+          Pick a preset — your whole site themes in one click. Every block, every surface, every button. Advanced users can fine-tune individual roles below.
         </p>
-        <div class="ws-colours">
-          <div class="ws-colour">
+
+        <!-- Preset tiles -->
+        <div class="ws-theme-presets">
+          <button
+            v-for="p in THEME_PRESETS"
+            :key="p.slug"
+            type="button"
+            class="ws-theme-preset"
+            :class="{ 'ws-theme-preset--active': activeThemePreset?.slug === p.slug }"
+            :disabled="themeSaving === 'preset'"
+            @click="applyPreset(p.slug)"
+          >
+            <span class="ws-theme-preset__swatches">
+              <span :style="{ background: p.tokens.surfacePage }"></span>
+              <span :style="{ background: p.tokens.surfaceRaised }"></span>
+              <span :style="{ background: p.tokens.surfaceInk }"></span>
+              <span :style="{ background: p.tokens.accent }"></span>
+            </span>
+            <span class="ws-theme-preset__name">{{ p.name }}</span>
+          </button>
+        </div>
+
+        <!-- Live preview: a light + dark panel with a sample button + chip -->
+        <div class="ws-theme-preview">
+          <div
+            class="ws-theme-preview__panel"
+            :style="{
+              background: resolvedThemeTokens.surfacePage,
+              borderColor: resolvedThemeTokens.border,
+              color: resolvedThemeTokens.textPrimary,
+            }"
+          >
+            <span class="ws-theme-preview__eyebrow" :style="{ color: resolvedThemeTokens.textMuted }">LIGHT SECTION</span>
+            <strong class="ws-theme-preview__title">Headings &amp; body copy.</strong>
+            <span class="ws-theme-preview__body" :style="{ color: resolvedThemeTokens.textMuted }">Secondary text in muted tone. Borders separate cards.</span>
+            <span class="ws-theme-preview__row">
+              <span class="ws-theme-preview__btn" :style="{ background: resolvedThemeTokens.accent, color: resolvedThemeTokens.accentInk }">Primary action</span>
+              <span class="ws-theme-preview__chip" :style="{ background: resolvedThemeTokens.surfaceRaised, color: resolvedThemeTokens.textPrimary, borderColor: resolvedThemeTokens.border }">Chip</span>
+            </span>
+          </div>
+          <div
+            class="ws-theme-preview__panel"
+            :style="{
+              background: resolvedThemeTokens.surfaceInk,
+              color: resolvedThemeTokens.surfacePage,
+            }"
+          >
+            <span class="ws-theme-preview__eyebrow" :style="{ color: resolvedThemeTokens.surfaceRaised, opacity: 0.6 }">DARK SECTION</span>
+            <strong class="ws-theme-preview__title">Dark panel heading.</strong>
+            <span class="ws-theme-preview__body" :style="{ color: resolvedThemeTokens.surfaceRaised, opacity: 0.72 }">Dark variants reuse the same accent for buttons + chips.</span>
+            <span class="ws-theme-preview__row">
+              <span class="ws-theme-preview__btn" :style="{ background: resolvedThemeTokens.accent, color: resolvedThemeTokens.accentInk }">Primary action</span>
+              <span class="ws-theme-preview__chip" :style="{ background: 'rgba(255,255,255,0.08)', color: resolvedThemeTokens.surfacePage, borderColor: 'rgba(255,255,255,0.14)' }">Chip</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Advanced — per-role overrides -->
+        <button
+          type="button"
+          class="ws-theme-advanced-toggle"
+          :aria-expanded="themeAdvancedOpen"
+          @click="themeAdvancedOpen = !themeAdvancedOpen"
+        >
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" :style="{ transform: themeAdvancedOpen ? 'rotate(90deg)' : 'rotate(0)', transition: 'transform 0.12s ease' }"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Fine-tune individual roles</span>
+          <span v-if="themeHasOverrides" class="ws-colour__badge">{{ themeOverrideCount }} override{{ themeOverrideCount === 1 ? '' : 's' }}</span>
+        </button>
+        <div v-if="themeAdvancedOpen" class="ws-theme-tokens">
+          <div v-for="t in THEME_ROLE_META" :key="t.key" class="ws-theme-token">
             <input
               type="color"
-              :value="brandPrimary"
-              :disabled="brandSaving === 'primary'"
-              @change="onBrandColourChange('brand_primary', ($event.target as HTMLInputElement).value)"
+              :value="resolvedThemeTokens[t.key]"
+              :disabled="themeSaving === t.key || themeSaving === 'preset'"
+              @change="onThemeTokenChange(t.key, ($event.target as HTMLInputElement).value)"
             />
-            <div class="ws-colour__body">
-              <div class="ws-colour__row">
-                <span>Primary</span>
+            <div class="ws-theme-token__body">
+              <div class="ws-theme-token__row">
+                <span>{{ t.label }}</span>
                 <button
-                  v-if="brandPrimaryOverridden"
+                  v-if="(clubStore.current?.clubTheme?.overrides ?? {})[t.key]"
                   type="button"
                   class="ws-colour__reset"
-                  :disabled="brandSaving === 'primary'"
-                  @click="resetBrandColour('brand_primary')"
+                  :disabled="themeSaving === t.key || themeSaving === 'preset'"
+                  @click="resetThemeToken(t.key)"
                 >Reset</button>
-                <span v-else class="ws-colour__badge">palette default</span>
+                <span v-else class="ws-colour__badge">preset</span>
               </div>
-              <span class="ws-mono">{{ brandPrimary }}</span>
+              <span class="ws-mono">{{ resolvedThemeTokens[t.key] }}</span>
+              <span class="ws-theme-token__hint">{{ t.hint }}</span>
             </div>
+          </div>
+          <div class="ws-theme-foot">
+            <button
+              type="button"
+              class="ws-palette-reset-all"
+              :disabled="themeSaving != null || !themeHasOverrides"
+              @click="resetAllTheme"
+            >Reset all overrides to preset</button>
           </div>
         </div>
       </div>
-      <div class="ws-card">
-        <div class="ws-card__eyebrow">Site palette</div>
+
+      <!-- Hidden under advanced: the legacy Site palette card stays off
+           the UI since the Theme card covers the same ground. Legacy
+           brandPalette values still apply at render time via
+           PageRenderer, so existing clubs' sites keep rendering. -->
+      <div v-if="false" class="ws-card">
+        <div class="ws-card__eyebrow">Site palette (legacy)</div>
         <p class="ws-image-style__lede">
           Themes every section + every block on the public site. Pick a preset or dial each token in by hex — the whole site rebuilds in-place using the colours you pick. These are the neutrals (text, backgrounds, borders); the primary + accent above layer on top as splash colours.
         </p>
@@ -2044,6 +2257,38 @@ function dnsCheckKind(key: string): string {
 .ws-colour__reset:disabled { opacity: 0.5; cursor: not-allowed; }
 .ws-colour__badge { padding: 2px 8px; background: var(--color-surface); border-radius: 999px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-fog); font-weight: 700; }
 
+/* Theme card (brief 153) */
+.ws-theme-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 12px; }
+.ws-theme-preset { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; background: var(--color-ground); border: 1px solid var(--color-hairline); border-radius: 12px; cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease; }
+.ws-theme-preset:hover:not(:disabled) { border-color: var(--color-ink); }
+.ws-theme-preset--active { border-color: var(--color-ink); background: var(--color-surface); }
+.ws-theme-preset:disabled { opacity: 0.5; cursor: wait; }
+.ws-theme-preset__swatches { display: flex; gap: 2px; border-radius: 8px; overflow: hidden; height: 28px; }
+.ws-theme-preset__swatches span { flex: 1; }
+.ws-theme-preset__name { font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--color-ink); text-align: left; }
+
+.ws-theme-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+.ws-theme-preview__panel { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; min-height: 140px; border: 1px solid transparent; border-radius: 14px; }
+.ws-theme-preview__eyebrow { font-family: var(--font-body); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.ws-theme-preview__title { font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
+.ws-theme-preview__body { font-family: var(--font-body); font-size: 12px; line-height: 1.5; }
+.ws-theme-preview__row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.ws-theme-preview__btn { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; }
+.ws-theme-preview__chip { display: inline-flex; align-items: center; padding: 5px 12px; border: 1px solid transparent; border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 600; }
+
+.ws-theme-advanced-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 10px; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--color-ink); cursor: pointer; margin-top: 4px; }
+.ws-theme-advanced-toggle:hover { border-color: var(--color-ink); }
+
+.ws-theme-tokens { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; padding: 16px; background: var(--color-surface); border-radius: 12px; }
+.ws-theme-token { display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: var(--color-ground); border: 1px solid var(--color-hairline); border-radius: 10px; }
+.ws-theme-token input[type="color"] { width: 48px; height: 48px; padding: 0; border: 1px solid var(--color-hairline); border-radius: 10px; background: #fff; cursor: pointer; flex-shrink: 0; }
+.ws-theme-token input[type="color"]:disabled { cursor: progress; opacity: 0.6; }
+.ws-theme-token__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ws-theme-token__row { display: flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: 12px; color: var(--color-ink); font-weight: 600; }
+.ws-theme-token__hint { font-family: var(--font-body); font-size: 11px; color: var(--color-fog); line-height: 1.4; }
+
+.ws-theme-foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+
 /* Site palette (brief 152) */
 .ws-palette-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 12px; }
 .ws-palette-preset { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; background: var(--color-ground); border: 1px solid var(--color-hairline); border-radius: 12px; cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease; }
@@ -2423,5 +2668,8 @@ function dnsCheckKind(key: string): string {
   .ws-palette-presets { grid-template-columns: repeat(3, 1fr); }
   .ws-palette-preview { grid-template-columns: 1fr; }
   .ws-palette-tokens { grid-template-columns: 1fr; }
+  .ws-theme-presets { grid-template-columns: repeat(3, 1fr); }
+  .ws-theme-preview { grid-template-columns: 1fr; }
+  .ws-theme-tokens { grid-template-columns: 1fr; }
 }
 </style>

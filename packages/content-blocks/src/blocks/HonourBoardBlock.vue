@@ -256,13 +256,13 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   letter-spacing: var(--track-label);
   line-height: 16px;
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 .hb__eyebrow-dot {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--accent);
   flex-shrink: 0;
 }
 .hb__heading {
@@ -272,7 +272,7 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .hb__body {
   margin: 0;
@@ -286,8 +286,8 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   align-items: center;
   gap: 8px;
   padding: 14px 22px;
-  background: var(--color-accent, var(--color-ink));
-  color: var(--color-ground);
+  background: var(--color-accent, var(--surface-ink));
+  color: var(--surface-page);
   border-radius: var(--btn-radius);
   font-family: var(--font-body);
   font-size: 14px;
@@ -308,9 +308,9 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   background:
     radial-gradient(circle at 15% 30%, rgba(245, 166, 35, 0.18) 0%, transparent 42%),
     radial-gradient(circle at 85% 90%, rgba(232, 93, 93, 0.15) 0%, transparent 40%),
-    var(--color-ink);
+    var(--surface-ink);
   border-radius: var(--radius-lg);
-  color: var(--color-ground);
+  color: var(--surface-page);
   overflow: hidden;
 }
 .hb__feature::before {
@@ -347,7 +347,7 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   width: 32px;
   height: 32px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--accent);
   border: 4px solid var(--color-ink);
   display: inline-flex;
   align-items: center;
@@ -371,7 +371,7 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--accent);
   flex-shrink: 0;
 }
 .hb__feature-name {
@@ -388,7 +388,7 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   border-bottom: 2px solid rgba(255, 255, 255, 0.15);
   transition: border-color 120ms;
 }
-.hb__feature-player-link:hover { border-bottom-color: var(--color-accent); }
+.hb__feature-player-link:hover { border-bottom-color: var(--accent); }
 .hb__feature-name-sep { color: rgba(255, 255, 255, 0.5); font-weight: var(--weight-regular); }
 .hb__feature-sub {
   font-family: var(--font-body);
@@ -433,7 +433,7 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-heading);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .hb__recent-meta {
   font-family: var(--font-mono);
@@ -442,7 +442,7 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   letter-spacing: var(--track-label);
   line-height: 14px;
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 
 .hb__winners {
@@ -460,7 +460,7 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   align-items: center;
   gap: 12px;
   padding: 24px 20px;
-  background: var(--color-surface);
+  background: var(--surface-raised);
   border-radius: var(--radius-md);
   text-align: center;
   transition: transform 160ms, box-shadow 160ms;
@@ -483,7 +483,7 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   letter-spacing: var(--track-label);
   line-height: 14px;
   text-transform: uppercase;
-  color: var(--wc-to, var(--color-fog));
+  color: var(--wc-to, var(--text-muted));
 }
 .hb__winner-avatar {
   width: 56px;
@@ -507,7 +507,7 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
   line-height: 22px;
-  color: var(--color-ink);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -518,17 +518,17 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
   font-size: 11px;
   font-weight: var(--weight-medium);
   letter-spacing: 0.05em;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 
 .hb__empty {
   padding: 48px;
-  background: var(--color-surface);
+  background: var(--surface-raised);
   border-radius: var(--radius-lg);
   text-align: center;
 }
-.hb__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: var(--weight-semibold); color: var(--color-ink); }
-.hb__empty-hint { font-family: var(--font-body); font-size: 14px; color: var(--color-fog); margin-top: 4px; }
+.hb__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: var(--weight-semibold); color: var(--text-primary); }
+.hb__empty-hint { font-family: var(--font-body); font-size: 14px; color: var(--text-muted); margin-top: 4px; }
 
 /* Responsive */
 @media (max-width: 1023px) {

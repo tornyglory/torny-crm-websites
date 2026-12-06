@@ -68,7 +68,7 @@ function pad(n: number): string {
   margin-right: calc(50% - 50vw);
   padding: 96px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-surface);
+  background: var(--surface-raised);
 }
 
 .faq__left {
@@ -88,13 +88,13 @@ function pad(n: number): string {
   letter-spacing: var(--track-label);
   line-height: 16px;
   text-transform: uppercase;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 .faq__eyebrow-dot {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--accent);
   flex-shrink: 0;
 }
 .faq__heading {
@@ -104,14 +104,14 @@ function pad(n: number): string {
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-heading);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .faq__support {
   margin: 0;
   font-family: var(--font-body);
   font-size: 15px;
   line-height: 155%;
-  color: var(--color-fog);
+  color: var(--text-muted);
 }
 .faq__cta {
   display: inline-flex;
@@ -120,8 +120,8 @@ function pad(n: number): string {
   align-self: flex-start;
   margin-top: 8px;
   padding: 12px 20px;
-  background: var(--color-accent, var(--color-ink));
-  color: var(--color-ground);
+  background: var(--color-accent, var(--surface-ink));
+  color: var(--surface-page);
   border-radius: var(--btn-radius);
   font-family: var(--font-body);
   font-size: 14px;
@@ -140,8 +140,8 @@ function pad(n: number): string {
 
 .faq__item {
   margin-bottom: 8px;
-  background: var(--color-ground);
-  border: 1px solid var(--color-hairline);
+  background: var(--surface-page);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -177,8 +177,8 @@ function pad(n: number): string {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: var(--color-surface);
-  color: var(--color-fog);
+  background: var(--surface-raised);
+  color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: var(--weight-semibold);
@@ -186,8 +186,8 @@ function pad(n: number): string {
   flex-shrink: 0;
 }
 .faq__num--active {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .faq__question {
   font-family: var(--font-display);
@@ -195,7 +195,7 @@ function pad(n: number): string {
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: 24px;
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .faq__toggle {
   display: inline-flex;
@@ -204,15 +204,15 @@ function pad(n: number): string {
   width: 32px;
   height: 32px;
   border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-fog);
+  background: var(--surface-raised);
+  color: var(--text-muted);
   font-family: var(--font-body);
   font-size: 20px;
   line-height: 1;
   flex-shrink: 0;
 }
 .faq__item--open .faq__toggle {
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 
 .faq__answer {

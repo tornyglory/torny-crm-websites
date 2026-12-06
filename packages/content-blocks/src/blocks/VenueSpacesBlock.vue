@@ -27,10 +27,10 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--accent)')
 
 const TONE_GRADIENTS: Record<VenueTone, string> = {
-  accent:    'linear-gradient(160deg, var(--color-accent, var(--color-accent)), var(--color-accent-strong, var(--color-accent-strong)))',
+  accent:    'linear-gradient(160deg, var(--color-accent, var(--accent)), var(--color-accent-strong, var(--accent-strong)))',
   ink:       'linear-gradient(160deg, #1f2b36, var(--color-ink))',
   mint:      'linear-gradient(160deg, #22C55E, #14532D)',
   tangerine: 'linear-gradient(160deg, #F97316, #C2410C)',
@@ -138,24 +138,24 @@ function slabStyle(space: VenueSpaceItem, index: number): Record<string, string>
   margin-right: calc(50% - 50vw);
   padding: 96px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-ground);
-  color: var(--color-ink);
+  background: var(--surface-page);
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
   gap: 48px;
 }
 
-.vs__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--color-hairline); }
+.vs__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
 .vs__head-copy { display: flex; flex-direction: column; gap: 12px; }
-.vs__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--color-fog); text-transform: uppercase; }
+.vs__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
 .vs__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); }
 .vs__title { font-family: var(--font-display); font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; margin: 0; }
-.vs__cta { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--color-fog); text-transform: uppercase; text-decoration: none; white-space: nowrap; }
-.vs__cta:hover { color: var(--color-ink); }
+.vs__cta { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-muted); text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.vs__cta:hover { color: var(--text-primary); }
 
 .vs__grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 
-.vs__card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--color-hairline); border-radius: 20px; overflow: hidden; }
+.vs__card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
 .vs__slab { position: relative; aspect-ratio: 4 / 3; padding: 20px; display: flex; align-items: flex-start; justify-content: flex-end; overflow: hidden; }
 /* Image layered behind the slab's children — brief 79. */
 .vs__slab::before {
@@ -176,27 +176,27 @@ function slabStyle(space: VenueSpaceItem, index: number): Record<string, string>
   pointer-events: none;
 }
 .vs__slab > * { position: relative; z-index: 1; }
-.vs__badge { padding: 6px 12px; background: #fff; color: var(--color-ink); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.vs__badge { padding: 6px 12px; background: #fff; color: var(--text-primary); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 
 .vs__body { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
-.vs__name { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--color-ink); margin: 0; }
+.vs__name { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; }
 .vs__desc { font-family: var(--font-body); font-size: 14px; line-height: 150%; color: var(--color-graphite); margin: -4px 0 0; }
 
 .vs__facts { display: flex; flex-direction: column; margin: 0; }
-.vs__fact { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-hairline); align-items: baseline; }
+.vs__fact { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); align-items: baseline; }
 .vs__fact:first-child { border-top: 0; padding-top: 0; }
-.vs__fact dt { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: var(--color-fog); text-transform: uppercase; margin: 0; }
-.vs__fact dd { font-family: var(--font-body); font-size: 13px; color: var(--color-ink); margin: 0; }
+.vs__fact dt { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: var(--text-muted); text-transform: uppercase; margin: 0; }
+.vs__fact dd { font-family: var(--font-body); font-size: 13px; color: var(--text-primary); margin: 0; }
 
-.vs__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--color-hairline); flex-wrap: wrap; }
+.vs__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
 .vs__price { display: flex; align-items: baseline; gap: 6px; }
-.vs__price-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: var(--color-ink); }
-.vs__price-unit { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
-.vs__book { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; background: var(--color-accent, var(--color-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; transition: background 120ms; }
+.vs__price-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+.vs__price-unit { font-family: var(--font-body); font-size: 12px; color: var(--text-muted); }
+.vs__book { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; transition: background 120ms; }
 .vs__book:hover { background: var(--color-graphite); }
 
-.vs__empty { padding: 48px; text-align: center; background: var(--color-surface); border: 1px dashed var(--color-hairline); border-radius: 16px; font-family: var(--font-body); color: var(--color-fog); }
-.vs__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--color-ink); margin-bottom: 6px; }
+.vs__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: 16px; font-family: var(--font-body); color: var(--text-muted); }
+.vs__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
 .vs__empty p { margin: 0; }
 
 @media (max-width: 1023px) {
@@ -233,13 +233,13 @@ function slabStyle(space: VenueSpaceItem, index: number): Record<string, string>
   .vs__desc { font-size: 13px; line-height: 150%; }
 
   /* Facts: label left, value right, border between rows */
-  .vs__facts { padding: 4px 0; border-top: 1px solid var(--color-hairline); border-bottom: 1px solid var(--color-hairline); }
+  .vs__facts { padding: 4px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
   .vs__fact {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 10px 0;
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--border);
     grid-template-columns: none;
   }
   .vs__fact:first-child { border-top: 0; padding-top: 10px; }

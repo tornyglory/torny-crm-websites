@@ -28,10 +28,10 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--accent)')
 
 const TONE_MAP: Record<PeopleGridTone, { bg: string; fg: string }> = {
-  accent:    { bg: 'var(--color-accent, var(--color-accent))', fg: '#fff' },
+  accent:    { bg: 'var(--color-accent, var(--accent))', fg: '#fff' },
   ink:       { bg: 'var(--color-ink, var(--color-ink))',    fg: '#fff' },
   mint:      { bg: 'var(--color-feature-mint, #16A34A)',      fg: '#fff' },
   tangerine: { bg: 'var(--color-feature-tangerine, #EA580C)', fg: '#fff' },
@@ -96,8 +96,8 @@ function toneStyle(p: PeopleGridPerson, index: number): { background: string; co
   margin-right: calc(50% - 50vw);
   padding: 96px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--color-ground);
-  color: var(--color-ink);
+  background: var(--surface-page);
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
   gap: 56px;
@@ -105,12 +105,12 @@ function toneStyle(p: PeopleGridPerson, index: number): { background: string; co
 
 /* Head — editorial split. Copy on the left, sub on the right, dashed rule
    underneath. */
-.pg__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding-bottom: 24px; border-bottom: 1px dashed var(--color-hairline); }
+.pg__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding-bottom: 24px; border-bottom: 1px dashed var(--border); }
 .pg__head-copy { display: flex; flex-direction: column; gap: 12px; max-width: 900px; }
-.pg__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--color-fog); text-transform: uppercase; }
+.pg__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
 .pg__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); flex-shrink: 0; }
-.pg__title { font-family: var(--font-display); font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--color-ink); margin: 0; }
-.pg__sub { font-family: var(--font-body); font-size: 14px; line-height: 155%; color: var(--color-fog); margin: 0; max-width: 300px; text-align: right; }
+.pg__title { font-family: var(--font-display); font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; }
+.pg__sub { font-family: var(--font-body); font-size: 14px; line-height: 155%; color: var(--text-muted); margin: 0; max-width: 300px; text-align: right; }
 
 /* Grid */
 .pg__grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 24px; }
@@ -119,7 +119,7 @@ function toneStyle(p: PeopleGridPerson, index: number): { background: string; co
 .pg__grid--cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Card */
-.pg__card { display: flex; flex-direction: column; gap: 12px; padding: 24px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; }
+.pg__card { display: flex; flex-direction: column; gap: 12px; padding: 24px; background: #fff; border: 1px solid var(--border); border-radius: 14px; }
 .pg__avatar {
   width: 56px;
   height: 56px;
@@ -136,15 +136,15 @@ function toneStyle(p: PeopleGridPerson, index: number): { background: string; co
   margin-bottom: 4px;
 }
 .pg__avatar img { width: 100%; height: 100%; object-fit: cover; filter: var(--image-filter, none); }
-.pg__name { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--color-ink); line-height: 1.15; }
-.pg__role { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-fog); }
+.pg__name { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); line-height: 1.15; }
+.pg__role { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 .pg__body { font-family: var(--font-body); font-size: 14px; line-height: 155%; color: var(--color-graphite); margin: 4px 0 0; }
-.pg__foot { padding-top: 16px; margin-top: auto; border-top: 1px solid var(--color-hairline); }
-.pg__email { font-family: var(--font-body); font-size: 13px; color: var(--color-fog); text-decoration: none; word-break: break-all; }
-.pg__email:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+.pg__foot { padding-top: 16px; margin-top: auto; border-top: 1px solid var(--border); }
+.pg__email { font-family: var(--font-body); font-size: 13px; color: var(--text-muted); text-decoration: none; word-break: break-all; }
+.pg__email:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
 
-.pg__empty { padding: 48px; text-align: center; background: var(--color-surface); border: 1px dashed var(--color-hairline); border-radius: 16px; font-family: var(--font-body); color: var(--color-fog); }
-.pg__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--color-ink); margin-bottom: 6px; }
+.pg__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: 16px; font-family: var(--font-body); color: var(--text-muted); }
+.pg__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
 .pg__empty p { margin: 0; }
 
 /* Responsive */

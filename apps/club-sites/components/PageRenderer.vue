@@ -81,6 +81,26 @@ const palette = computed<SitePalette>(() => {
  *  → not emitted (design-tokens default wins). */
 const paletteStyle = computed<Record<string, string>>(() => {
   const out: Record<string, string> = { '--brand': accent.value }
+
+  // brand_primary → also override --color-accent + --color-accent-strong
+  // so EVERY design-token consumer picks it up (not just the ~8 blocks
+  // that read ctx.brandPrimary as --brand). Without this, setting
+  // "Primary" to green only tints a handful of accent dots; with it,
+  // buttons / links / highlights across every block respect the
+  // choice. Mirrors the CRM editor preview's applyTheme behaviour.
+  const bp = (site.value?.club.brand_primary ?? club.value?.brand_primary) as string | null | undefined
+  if (bp) {
+    out['--color-accent'] = bp
+    out['--color-accent-strong'] = bp
+  }
+  // brand_accent → hover / strong variant. Independent from brand_primary
+  // so a club with "green + burnt-orange" sees both.
+  const ba = (site.value?.club as { brand_accent?: string | null } | undefined)?.brand_accent
+    ?? (club.value as { brand_accent?: string | null } | undefined)?.brand_accent
+  if (ba) {
+    out['--color-accent-strong'] = ba
+  }
+
   const p = palette.value
   if (p.ground)   out['--color-ground']   = p.ground
   if (p.surface)  out['--color-surface']  = p.surface

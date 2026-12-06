@@ -1419,10 +1419,9 @@ function dnsCheckKind(key: string): string {
         </div>
       </div>
       <div class="ws-card">
-        <div class="ws-card__eyebrow">Colours</div>
+        <div class="ws-card__eyebrow">Brand accents</div>
         <p class="ws-image-style__lede">
-          Override the colour-scheme preset below with the exact hex values from your club's branding.
-          Reset to use whatever the chosen palette provides.
+          The two splash colours that tint accent dots, buttons, links, and hover states across every block. <strong>Primary</strong> is your main brand colour, <strong>accent</strong> is the secondary hover / strong variant. For the neutrals that make up the rest of the site (page background, dark panels, text, borders), use the <em>Site palette</em> card below.
         </p>
         <div class="ws-colours">
           <div class="ws-colour">

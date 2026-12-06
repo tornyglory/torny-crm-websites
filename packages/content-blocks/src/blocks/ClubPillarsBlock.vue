@@ -622,7 +622,40 @@ const isDark = computed(() => props.variant === 'dark')
 
 /* Row */
 .cp__row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-@media (max-width: 899px) { .cp__row { grid-template-columns: 1fr; } }
+@media (max-width: 899px) {
+  .cp { padding: 44px 20px 56px; border-radius: 20px; gap: 24px; }
+  .cp__heading { font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
+  .cp__eyebrow { font-size: 10px; }
+  .cp__sub { font-size: 14px; }
+  .cp__row { grid-template-columns: 1fr; gap: 14px; }
+  .cp-card { border-radius: 18px; }
+  .cp-card__tag { padding: 12px 16px; }
+  .cp-card__tag-label { font-size: 10px; }
+  .cp-card__count { font-size: 9px; }
+  .cp-card__hero-badge { top: 14px; left: 14px; padding: 4px 9px; font-size: 9px; }
+  .cp-card__hero-badge--right { left: auto; right: 14px; }
+  .cp-card__hero-day,
+  .cp-card__hero-prize-value,
+  .cp-card__hero-year-value { font-size: 44px; }
+  .cp-card__hero-date { right: 14px; bottom: 14px; }
+  .cp-card__hero-prize,
+  .cp-card__hero-year { left: 14px; bottom: 14px; }
+  .cp-card__hero-prize-label { right: 14px; bottom: 14px; }
+  .cp-card__body { padding: 20px 18px 14px; gap: 8px; }
+  .cp-card__title { font-size: 18px; line-height: 1.25; }
+  .cp-card__desc { font-size: 13px; }
+  .cp-card__kicker { font-size: 9px; }
+  .cp-card__primary { padding: 0 18px 12px; }
+  .cp-card__primary-btn { padding: 11px 14px; font-size: 13px; }
+  .cp-card__secondary { padding: 12px 18px 16px; }
+}
+@media (max-width: 479px) {
+  .cp { padding: 32px 16px 44px; border-radius: 16px; }
+  .cp__heading { font-size: 28px; }
+  .cp-card__hero-day,
+  .cp-card__hero-prize-value,
+  .cp-card__hero-year-value { font-size: 40px; }
+}
 
 /* Card */
 .cp-card {

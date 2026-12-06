@@ -29,8 +29,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.1",
-    "@sentry/vite-plugin": "^11.17.0",
+    "@playwright/test": "^1.65.2",
+    "@sentry/vite-plugin": "^11.23.0",
     "@vitejs/plugin-vue": "^5.2.1",
     "@vue/test-utils": "^2.6",
     "@vue/tsconfig": "^0.9.1",

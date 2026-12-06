@@ -236,7 +236,7 @@ function loadMore() {
 </script>
 
 <template>
-  <section class="hbs" :style="{ '--brand': brand } as any">
+  <section class="hbs">
     <!-- Head -->
     <header class="hbs__head">
       <div v-if="props.eyebrow || (categories.length && yearRange)" class="hbs__eyebrow">

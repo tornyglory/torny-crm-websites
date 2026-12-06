@@ -74,7 +74,7 @@ function slabStyle(space: VenueSpaceItem, index: number): Record<string, string>
 </script>
 
 <template>
-  <section class="vs" :style="{ '--brand': brand } as any">
+  <section class="vs">
     <header class="vs__head">
       <div class="vs__head-copy">
         <div v-if="props.eyebrow" class="vs__eyebrow">

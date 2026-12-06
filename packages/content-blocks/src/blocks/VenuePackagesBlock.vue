@@ -41,7 +41,7 @@ const hasFooter = computed(() =>
 </script>
 
 <template>
-  <section class="vp" :style="{ '--brand': brand } as any">
+  <section class="vp">
     <header class="vp__head">
       <div v-if="props.eyebrow" class="vp__eyebrow">
         <span class="vp__eyebrow-dot" />

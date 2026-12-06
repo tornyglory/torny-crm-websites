@@ -220,7 +220,7 @@ function href(t: PublicTournamentCard): string {
 </script>
 
 <template>
-  <section class="tsx" :style="{ '--brand': brand }">
+  <section class="tsx">
     <!-- Head — spans full block width, matches EventsCalendarBlock -->
     <header class="tsx__head">
       <div class="tsx__head-text">

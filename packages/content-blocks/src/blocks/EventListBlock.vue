@@ -124,7 +124,7 @@ function goingLabel(e: EventEntry): string {
 </script>
 
 <template>
-  <section class="evh" :style="{ '--brand': brand } as any">
+  <section class="evh">
     <header class="evh__head">
       <div class="evh__head-text">
         <div class="evh__eyebrow">

@@ -369,7 +369,7 @@ function spotsTaken(e: EventEntry): number {
 </script>
 
 <template>
-  <section class="evc" :style="{ '--brand': brand } as any">
+  <section class="evc">
     <!-- Head -->
     <header class="evc__head">
       <div class="evc__head-text">
@@ -719,7 +719,7 @@ function spotsTaken(e: EventEntry): number {
     <!-- Event detail modal — click an event chip or highlight row to open. -->
     <Teleport to="body">
       <div v-if="activeEvent" class="evd" role="dialog" aria-modal="true" @click.self="closeEvent">
-        <div class="evd__card" :style="{ '--brand': brand } as any">
+        <div class="evd__card">
           <button
             type="button"
             class="evd__close"

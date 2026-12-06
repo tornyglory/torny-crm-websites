@@ -165,7 +165,7 @@ function enquiryErrorMessage(err: unknown): string {
 </script>
 
 <template>
-  <section class="cf" :style="{ '--brand': brand } as any">
+  <section class="cf">
     <header class="cf__head">
       <div v-if="props.eyebrow" class="cf__eyebrow">
         <span class="cf__eyebrow-dot" />

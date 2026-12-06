@@ -140,20 +140,73 @@ export async function useTheme() {
     (v) => { if (v) latchedTheme.value = v },
   )
 
+  // Single source of truth — assembled once, consumed by both the
+  // SSR useHead path below AND the layout-template body nodes.
+  const themeCss = computed<string>(() => {
+    const declarations: string[] = []
+
+    const f = fonts.value
+    if (f) {
+      declarations.push(`--font-display: '${f.heading.family}', system-ui, sans-serif !important;`)
+      declarations.push(`--font-body: '${f.body.family}', system-ui, sans-serif !important;`)
+      declarations.push(`--font-mono: '${f.mono.family}', ui-monospace, monospace !important;`)
+    }
+
+    const s = style.value
+    if (s) declarations.push(...styleDeclarations(s))
+
+    // Colour scheme first (the preset palette) so per-club brand
+    // overrides below have the final word. Without this order, both
+    // sets of declarations used !important and the scheme — later in
+    // the list — won, which is why admin-picked Primary/Accent values
+    // weren't reaching the CTA buttons.
+    const cs = colorScheme.value
+    if (cs) declarations.push(...colorSchemeDeclarations(cs))
+
+    // Brief 153 — ALWAYS emit the resolved theme from the latched
+    // ref so every navigation renders with the theme from the first
+    // paint. Latching stops the nav-change flash where the preset
+    // briefly falls back to "classic" during a Nuxt data-cache
+    // refresh tick.
+    const theme = latchedTheme.value
+    declarations.push(...themeDeclarations(theme ?? { preset: null, overrides: null }))
+
+    // Legacy brand_primary override — only when NO theme is saved.
+    // Lets pre-brief-153 clubs on just brand_primary keep their look
+    // without having to pick a theme. When a theme IS saved, it wins.
+    const hasTheme = !!theme && (
+      theme.preset != null
+      || (theme.overrides != null && Object.keys(theme.overrides).length > 0)
+    )
+    if (!hasTheme) {
+      const primary = club.value?.brand_primary
+      if (primary) {
+        declarations.push(`--color-accent: ${primary} !important;`)
+        declarations.push(`--accent: ${primary} !important;`)
+        declarations.push(`--brand: ${primary} !important;`)
+      }
+      const accentOverride = site.value?.club?.brand_accent
+      if (accentOverride) declarations.push(`--color-accent-strong: ${accentOverride} !important;`)
+    }
+
+    return `:root { ${declarations.join(' ')} }`
+  })
+
+  const fontsHref = computed<string | null>(() => {
+    const f = fonts.value
+    return f ? googleFontsHref(f) : null
+  })
+
+  // SSR path — populates <head> for the initial render so a hard
+  // refresh paints with the correct theme. On client-side navigation,
+  // the layout-template nodes (see layouts/default.vue) are the
+  // source of truth; they sit in the body, outlive every route, and
+  // can't be torn down by unhead's diffing.
   useHead({
     link: computed(() => {
       const links: Array<Record<string, string>> = []
-      const f = fonts.value
-      // Stable keys so Nuxt reuses the same <link> element across
-      // client navigations instead of tearing down + recreating.
-      // Teardown is what causes the FOUT where the font briefly
-      // falls back to system-ui on a /events → /tournaments hop.
-      if (f) {
-        const href = googleFontsHref(f)
-        // Preconnect + preload the Google Fonts CSS so it's requested
-        // at highest priority on first paint — reduces FOUT window
-        // even in dev-mode HMR scenarios where Vite re-processes the
-        // page component's scoped CSS on navigation.
+      const href = fontsHref.value
+      if (href) {
         links.push({ key: 'torny-fonts-preconnect', rel: 'preconnect', href: 'https://fonts.googleapis.com' })
         links.push({ key: 'torny-fonts-preconnect-gstatic', rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' })
         links.push({ key: 'torny-fonts', rel: 'stylesheet', href })
@@ -161,59 +214,8 @@ export async function useTheme() {
       if (favicon.value) links.push({ key: 'torny-favicon', rel: 'icon', href: favicon.value })
       return links
     }),
-    style: computed(() => {
-      const declarations: string[] = []
-
-      const f = fonts.value
-      if (f) {
-        declarations.push(`--font-display: '${f.heading.family}', system-ui, sans-serif !important;`)
-        declarations.push(`--font-body: '${f.body.family}', system-ui, sans-serif !important;`)
-        declarations.push(`--font-mono: '${f.mono.family}', ui-monospace, monospace !important;`)
-      }
-
-      const s = style.value
-      if (s) declarations.push(...styleDeclarations(s))
-
-      // Colour scheme first (the preset palette) so per-club brand
-      // overrides below have the final word. Without this order, both
-      // sets of declarations used !important and the scheme — later in
-      // the list — won, which is why admin-picked Primary/Accent values
-      // weren't reaching the CTA buttons.
-      const cs = colorScheme.value
-      if (cs) declarations.push(...colorSchemeDeclarations(cs))
-
-      // Brief 153 — ALWAYS emit the resolved theme (role tokens +
-      // legacy aliases) so every navigation renders with the theme
-      // from the first paint. Reads from `latchedTheme`, not
-      // `site.value?.club?.club_theme` directly — latching stops the
-      // nav-change flash where the preset briefly falls back to
-      // "classic" during a Nuxt data-cache refresh tick.
-      const theme = latchedTheme.value
-      declarations.push(...themeDeclarations(theme ?? { preset: null, overrides: null }))
-
-      // Legacy brand_primary override — only when NO theme is saved.
-      // Lets pre-brief-153 clubs on just brand_primary keep their look
-      // without having to pick a theme. When a theme IS saved, it wins.
-      const hasTheme = !!theme && (
-        theme.preset != null
-        || (theme.overrides != null && Object.keys(theme.overrides).length > 0)
-      )
-      if (!hasTheme) {
-        const primary = club.value?.brand_primary
-        if (primary) {
-          declarations.push(`--color-accent: ${primary} !important;`)
-          declarations.push(`--accent: ${primary} !important;`)
-          declarations.push(`--brand: ${primary} !important;`)
-        }
-        const accentOverride = site.value?.club?.brand_accent
-        if (accentOverride) declarations.push(`--color-accent-strong: ${accentOverride} !important;`)
-      }
-
-      // Always emit SOMETHING so the <style> tag never empties between
-      // navigations — the stable `key` + non-empty innerHTML keeps
-      // Nuxt from tearing it down + recreating on every route change
-      // (which is what was causing the grey-flash on client navigation).
-      return [{ key: 'torny-theme', innerHTML: `:root { ${declarations.join(' ')} }` }]
-    }),
+    style: computed(() => [{ key: 'torny-theme', innerHTML: themeCss.value }]),
   })
+
+  return { themeCss, fontsHref }
 }

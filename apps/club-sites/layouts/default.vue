@@ -11,7 +11,7 @@ import type {
 } from '@torny/content-blocks'
 
 const club = useClub()
-await useTheme()
+const { themeCss, fontsHref } = await useTheme()
 const { data: site } = await useSite()
 // Brief 105: terminology drives the "Join the club" CTA label so the
 // header + drawer swap when the backend ships a new vertical.
@@ -386,6 +386,17 @@ const footerContact = computed<FooterContact>(() => {
 
 <template>
   <div class="site">
+    <!-- Vue-managed theme + font nodes. These live in the body for the
+         life of the layout (= the whole session) and can't be torn down
+         by unhead on route change. `useHead` still emits equivalents into
+         <head> for the SSR first paint; on client-side nav, these are the
+         safety net that keeps the font loaded and :root CSS vars live
+         even if the <head> entries flicker between navs. <style> and
+         <link rel="stylesheet"> are both valid body-level content per
+         HTML5 and apply globally regardless of location in the DOM. -->
+    <component :is="'style'" v-text="themeCss" />
+    <component :is="'link'" v-if="fontsHref" rel="stylesheet" :href="fontsHref" />
+
     <SiteHeader
       :club="chromeClub"
       :nav-links="navLinks"

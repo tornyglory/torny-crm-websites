@@ -117,9 +117,18 @@ export async function useTheme() {
       const f = fonts.value
       // Stable keys so Nuxt reuses the same <link> element across
       // client navigations instead of tearing down + recreating.
-      // Teardown is what causes the FOUC where the font briefly
+      // Teardown is what causes the FOUT where the font briefly
       // falls back to system-ui on a /events → /tournaments hop.
-      if (f) links.push({ key: 'torny-fonts', rel: 'stylesheet', href: googleFontsHref(f) })
+      if (f) {
+        const href = googleFontsHref(f)
+        // Preconnect + preload the Google Fonts CSS so it's requested
+        // at highest priority on first paint — reduces FOUT window
+        // even in dev-mode HMR scenarios where Vite re-processes the
+        // page component's scoped CSS on navigation.
+        links.push({ key: 'torny-fonts-preconnect', rel: 'preconnect', href: 'https://fonts.googleapis.com' })
+        links.push({ key: 'torny-fonts-preconnect-gstatic', rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' })
+        links.push({ key: 'torny-fonts', rel: 'stylesheet', href })
+      }
       if (favicon.value) links.push({ key: 'torny-favicon', rel: 'icon', href: favicon.value })
       return links
     }),

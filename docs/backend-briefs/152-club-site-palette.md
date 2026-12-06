@@ -5,13 +5,14 @@
 `brand_primary` and `brand_accent`. Lets clubs theme their entire public
 site + every block without the FE touching individual block CSS.
 
-**Status:** backend not started. Blocks today either hardcode
-`var(--color-ink)` etc. (Club Pillars) or read `BlockContext.brandPrimary`
-and apply it as `--brand` (EventList / Gallery / VenueSpaces). Neither
-approach lets a club pick a navy dark-panel or a warm paper-cream page
-background. Adding the palette at the DB / API layer and plumbing it
-into `.page-blocks { --color-*: …; }` at render time themes **every
-block** via CSS cascade — no per-block FE change needed.
+**Status:** backend not started. FE is **already shipped** with
+graceful degradation (commit `e703e74`) — the "Site palette" card is
+live in Settings → Brand, PageRenderer writes any received
+`brand_palette` to `:root` CSS variables, and blocks respect the
+cascade. On pre-migration backends the admin can pick + apply presets
+locally but the PATCH response doesn't echo `brand_palette` so the
+override is lost on reload. Once this brief lands, the save round-trips
+and persists.
 
 **Related briefs:**
 - brief 81 — the original `brand_primary` / `brand_accent` override.
@@ -234,18 +235,31 @@ Pass criteria:
 
 ---
 
-## 7. FE side (for context — not asking you to change anything)
+## 7. FE already shipped (commit `e703e74`)
 
-Once the palette lands on `/site`, FE:
+For context — no action needed from backend, flagging what to expect
+on the wire:
 
-1. Teaches `clubStore` + `BlockContext` to carry the palette.
-2. Updates `PageRenderer` to write the palette onto the page-blocks
-   wrapper as `--color-*` overrides, so every design-token consumer
-   inherits.
-3. Adds a "Site palette" card to Settings → Brand with 6 preset
-   buttons + a custom-hex expander + a live preview tile.
+- `clubStore.brandPalette` + `BlockContext.palette` carry the palette.
+- `apps/club-sites/components/PageRenderer.vue` writes any non-null
+  key as a `--color-<key>` CSS variable on the `.page-blocks` wrapper.
+  Null keys are **not emitted** so the design-tokens default wins.
+- `apps/crm/src/components/WebsiteSettingsPanel.vue` → Settings →
+  Brand has the new "Site palette" card: 6 presets (Ink / Navy /
+  Forest / Burgundy / Graphite / Sand), live preview tile, per-token
+  hex pickers with reset buttons, global reset-all.
+- CRM editor iframe preview (`apps/crm/src/preview/applyTheme.ts`)
+  applies the same palette via `postMessage` so authors see their
+  palette in-canvas without publishing.
 
-Zero per-block CSS changes required — the CSS cascade does the work.
+Zero per-block CSS changes required — every existing block already
+uses design tokens via `var(--color-ink, fallback)` etc., so the
+cascade themes all 35+ blocks automatically.
+
+**What FE needs from the PATCH response:** the `brand_palette` key
+echoed in the response body. Shape 2a → the full object. Shape 2b →
+the five `brand_*` top-level keys. Either works; just needs to match
+how the server stores it so the round-trip persists cleanly.
 
 ---
 

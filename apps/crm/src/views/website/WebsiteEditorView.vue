@@ -4166,6 +4166,102 @@ const lastSavedLabel = computed(() => {
               {{ (selectedBlock!.props as CustomAiProps).html?.trim() ? 'Opens the prompt + code editor. Your current block renders in the preview to the left.' : 'Opens a prompt editor — tell Gemini what you want, iterate, and save when it looks right.' }}
             </p>
           </template>
+
+          <!-- Club Pillars -->
+          <template v-else-if="selectedBlock.type === 'clubPillars'">
+            <p class="field__group-title" style="margin-top:0">Club pillars</p>
+            <p class="field__hint" style="margin: 0 0 12px">
+              Previews one featured item from Events, Tournaments, and Honour Board. Each slot auto-picks the next-upcoming / most-relevant item; override per slot when you want to pin something specific.
+            </p>
+
+            <label class="field">
+              <span class="field__label">Panel style</span>
+              <select v-model="(selectedBlock.props as ClubPillarsProps).variant">
+                <option value="default">Default — white panel</option>
+                <option value="dark">Dark — ink panel, anchors a section</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Eyebrow</span>
+              <input
+                v-model="(selectedBlock.props as ClubPillarsProps).eyebrow"
+                type="text"
+                placeholder="WHAT'S HAPPENING"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Heading</span>
+              <input
+                v-model="(selectedBlock.props as ClubPillarsProps).heading"
+                type="text"
+                placeholder="One thing from each corner of the club."
+              />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Heading size</span>
+              <select v-model="(selectedBlock.props as ClubPillarsProps).headingSize">
+                <option :value="undefined">Default</option>
+                <option value="sm">Small — 48 → 32</option>
+                <option value="md">Medium — 72 → 40</option>
+                <option value="lg">Large — 88 → 44</option>
+                <option value="xl">Extra large — 112 → 48</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Description</span>
+              <textarea
+                v-model="(selectedBlock.props as ClubPillarsProps).description"
+                rows="3"
+                placeholder="Next event, open tournament, newest name on the honour board…"
+              />
+            </label>
+
+            <div class="field">
+              <span class="field__label">Pin a specific item (optional)</span>
+              <span class="field__hint">
+                Leave blank to auto-pick. Events use the event id or slug · Tournaments use the tournament slug · Honour-board uses <code>&lt;category_slug&gt;:&lt;year&gt;</code>.
+              </span>
+              <div
+                v-for="(slot, si) in (((selectedBlock.props as ClubPillarsProps).slots
+                  ?? [
+                    { category: 'events' },
+                    { category: 'tournaments' },
+                    { category: 'honourBoard' },
+                  ]) as ClubPillarsProps['slots'] & object[])"
+                :key="si"
+                class="gallery-item"
+              >
+                <div class="field__hint" style="margin-bottom: 6px;">
+                  <strong>{{ slot.category === 'honourBoard' ? 'Honour board' : (slot.category.charAt(0).toUpperCase() + slot.category.slice(1)) }}</strong>
+                </div>
+                <input
+                  :value="slot.pinned ?? ''"
+                  type="text"
+                  :placeholder="slot.category === 'events' ? 'Event id or slug'
+                    : slot.category === 'tournaments' ? 'Tournament slug'
+                    : 'champion-of-champions:2026'"
+                  class="gallery-item__alt"
+                  @input="(() => {
+                    const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
+                      { category: 'events' },
+                      { category: 'tournaments' },
+                      { category: 'honourBoard' },
+                    ]
+                    const next = [curr[0]!, curr[1]!, curr[2]!] as [
+                      typeof curr[0], typeof curr[1], typeof curr[2],
+                    ]
+                    const pinValue = ($event.target as HTMLInputElement).value.trim()
+                    next[si] = { ...next[si]!, pinned: pinValue.length > 0 ? pinValue : undefined }
+                    ;(selectedBlock!.props as ClubPillarsProps).slots = next
+                  })()"
+                />
+              </div>
+            </div>
+          </template>
         </template>
       </aside>
     </div>

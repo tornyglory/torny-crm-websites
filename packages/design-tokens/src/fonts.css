@@ -1,1 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+/* display=optional eliminates the "thin → bold" FOUT: the browser gives
+ * the webfont 100ms to load, and if it makes it the text renders with
+ * the webfont; otherwise it stays on the fallback for the entire page
+ * view. No mid-render font/weight swap, which was the regression on
+ * every nav. Second page view onwards the font is cached and loads
+ * instantly, so clubs rarely hit the fallback path in practice. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=optional');

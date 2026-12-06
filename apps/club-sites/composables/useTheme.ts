@@ -51,7 +51,12 @@ function googleFontsHref(fonts: SiteFonts): string {
     seen.add(font.family)
     params.push(`family=${encodeURIComponent(font.family)}:wght@${font.weights.join(';')}`)
   }
-  return `https://fonts.googleapis.com/css2?${params.join('&')}&display=swap`
+  // display=optional — see packages/design-tokens/src/fonts.css for the
+  // full rationale. Short version: swap caused a visible "thin → bold"
+  // FOUT on every page load; optional gives the font 100ms and either
+  // uses it or stays on fallback for the whole page view (no mid-render
+  // swap).
+  return `https://fonts.googleapis.com/css2?${params.join('&')}&display=optional`
 }
 
 function cardBgVar(bg: SiteStyle['cards']['background']): string {

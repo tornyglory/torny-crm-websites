@@ -50,6 +50,23 @@ export default defineNuxtConfig({
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       ],
+      link: [
+        // Preconnect to Google Fonts so the TLS handshake is done by the
+        // time the font CSS + font files are requested. Gstatic needs
+        // crossorigin because font files are fetched via CORS.
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        // Preload the baseline font stylesheet so it starts fetching
+        // with the HTML, not after the main CSS bundle parses the
+        // @import inside fonts.css. Trim the "thin → bold" FOUT further
+        // than display=optional alone — especially on first page view
+        // where cache is cold.
+        {
+          rel: 'preload',
+          as: 'style',
+          href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=optional',
+        },
+      ],
     },
   },
 

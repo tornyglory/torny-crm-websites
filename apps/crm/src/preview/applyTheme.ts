@@ -153,6 +153,12 @@ export function applyTheme(msg: HostThemeMessage): void {
   // Brief 153 — resolve the richer theme (preset + overrides) to role
   // tokens + emit each one. Always emits something because an absent
   // theme message still falls back to the "classic" preset.
+  //
+  // The theme wins over legacy brand_primary / brand_accent above:
+  // when the admin picks Navy, --color-accent should be Navy's amber,
+  // not whatever brand_primary was. So we ALSO re-write the legacy
+  // --color-accent + --color-ink / --color-ground aliases here so
+  // chrome + un-swept blocks follow the theme too.
   if (msg.theme) {
     const preset = getThemePreset(msg.theme.preset ?? null)
     const overrides = msg.theme.overrides ?? {}
@@ -164,6 +170,18 @@ export function applyTheme(msg: HostThemeMessage): void {
     for (const k of Object.keys(ROLE_CSS_VARS) as (keyof ThemeTokens)[]) {
       declarations.push(`${ROLE_CSS_VARS[k]}: ${resolved[k]} !important;`)
     }
+    // Back-compat aliases — chrome + un-swept blocks still read the
+    // legacy --color-* / --brand variables. Re-point them at the theme
+    // so the whole surface themes consistently.
+    declarations.push(`--color-accent: ${resolved.accent} !important;`)
+    declarations.push(`--color-accent-strong: ${resolved.accentStrong} !important;`)
+    declarations.push(`--color-accent-ink: ${resolved.accentInk} !important;`)
+    declarations.push(`--brand: ${resolved.accent} !important;`)
+    declarations.push(`--color-ground: ${resolved.surfacePage} !important;`)
+    declarations.push(`--color-surface: ${resolved.surfaceRaised} !important;`)
+    declarations.push(`--color-ink: ${resolved.surfaceInk} !important;`)
+    declarations.push(`--color-hairline: ${resolved.border} !important;`)
+    declarations.push(`--color-fog: ${resolved.textMuted} !important;`)
   }
 
   // Style tag — overwrite in full. Previous editors would accumulate

@@ -149,7 +149,7 @@ const resolvedTheme = computed<ThemeTokens>(() => {
 })
 
 const paletteStyle = computed<Record<string, string>>(() => {
-  const out: Record<string, string> = { '--brand': accent.value }
+  const out: Record<string, string> = {}
 
   // Brief 153 — role tokens derived from the theme. Emitted whether
   // or not the club explicitly saved a theme, because every club gets
@@ -159,34 +159,52 @@ const paletteStyle = computed<Record<string, string>>(() => {
     out[ROLE_CSS_VARS[k]] = rt[k]
   }
 
-  // brand_primary → also override --color-accent + --color-accent-strong
-  // so EVERY design-token consumer picks it up (not just the ~8 blocks
-  // that read ctx.brandPrimary as --brand). Without this, setting
-  // "Primary" to green only tints a handful of accent dots; with it,
-  // buttons / links / highlights across every block respect the
-  // choice. Auto-derive the hover / strong variant by shifting the
-  // primary 12% darker in OKLCH — hue-faithful so greens darken like
-  // greens, burgundies like burgundies.
-  const bp = (site.value?.club.brand_primary ?? club.value?.brand_primary) as string | null | undefined
-  if (bp) {
-    out['--color-accent'] = bp
-    out['--color-accent-strong'] = darkenOklch(bp, 0.12)
-  }
-  // brand_accent → advanced override. Hidden from the UI since we
-  // auto-derive; honoured when historical clubs have one set OR when
-  // a power user hex-overrides via the Site palette card.
-  const ba = (site.value?.club as { brand_accent?: string | null } | undefined)?.brand_accent
-    ?? (club.value as { brand_accent?: string | null } | undefined)?.brand_accent
-  if (ba) {
-    out['--color-accent-strong'] = ba
+  // Theme is canonical: the theme's accent wins over legacy
+  // brand_primary. Emit the legacy `--brand` + `--color-accent` + friends
+  // from the theme too so the chrome (SiteHeader / Footer) and any
+  // un-swept block still tints correctly. Without this, --accent is
+  // navy-orange but --color-accent stays whatever brand_primary was,
+  // so the nav "Join the club" button fights the theme.
+  out['--brand'] = rt.accent
+  out['--color-accent'] = rt.accent
+  out['--color-accent-strong'] = rt.accentStrong
+  out['--color-accent-ink'] = rt.accentInk
+
+  // Legacy escape hatch — if a club has brand_primary set AND no
+  // theme has been saved yet (preset absent, no overrides), honour the
+  // legacy pick so pre-brief-153 clubs don't suddenly go navy. When a
+  // theme IS active, the theme wins.
+  const hasTheme = theme.value.preset != null || (theme.value.overrides != null && Object.keys(theme.value.overrides).length > 0)
+  if (!hasTheme) {
+    const bp = (site.value?.club.brand_primary ?? club.value?.brand_primary) as string | null | undefined
+    if (bp) {
+      out['--color-accent'] = bp
+      out['--color-accent-strong'] = darkenOklch(bp, 0.12)
+      out['--brand'] = bp
+    }
+    const ba = (site.value?.club as { brand_accent?: string | null } | undefined)?.brand_accent
+      ?? (club.value as { brand_accent?: string | null } | undefined)?.brand_accent
+    if (ba) {
+      out['--color-accent-strong'] = ba
+    }
+    const p = palette.value
+    if (p.ground)   out['--color-ground']   = p.ground
+    if (p.surface)  out['--color-surface']  = p.surface
+    if (p.ink)      out['--color-ink']      = p.ink
+    if (p.hairline) out['--color-hairline'] = p.hairline
+    if (p.fog)      out['--color-fog']      = p.fog
   }
 
-  const p = palette.value
-  if (p.ground)   out['--color-ground']   = p.ground
-  if (p.surface)  out['--color-surface']  = p.surface
-  if (p.ink)      out['--color-ink']      = p.ink
-  if (p.hairline) out['--color-hairline'] = p.hairline
-  if (p.fog)      out['--color-fog']      = p.fog
+  // Theme is active OR legacy fallback — always sync the legacy
+  // --color-* values to the role tokens so chrome + un-swept blocks
+  // theme too. Role tokens already emitted above; these are the back-
+  // compat alias writes.
+  out['--color-ink'] = out['--color-ink'] ?? rt.surfaceInk
+  out['--color-ground'] = out['--color-ground'] ?? rt.surfacePage
+  out['--color-surface'] = out['--color-surface'] ?? rt.surfaceRaised
+  out['--color-hairline'] = out['--color-hairline'] ?? rt.border
+  out['--color-fog'] = out['--color-fog'] ?? rt.textMuted
+
   return out
 })
 

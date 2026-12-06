@@ -217,6 +217,22 @@ export interface ClubPillarSlotProps {
    *  numeric/string event ids; tournaments use the tournament slug;
    *  honour-board slots use `${category_slug}:${year}`. */
   pinned?: string | number
+  /** Per-slot hero image URL. When set, replaces the auto-gradient on
+   *  the card's hero tile. Combined with `titleOverride` + `descriptionOverride`
+   *  this lets the author fully control a slot even when the data
+   *  source returns nothing (e.g. featuring an upcoming tournament
+   *  that isn't open for entries yet). */
+  imageUrl?: string
+  /** Block-images row id for the slot's hero. Mirrors the pattern used
+   *  by Hero / FullBleedImage / MediaSplit so later PATCH/DELETE on
+   *  the block-images API cleans up correctly. */
+  imageId?: number | null
+  /** Replace the auto-picked title. Useful when the author wants
+   *  category-sensible framing ("This year's champion") rather than
+   *  the raw record name. */
+  titleOverride?: string
+  /** Replace the auto-picked description. */
+  descriptionOverride?: string
   /** Per-card primary action. Falls back to a category-sensible default
    *  ("Book in" / "Enter" / "Read story"). */
   primaryCta?: { label: string; href: string }

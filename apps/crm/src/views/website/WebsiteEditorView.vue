@@ -4221,9 +4221,9 @@ const lastSavedLabel = computed(() => {
             </label>
 
             <div class="field">
-              <span class="field__label">Pin a specific item (optional)</span>
+              <span class="field__label">Slot customisation</span>
               <span class="field__hint">
-                Leave blank to auto-pick. Events use the event id or slug · Tournaments use the tournament slug · Honour-board uses <code>&lt;category_slug&gt;:&lt;year&gt;</code>.
+                Each card auto-picks the next-upcoming / most-recent item from its category. Upload a hero image + write a custom title + description to feature anything specific — great for an upcoming tournament that isn't open for entries yet, or a champion with a story worth leading with. Leave fields blank to use the live data.
               </span>
               <div
                 v-for="(slot, si) in (((selectedBlock.props as ClubPillarsProps).slots
@@ -4233,19 +4233,26 @@ const lastSavedLabel = computed(() => {
                     { category: 'honourBoard' },
                   ]) as ClubPillarsProps['slots'] & object[])"
                 :key="si"
-                class="gallery-item"
+                class="pillar-slot"
               >
-                <div class="field__hint" style="margin-bottom: 6px;">
+                <div class="pillar-slot__header">
+                  <span class="pillar-slot__dot" :style="{
+                    background: slot.category === 'events' ? '#2563EB'
+                      : slot.category === 'tournaments' ? '#16A34A'
+                      : '#EA580C'
+                  }"></span>
                   <strong>{{ slot.category === 'honourBoard' ? 'Honour board' : (slot.category.charAt(0).toUpperCase() + slot.category.slice(1)) }}</strong>
                 </div>
-                <input
-                  :value="slot.pinned ?? ''"
-                  type="text"
-                  :placeholder="slot.category === 'events' ? 'Event id or slug'
-                    : slot.category === 'tournaments' ? 'Tournament slug'
-                    : 'champion-of-champions:2026'"
-                  class="gallery-item__alt"
-                  @input="(() => {
+
+                <ImagePicker
+                  :model-value="slot.imageUrl ?? ''"
+                  :image-id="slot.imageId ?? null"
+                  :page-slug="currentPage"
+                  :block-id="selectedBlock!.id"
+                  label="Hero image (optional)"
+                  aspect="4 / 3"
+                  hint="Replaces the auto gradient on this card."
+                  @update:model-value="(v: string) => {
                     const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
                       { category: 'events' },
                       { category: 'tournaments' },
@@ -4254,11 +4261,95 @@ const lastSavedLabel = computed(() => {
                     const next = [curr[0]!, curr[1]!, curr[2]!] as [
                       typeof curr[0], typeof curr[1], typeof curr[2],
                     ]
-                    const pinValue = ($event.target as HTMLInputElement).value.trim()
-                    next[si] = { ...next[si]!, pinned: pinValue.length > 0 ? pinValue : undefined }
+                    next[si] = { ...next[si]!, imageUrl: v.length > 0 ? v : undefined }
                     ;(selectedBlock!.props as ClubPillarsProps).slots = next
-                  })()"
+                  }"
+                  @update:image-id="(v: number | null) => {
+                    const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
+                      { category: 'events' },
+                      { category: 'tournaments' },
+                      { category: 'honourBoard' },
+                    ]
+                    const next = [curr[0]!, curr[1]!, curr[2]!] as [
+                      typeof curr[0], typeof curr[1], typeof curr[2],
+                    ]
+                    next[si] = { ...next[si]!, imageId: v }
+                    ;(selectedBlock!.props as ClubPillarsProps).slots = next
+                  }"
                 />
+
+                <label class="field" style="margin-top: 10px;">
+                  <span class="field__label">Pin a specific item</span>
+                  <input
+                    :value="slot.pinned ?? ''"
+                    type="text"
+                    :placeholder="slot.category === 'events' ? 'Event id or slug'
+                      : slot.category === 'tournaments' ? 'Tournament slug'
+                      : 'champion-of-champions:2026'"
+                    @input="(() => {
+                      const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
+                        { category: 'events' },
+                        { category: 'tournaments' },
+                        { category: 'honourBoard' },
+                      ]
+                      const next = [curr[0]!, curr[1]!, curr[2]!] as [
+                        typeof curr[0], typeof curr[1], typeof curr[2],
+                      ]
+                      const pinValue = ($event.target as HTMLInputElement).value.trim()
+                      next[si] = { ...next[si]!, pinned: pinValue.length > 0 ? pinValue : undefined }
+                      ;(selectedBlock!.props as ClubPillarsProps).slots = next
+                    })()"
+                  />
+                  <span class="field__hint">
+                    <template v-if="slot.category === 'events'">Grab the slug from Events → URL. Leave blank to auto-pick the next upcoming.</template>
+                    <template v-else-if="slot.category === 'tournaments'">Grab the slug from Tournaments → URL. Leave blank to auto-pick the nearest-closing entry.</template>
+                    <template v-else>Format: <code>category-slug:year</code>. Leave blank to auto-pick the most recent entry.</template>
+                  </span>
+                </label>
+
+                <label class="field">
+                  <span class="field__label">Title override</span>
+                  <input
+                    :value="slot.titleOverride ?? ''"
+                    type="text"
+                    placeholder="Use the live title"
+                    @input="(() => {
+                      const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
+                        { category: 'events' },
+                        { category: 'tournaments' },
+                        { category: 'honourBoard' },
+                      ]
+                      const next = [curr[0]!, curr[1]!, curr[2]!] as [
+                        typeof curr[0], typeof curr[1], typeof curr[2],
+                      ]
+                      const v = ($event.target as HTMLInputElement).value
+                      next[si] = { ...next[si]!, titleOverride: v.length > 0 ? v : undefined }
+                      ;(selectedBlock!.props as ClubPillarsProps).slots = next
+                    })()"
+                  />
+                </label>
+
+                <label class="field">
+                  <span class="field__label">Description override</span>
+                  <textarea
+                    :value="slot.descriptionOverride ?? ''"
+                    rows="2"
+                    placeholder="Use the live excerpt"
+                    @input="(() => {
+                      const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
+                        { category: 'events' },
+                        { category: 'tournaments' },
+                        { category: 'honourBoard' },
+                      ]
+                      const next = [curr[0]!, curr[1]!, curr[2]!] as [
+                        typeof curr[0], typeof curr[1], typeof curr[2],
+                      ]
+                      const v = ($event.target as HTMLTextAreaElement).value
+                      next[si] = { ...next[si]!, descriptionOverride: v.length > 0 ? v : undefined }
+                      ;(selectedBlock!.props as ClubPillarsProps).slots = next
+                    })()"
+                  />
+                </label>
               </div>
             </div>
           </template>
@@ -5061,6 +5152,9 @@ const lastSavedLabel = computed(() => {
 .gallery-item__alt:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
 .gallery-item__remove { align-self: flex-start; background: transparent; border: 0; padding: 0; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-danger); cursor: pointer; }
 .gallery-item__remove:hover { text-decoration: underline; }
+.pillar-slot { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 12px; margin-top: 10px; }
+.pillar-slot__header { display: flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-ink); }
+.pillar-slot__dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
 .gallery-add { margin-top: 10px; padding: 8px 12px; background: transparent; border: 1px dashed var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 12px; color: var(--color-accent); cursor: pointer; }
 .gallery-add:hover { background: var(--color-accent-soft); }
 

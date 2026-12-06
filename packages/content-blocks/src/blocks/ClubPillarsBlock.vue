@@ -137,8 +137,12 @@ type HonourEntry = NonNullable<BlockContext['honourEntries']>[number]
 interface ResolvedEvent { kind: 'event'; data: EventEntry }
 interface ResolvedTournament { kind: 'tournament'; data: PublicTournamentCard }
 interface ResolvedHonour { kind: 'honour'; data: HonourEntry }
+/** `custom` = the slot has author overrides (image / title / description)
+ *  but no live record to render. We still show the card, just without
+ *  the data-driven badges (date / prize-pool / year). */
+interface ResolvedCustom { kind: 'custom' }
 interface ResolvedEmpty { kind: 'empty' }
-type Resolved = ResolvedEvent | ResolvedTournament | ResolvedHonour | ResolvedEmpty
+type Resolved = ResolvedEvent | ResolvedTournament | ResolvedHonour | ResolvedCustom | ResolvedEmpty
 
 function pickEvent(pinned: string | number | undefined): Resolved {
   const all = ctx.value?.events ?? []
@@ -181,10 +185,22 @@ function pickHonour(pinned: string | number | undefined): Resolved {
   return { kind: 'honour', data: sorted[0]! }
 }
 
+function slotHasOverrides(slot: ClubPillarSlotProps): boolean {
+  return Boolean(slot.imageUrl || slot.titleOverride || slot.descriptionOverride)
+}
+
 function resolveSlot(slot: ClubPillarSlotProps): Resolved {
-  if (slot.category === 'events') return pickEvent(slot.pinned)
-  if (slot.category === 'tournaments') return pickTournament(slot.pinned)
-  return pickHonour(slot.pinned)
+  const dataPick: Resolved = slot.category === 'events'
+    ? pickEvent(slot.pinned)
+    : slot.category === 'tournaments'
+      ? pickTournament(slot.pinned)
+      : pickHonour(slot.pinned)
+  // Empty data + author overrides = render a hand-crafted card instead
+  // of the "Nothing on right now" placeholder.
+  if (dataPick.kind === 'empty' && slotHasOverrides(slot)) {
+    return { kind: 'custom' }
+  }
+  return dataPick
 }
 
 // ── Count labels, category meta ───────────────────────────────────
@@ -268,11 +284,15 @@ function primaryCtaFor(slot: ClubPillarSlotProps, resolved: Resolved): { label: 
   if (slot.primaryCta) return slot.primaryCta
   if (resolved.kind === 'empty') return null
   const label = PRIMARY_CTA_DEFAULTS[slot.category]
+  // `custom` means the author authored a card without live data —
+  // default to the category index page so the card still links somewhere.
   const href = resolved.kind === 'event'
     ? `/events/${resolved.data.slug ?? resolved.data.id}`
     : resolved.kind === 'tournament'
       ? `/tournaments/${resolved.data.slug}`
-      : `/honour-board/${resolved.data.category_slug}`
+      : resolved.kind === 'honour'
+        ? `/honour-board/${resolved.data.category_slug}`
+        : CATEGORY_META[slot.category].indexHref
   return { label, href }
 }
 
@@ -354,7 +374,14 @@ const isDark = computed(() => props.variant === 'dark')
         <!-- Hero tile — category-specific visual ─────────────── -->
         <div
           class="cp-card__hero"
-          :style="{ background: `linear-gradient(135deg, ${cell.meta.heroFrom} 0%, ${cell.meta.heroTo} 100%)` }"
+          :class="{ 'cp-card__hero--imaged': !!cell.slot.imageUrl }"
+          :style="cell.slot.imageUrl
+            ? {
+                backgroundImage: `linear-gradient(135deg, rgba(10,10,11,0.35) 0%, rgba(10,10,11,0.15) 100%), url('${cell.slot.imageUrl}')`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }
+            : { background: `linear-gradient(135deg, ${cell.meta.heroFrom} 0%, ${cell.meta.heroTo} 100%)` }"
         >
           <!-- Events — big day number + month/dow overlay -->
           <template v-if="cell.resolved.kind === 'event'">
@@ -402,6 +429,12 @@ const isDark = computed(() => props.variant === 'dark')
             </div>
           </template>
 
+          <!-- Custom — author-driven card. Hero shows the image if set,
+               otherwise a muted gradient. No data-badges. -->
+          <template v-else-if="cell.resolved.kind === 'custom'">
+            <span class="cp-card__hero-badge cp-card__hero-badge--dark">Featured</span>
+          </template>
+
           <!-- Empty — muted placeholder -->
           <template v-else>
             <div class="cp-card__hero-empty">
@@ -411,30 +444,37 @@ const isDark = computed(() => props.variant === 'dark')
           </template>
         </div>
 
-        <!-- Body text — kicker / title / description ────────── -->
+        <!-- Body text — author overrides win per field ─────────── -->
         <div class="cp-card__body">
           <template v-if="cell.resolved.kind === 'event'">
             <span class="cp-card__kicker">
               {{ cell.resolved.data.host_name ?? 'Club event' }}
               <template v-if="cell.resolved.data.location">· {{ cell.resolved.data.location }}</template>
             </span>
-            <h3 class="cp-card__title">{{ cell.resolved.data.title }}</h3>
-            <p v-if="cell.resolved.data.excerpt" class="cp-card__desc">{{ cell.resolved.data.excerpt }}</p>
+            <h3 class="cp-card__title">{{ cell.slot.titleOverride || cell.resolved.data.title }}</h3>
+            <p v-if="cell.slot.descriptionOverride || cell.resolved.data.excerpt" class="cp-card__desc">{{ cell.slot.descriptionOverride || cell.resolved.data.excerpt }}</p>
           </template>
 
           <template v-else-if="cell.resolved.kind === 'tournament'">
             <span class="cp-card__kicker">
               {{ cell.resolved.data.format }} · {{ cell.resolved.data.subtitle ?? cell.resolved.data.sanctioned_by ?? 'Open to enter' }}
             </span>
-            <h3 class="cp-card__title">{{ cell.resolved.data.title }}</h3>
-            <p v-if="cell.resolved.data.subtitle" class="cp-card__desc">{{ cell.resolved.data.subtitle }}</p>
+            <h3 class="cp-card__title">{{ cell.slot.titleOverride || cell.resolved.data.title }}</h3>
+            <p v-if="cell.slot.descriptionOverride || cell.resolved.data.subtitle" class="cp-card__desc">{{ cell.slot.descriptionOverride || cell.resolved.data.subtitle }}</p>
           </template>
 
           <template v-else-if="cell.resolved.kind === 'honour'">
             <span class="cp-card__kicker">{{ cell.resolved.data.category_name }}</span>
-            <h3 class="cp-card__title">{{ cell.resolved.data.member_name }}</h3>
-            <p v-if="cell.resolved.data.notes" class="cp-card__desc">{{ cell.resolved.data.notes }}</p>
+            <h3 class="cp-card__title">{{ cell.slot.titleOverride || cell.resolved.data.member_name }}</h3>
+            <p v-if="cell.slot.descriptionOverride || cell.resolved.data.notes" class="cp-card__desc">{{ cell.slot.descriptionOverride || cell.resolved.data.notes }}</p>
             <p v-else-if="cell.resolved.data.score" class="cp-card__desc">Winning score: {{ cell.resolved.data.score }}</p>
+          </template>
+
+          <!-- Custom — author overrides without a live data source behind it -->
+          <template v-else-if="cell.resolved.kind === 'custom'">
+            <span class="cp-card__kicker">{{ cell.meta.label }}</span>
+            <h3 class="cp-card__title">{{ cell.slot.titleOverride || `Featured ${cell.meta.label.toLowerCase()}` }}</h3>
+            <p v-if="cell.slot.descriptionOverride" class="cp-card__desc">{{ cell.slot.descriptionOverride }}</p>
           </template>
 
           <template v-else>
@@ -565,6 +605,9 @@ const isDark = computed(() => props.variant === 'dark')
   background: radial-gradient(circle at 70% 25%, rgba(255,255,255,0.18) 0%, transparent 60%);
   pointer-events: none;
 }
+/* Author-uploaded image overrides the ::after highlight — the inline
+   darkening gradient on background-image already handles contrast. */
+.cp-card__hero--imaged::after { display: none; }
 .cp-card--empty .cp-card__hero { background: var(--cp-surface) !important; }
 .cp-card__hero-empty {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;

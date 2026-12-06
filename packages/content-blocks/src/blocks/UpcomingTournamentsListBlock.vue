@@ -228,8 +228,8 @@ function href(t: PublicTournamentCard): string {
 
 .ut-list__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
 .ut-list__head-copy { max-width: 540px; }
-.ut-list__eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #16A34A; font-weight: 600; margin-bottom: 12px; }
-.ut-list__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: #16A34A; }
+.ut-list__eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 12px; }
+.ut-list__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--accent); }
 .ut-list__heading { font-family: var(--font-display); font-weight: var(--weight-semibold, 600); font-size: clamp(36px, 5vw, 48px); letter-spacing: -0.03em; line-height: 100%; margin: 0 0 10px; color: var(--text-primary); }
 .ut-list__desc { font-family: var(--font-body); font-size: 15px; color: var(--text-muted); line-height: 150%; margin: 0; }
 .ut-list__cta { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--surface-page); border: 1px solid var(--border); border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--text-primary); text-decoration: none; }

@@ -439,7 +439,7 @@ function href(t: PublicTournamentCard): string {
 .tsx__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
 .tsx__head-text { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
 .tsx__eyebrow { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); letter-spacing: 0.14em; font-weight: 700; text-transform: uppercase; }
-.tsx__eyebrow-accent { color: #16A34A; }
+.tsx__eyebrow-accent { color: var(--accent); }
 .tsx__heading { font-family: var(--font-display); font-weight: var(--weight-semibold, 600); font-size: clamp(40px, 5vw, 64px); letter-spacing: -0.02em; line-height: 1.05; margin: 0; color: var(--text-primary); }
 .tsx__desc { font-family: var(--font-body); font-size: 15px; color: var(--text-muted); line-height: 1.55; margin: 0; max-width: 560px; }
 

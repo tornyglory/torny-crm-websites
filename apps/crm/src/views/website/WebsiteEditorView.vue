@@ -481,6 +481,13 @@ const EDITORIAL_PALETTE = [
       termsHref: '',
       privacyHref: '',
     }) },
+  { type: 'clubPillars' as const, label: 'Club pillars', hint: 'One featured item from each of Events, Tournaments, and Honour Board', icon: '▥',
+    defaults: (): ClubPillarsProps => ({
+      eyebrow: "WHAT'S HAPPENING",
+      heading: 'One thing from each corner of the club.',
+      description: 'Next event, open tournament, newest name on the honour board. Three doors — pick one.',
+      variant: 'default',
+    }) },
 ]
 
 const PALETTES: Record<SystemPageSlug, PaletteItem[]> = {
@@ -869,13 +876,6 @@ const PALETTES: Record<SystemPageSlug, PaletteItem[]> = {
       }) },
     { type: 'ctaBanner', label: 'CTA banner', hint: 'A slim strip with one link', icon: '▬',
       defaults: (): CtaBannerProps => ({ heading: 'Prefer to call?', ctaLabel: 'Give us a ring', ctaHref: 'tel:+', tone: 'ink' }) },
-    { type: 'clubPillars' as const, label: 'Club pillars', hint: 'One featured item from each of Events, Tournaments, and Honour Board', icon: '▥',
-      defaults: (): ClubPillarsProps => ({
-        eyebrow: "WHAT'S HAPPENING",
-        heading: "One thing from each corner of the club.",
-        description: 'Next event, open tournament, newest name on the honour board. Three doors — pick one.',
-        variant: 'default',
-      }) },
   ],
 }
 

@@ -962,6 +962,36 @@ const BlockPreview = defineComponent({
           rect(148, 60, 32, 1, { fill: hairline }),
         ])
 
+      case 'clubPillars':
+        return shell([
+          rect(0, 0, 200, 120, { fill: '#fff' }),
+          // Section eyebrow + heading
+          rect(14, 10, 32, 3, { fill: graphite, opacity: 0.55 }),
+          rect(14, 18, 110, 6, { fill: ink }),
+          // Three category cards — events (blue), tournaments (green), honour (orange)
+          ...[
+            { x: 14,  tag: '#2563EB' },
+            { x: 74,  tag: '#16A34A' },
+            { x: 134, tag: '#EA580C' },
+          ].flatMap((c) => [
+            // Card shell
+            rect(c.x, 34, 52, 76, { fill: '#fff', stroke: graphite, opacity: 0.18, rx: 4 }),
+            // Category tag strip
+            rect(c.x, 34, 52, 6, { fill: c.tag, rx: 4 }),
+            // Hero tile — solid category colour with a lift highlight
+            rect(c.x + 4, 44, 44, 24, { fill: c.tag, rx: 3 }),
+            rect(c.x + 4, 44, 44, 10, { fill: '#fff', opacity: 0.18, rx: 3 }),
+            // Title lines
+            rect(c.x + 4, 74, 32, 3, { fill: ink }),
+            rect(c.x + 4, 80, 24, 3, { fill: ink }),
+            // Description lines
+            rect(c.x + 4, 88, 40, 2, { fill: graphite, opacity: 0.5 }),
+            rect(c.x + 4, 93, 28, 2, { fill: graphite, opacity: 0.5 }),
+            // Primary CTA pill
+            rect(c.x + 4, 100, 30, 6, { fill: ink, rx: 2 }),
+          ]),
+        ])
+
       case 'customAi':
         return shell([
           rect(0, 0, 200, 120, { fill: '#0A0A0B' }),

@@ -69,7 +69,7 @@ const ctx = computed<BlockContext | null>(() => {
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
 const clubSlug = computed<string | null>(() => ctx.value?.clubSlug ?? null)
-const brand = computed(() => ctx.value?.brandPrimary ?? '#2563EB')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
 
 // ── URL state ─────────────────────────────────────────────────
 // Accept `?package=`, `?space=`, and `?pkg=` — all three are intuitive
@@ -1153,7 +1153,7 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 .vb__rail { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 
 /* Disabled state — fetched settings indicate `is_active = false`. */
-.vb__disabled { padding: 72px 40px; text-align: center; background: var(--color-surface, #F5F5F2); border-radius: 20px; border: 1px dashed rgba(0,0,0,0.1); }
+.vb__disabled { padding: 72px 40px; text-align: center; background: var(--color-surface, var(--color-surface)); border-radius: 20px; border: 1px dashed rgba(0,0,0,0.1); }
 .vb__disabled-eyebrow { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(0,0,0,0.5); margin-bottom: 10px; }
 .vb__disabled-title { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 10px; color: #1C1C19; }
 .vb__disabled-sub { font-family: var(--font-body); font-size: 15px; color: rgba(0,0,0,0.6); margin: 0; max-width: 480px; margin-left: auto; margin-right: auto; line-height: 1.5; }
@@ -1227,7 +1227,7 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
   margin-bottom: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--color-accent, #2563EB);
+  background: var(--color-accent, var(--color-accent));
   color: #fff;
   font-family: var(--font-mono);
   font-size: 9px;

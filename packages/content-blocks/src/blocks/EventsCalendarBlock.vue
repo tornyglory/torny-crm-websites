@@ -37,7 +37,7 @@ const ctx = computed<BlockContext | null>(() => {
 const clubSlug = computed<string | null>(
   () => ctx.value?.clubSubdomain ?? ctx.value?.clubSlug ?? null,
 )
-const brand = computed(() => ctx.value?.brandPrimary ?? '#2563EB')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
 
 /** Local alias — the block only cares about `PublicEvent` fields. */
 type EventEntry = PublicEvent
@@ -894,8 +894,8 @@ function spotsTaken(e: EventEntry): number {
 .lst__rsvp-num { font-family: var(--font-display); font-weight: 700; color: var(--color-ink); }
 
 .lst__pills { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
-.lst__pill { padding: 3px 9px; background: var(--color-surface, #F5F5F2); color: var(--color-graphite, #2E2E33); border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 500; }
-.lst__pill--ink { background: var(--color-ink, #0A0A0B); color: #FFFFFF; font-weight: 600; }
+.lst__pill { padding: 3px 9px; background: var(--color-surface, var(--color-surface)); color: var(--color-graphite, var(--color-graphite)); border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 500; }
+.lst__pill--ink { background: var(--color-ink, var(--color-ink)); color: #FFFFFF; font-weight: 600; }
 .lst__pill--accent { background: color-mix(in srgb, var(--color-feature-mint, #16A34A) 14%, transparent); color: var(--color-feature-mint, #16A34A); font-weight: 600; }
 .lst__pill--warn { background: color-mix(in srgb, var(--color-feature-tangerine, #EA580C) 14%, transparent); color: var(--color-feature-tangerine, #EA580C); font-weight: 600; }
 .lst__chev { font-family: var(--font-display); font-size: 20px; color: var(--color-fog); line-height: 1; }

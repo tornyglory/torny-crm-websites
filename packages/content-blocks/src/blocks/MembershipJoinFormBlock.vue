@@ -38,7 +38,7 @@ const ctx = computed<BlockContext | null>(() => {
 const clubSlug = computed<string | null>(
   () => ctx.value?.clubSubdomain ?? ctx.value?.clubSlug ?? null,
 )
-const brand = computed(() => ctx.value?.brandPrimary ?? '#2563EB')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
 const cadence = computed<'annual' | 'monthly' | 'season'>(
   () => ctx.value?.cadence ?? 'annual',
 )
@@ -956,11 +956,11 @@ function joinFormErrorMessage(err: unknown): string {
 .jf__consent-row a { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Error */
-.jf__error { padding: 12px 16px; background: color-mix(in oklab, var(--color-danger, #DC2F3B) 8%, #fff); color: var(--color-danger, #DC2F3B); border-radius: 12px; font-family: var(--font-body); font-size: 14px; font-weight: 500; margin: 0; }
+.jf__error { padding: 12px 16px; background: color-mix(in oklab, var(--color-danger, var(--color-danger)) 8%, #fff); color: var(--color-danger, var(--color-danger)); border-radius: 12px; font-family: var(--font-body); font-size: 14px; font-weight: 500; margin: 0; }
 
 /* Actions */
 .jf__actions { display: flex; align-items: center; gap: 20px; padding-top: 8px; flex-wrap: wrap; }
-.jf__submit { display: inline-flex; align-items: center; gap: 10px; padding: 18px 32px; background: var(--color-ink); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 15px; font-weight: 600; cursor: pointer; transition: background 120ms; }
+.jf__submit { display: inline-flex; align-items: center; gap: 10px; padding: 18px 32px; background: var(--color-accent, var(--color-ink)); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 15px; font-weight: 600; cursor: pointer; transition: background 120ms; }
 .jf__submit:hover:not(:disabled) { background: var(--color-graphite); }
 .jf__submit:disabled { opacity: 0.6; cursor: not-allowed; }
 .jf__encrypted { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--color-mute); text-transform: uppercase; }

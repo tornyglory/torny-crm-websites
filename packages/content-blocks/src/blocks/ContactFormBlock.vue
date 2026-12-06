@@ -34,7 +34,7 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const brand = computed(() => ctx.value?.brandPrimary ?? '#2563EB')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
 // Brief 110 — SAM-side /public/clubs/:slug/enquiries keys on subdomain.
 const clubSlug = computed<string | null>(
   () => ctx.value?.clubSubdomain ?? ctx.value?.clubSlug ?? null,
@@ -424,7 +424,7 @@ function enquiryErrorMessage(err: unknown): string {
 .cf__label { font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--color-ink); }
 .cf__group-hint { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
 .cf__counter { font-family: var(--font-mono); font-size: 11px; color: var(--color-mute); }
-.cf__counter--over { color: var(--color-danger, #DC2F3B); }
+.cf__counter--over { color: var(--color-danger, var(--color-danger)); }
 
 .cf__row { display: flex; flex-direction: row; gap: 16px; }
 .cf__field { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
@@ -474,11 +474,11 @@ function enquiryErrorMessage(err: unknown): string {
 .cf__consent-link { font-size: 12px; font-weight: 400; color: var(--color-fog); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Error */
-.cf__error { padding: 12px 16px; background: color-mix(in oklab, var(--color-danger, #DC2F3B) 8%, #fff); color: var(--color-danger, #DC2F3B); border-radius: 12px; font-family: var(--font-body); font-size: 14px; font-weight: 500; margin: 0; }
+.cf__error { padding: 12px 16px; background: color-mix(in oklab, var(--color-danger, var(--color-danger)) 8%, #fff); color: var(--color-danger, var(--color-danger)); border-radius: 12px; font-family: var(--font-body); font-size: 14px; font-weight: 500; margin: 0; }
 
 /* Actions */
 .cf__actions { display: flex; align-items: center; gap: 24px; padding-top: 12px; border-top: 1px solid var(--color-hairline); flex-wrap: wrap; }
-.cf__submit { display: inline-flex; align-items: center; gap: 10px; padding: 18px 32px; background: var(--color-ink); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 15px; font-weight: 600; cursor: pointer; transition: background 120ms; }
+.cf__submit { display: inline-flex; align-items: center; gap: 10px; padding: 18px 32px; background: var(--color-accent, var(--color-ink)); color: #fff; border: 0; border-radius: 999px; font-family: var(--font-body); font-size: 15px; font-weight: 600; cursor: pointer; transition: background 120ms; }
 .cf__submit:hover:not(:disabled) { background: var(--color-graphite); }
 .cf__submit:disabled { opacity: 0.6; cursor: not-allowed; }
 .cf__ring { display: flex; flex-direction: column; gap: 2px; }

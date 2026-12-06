@@ -8,8 +8,8 @@ const bodyText = computed(() => props.description || props.subheading || '')
 const showStats = computed(() => (props.stats?.length ?? 0) > 0)
 
 const TONE_GRADIENTS: Record<NonNullable<HeroProps['cardTone']>, string> = {
-  accent:    'linear-gradient(160deg, #DBEAFE, #2563EB 60%, #1E40AF)',
-  ink:       'linear-gradient(160deg, #4B5563, #1f2b36 60%, #0A0A0B)',
+  accent:    'linear-gradient(160deg, var(--color-accent-soft), var(--color-accent) 60%, var(--color-accent-strong))',
+  ink:       'linear-gradient(160deg, #4B5563, #1f2b36 60%, var(--color-ink))',
   mint:      'linear-gradient(160deg, #DCFCE7, #22C55E 60%, #14532D)',
   tangerine: 'linear-gradient(160deg, #FED7AA, #F97316 60%, #C2410C)',
   violet:    'linear-gradient(160deg, #EDE9FE, #7C3AED 60%, #4C1D95)',
@@ -328,7 +328,7 @@ function initialsFor(name: string, initials?: string): string {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent, #2563EB);
+  background: var(--color-accent, var(--color-accent));
   flex-shrink: 0;
 }
 .hero__card-badge {
@@ -370,7 +370,7 @@ function initialsFor(name: string, initials?: string): string {
   width: 32px;
   height: 32px;
   border-radius: var(--radius-pill);
-  background: var(--color-accent, #2563EB);
+  background: var(--color-accent, var(--color-accent));
   color: #fff;
   display: inline-flex;
   align-items: center;

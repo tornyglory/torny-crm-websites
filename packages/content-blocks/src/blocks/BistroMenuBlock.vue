@@ -222,7 +222,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   align-items: center;
   gap: 8px;
   padding: 12px 20px;
-  background: var(--color-ink);
+  background: var(--color-accent, var(--color-ink));
   color: var(--color-ground);
   border-radius: var(--radius-pill);
   font-family: var(--font-body);

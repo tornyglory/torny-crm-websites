@@ -120,7 +120,7 @@ function pad(n: number): string {
   align-self: flex-start;
   margin-top: 8px;
   padding: 12px 20px;
-  background: var(--color-ink);
+  background: var(--color-accent, var(--color-ink));
   color: var(--color-ground);
   border-radius: var(--btn-radius);
   font-family: var(--font-body);

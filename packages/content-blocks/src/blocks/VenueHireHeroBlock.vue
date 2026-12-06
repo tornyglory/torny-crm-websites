@@ -32,11 +32,11 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const brand = computed(() => ctx.value?.brandPrimary ?? '#2563EB')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
 
 const TONE_GRADIENTS: Record<VenueTone, string> = {
-  accent:    'linear-gradient(160deg, var(--color-accent, #2563EB), var(--color-accent-strong, #1E40AF))',
-  ink:       'linear-gradient(160deg, #1f2b36, #0A0A0B)',
+  accent:    'linear-gradient(160deg, var(--color-accent, var(--color-accent)), var(--color-accent-strong, var(--color-accent-strong)))',
+  ink:       'linear-gradient(160deg, #1f2b36, var(--color-ink))',
   mint:      'linear-gradient(160deg, #22C55E, #14532D)',
   tangerine: 'linear-gradient(160deg, #F97316, #C2410C)',
   violet:    'linear-gradient(160deg, #7C3AED, #4C1D95)',

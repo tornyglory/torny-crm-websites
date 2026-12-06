@@ -27,11 +27,11 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const brand = computed(() => ctx.value?.brandPrimary ?? '#2563EB')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
 
 const TONE_GRADIENTS: Record<VenueTone, string> = {
-  accent:    'linear-gradient(160deg, var(--color-accent, #2563EB), var(--color-accent-strong, #1E40AF))',
-  ink:       'linear-gradient(160deg, #1f2b36, #0A0A0B)',
+  accent:    'linear-gradient(160deg, var(--color-accent, var(--color-accent)), var(--color-accent-strong, var(--color-accent-strong)))',
+  ink:       'linear-gradient(160deg, #1f2b36, var(--color-ink))',
   mint:      'linear-gradient(160deg, #22C55E, #14532D)',
   tangerine: 'linear-gradient(160deg, #F97316, #C2410C)',
   violet:    'linear-gradient(160deg, #7C3AED, #4C1D95)',
@@ -192,7 +192,7 @@ function slabStyle(space: VenueSpaceItem, index: number): Record<string, string>
 .vs__price { display: flex; align-items: baseline; gap: 6px; }
 .vs__price-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: var(--color-ink); }
 .vs__price-unit { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
-.vs__book { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; background: var(--color-ink); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; transition: background 120ms; }
+.vs__book { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; background: var(--color-accent, var(--color-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; transition: background 120ms; }
 .vs__book:hover { background: var(--color-graphite); }
 
 .vs__empty { padding: 48px; text-align: center; background: var(--color-surface); border: 1px dashed var(--color-hairline); border-radius: 16px; font-family: var(--font-body); color: var(--color-fog); }

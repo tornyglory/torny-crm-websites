@@ -155,7 +155,7 @@ const detailHref = computed(() => featured.value ? `/tournaments/${featured.valu
 
 <template>
   <section class="ut-hero" :class="{ 'ut-hero--stub': needsSlug || (!loading && !featured) }">
-    <div v-if="featured" class="ut-hero__bg" :style="{ backgroundImage: featured.cover_image_url ? `url(${featured.cover_image_url})` : `linear-gradient(120deg, ${brand} 0%, #0F5132 45%, #0A0A0B 100%)` }"></div>
+    <div v-if="featured" class="ut-hero__bg" :style="{ backgroundImage: featured.cover_image_url ? `url(${featured.cover_image_url})` : `linear-gradient(120deg, ${brand} 0%, #0F5132 45%, var(--color-ink) 100%)` }"></div>
     <div class="ut-hero__scrim"></div>
     <div class="ut-hero__glow"></div>
 
@@ -197,7 +197,7 @@ const detailHref = computed(() => featured.value ? `/tournaments/${featured.valu
                  Otherwise fall back to the detail link alone. -->
             <a v-if="entriesOpen(featured)" :href="enterHref" class="ut-hero__cta ut-hero__cta--primary">
               {{ primaryLabel }}
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7H11.5M11.5 7L8 3.5M11.5 7L8 10.5" stroke="#0A0A0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7H11.5M11.5 7L8 3.5M11.5 7L8 10.5" stroke="var(--color-ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
             <a :href="detailHref" class="ut-hero__cta ut-hero__cta--secondary">{{ secondaryLabel }}</a>
           </div>
@@ -240,7 +240,7 @@ const detailHref = computed(() => featured.value ? `/tournaments/${featured.valu
 </template>
 
 <style scoped>
-.ut-hero { position: relative; background: #0A0A0B; color: #FFFFFF; overflow: hidden; padding: 80px 48px; min-height: 640px; display: flex; }
+.ut-hero { position: relative; background: var(--color-ink); color: #FFFFFF; overflow: hidden; padding: 80px 48px; min-height: 640px; display: flex; }
 .ut-hero--stub { min-height: 320px; padding: 96px 48px; }
 
 .ut-hero__bg { position: absolute; inset: 0; background-size: cover; background-position: center; z-index: 0; }
@@ -273,7 +273,7 @@ const detailHref = computed(() => featured.value ? `/tournaments/${featured.valu
 
 .ut-hero__ctas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ut-hero__cta { display: inline-flex; align-items: center; gap: 10px; padding: 16px 28px; border-radius: 999px; font-family: var(--font-body); font-size: 15px; font-weight: 700; text-decoration: none; }
-.ut-hero__cta--primary { background: #FFFFFF; color: #0A0A0B; }
+.ut-hero__cta--primary { background: var(--color-ground); color: var(--color-ink); }
 .ut-hero__cta--secondary { background: transparent; color: #FFFFFF; border: 1px solid rgba(255,255,255,0.24); font-weight: 600; }
 
 .ut-hero__card { width: 340px; flex-shrink: 0; padding: 28px; background: rgba(255,255,255,0.06); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; color: #FFFFFF; display: flex; flex-direction: column; gap: 20px; }

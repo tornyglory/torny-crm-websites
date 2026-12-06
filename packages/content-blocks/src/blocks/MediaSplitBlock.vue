@@ -160,7 +160,7 @@ const bgClass = computed(() => (props.background === 'surface' ? 'ms--bg-surface
 .ms__badge--green { color: #14532D; }
 .ms__badge--green .ms__badge-dot { background: #16A34A; }
 .ms__badge--blue { color: #1E3A8A; }
-.ms__badge--blue .ms__badge-dot { background: #2563EB; }
+.ms__badge--blue .ms__badge-dot { background: var(--color-accent); }
 .ms__badge--amber { color: #78350F; }
 .ms__badge--amber .ms__badge-dot { background: #F59E0B; }
 .ms__badge--ink { color: #fff; background: rgba(10, 10, 11, 0.7); }

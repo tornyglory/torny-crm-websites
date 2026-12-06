@@ -28,15 +28,15 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const brand = computed(() => ctx.value?.brandPrimary ?? '#2563EB')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
 
 const TONE_MAP: Record<PeopleGridTone, { bg: string; fg: string }> = {
-  accent:    { bg: 'var(--color-accent, #2563EB)', fg: '#fff' },
-  ink:       { bg: 'var(--color-ink, #0A0A0B)',    fg: '#fff' },
+  accent:    { bg: 'var(--color-accent, var(--color-accent))', fg: '#fff' },
+  ink:       { bg: 'var(--color-ink, var(--color-ink))',    fg: '#fff' },
   mint:      { bg: 'var(--color-feature-mint, #16A34A)',      fg: '#fff' },
   tangerine: { bg: 'var(--color-feature-tangerine, #EA580C)', fg: '#fff' },
   violet:    { bg: 'var(--color-feature-violet, #7C3AED)',    fg: '#fff' },
-  sky:       { bg: 'var(--color-sky-1, #87CEEB)',             fg: 'var(--color-ink, #0A0A0B)' },
+  sky:       { bg: 'var(--color-sky-1, #87CEEB)',             fg: 'var(--color-ink, var(--color-ink))' },
 }
 const TONE_KEYS: PeopleGridTone[] = ['accent', 'ink', 'tangerine', 'mint', 'violet', 'sky']
 

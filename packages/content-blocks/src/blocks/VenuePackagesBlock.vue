@@ -26,7 +26,7 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const brand = computed(() => ctx.value?.brandPrimary ?? '#2563EB')
+const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--color-accent)')
 
 function initialsFor(name: string, initials?: string): string {
   if (initials) return initials.toUpperCase()
@@ -168,7 +168,7 @@ const hasFooter = computed(() =>
 .vp__small-print { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); margin: -8px 0 0; padding-top: 12px; border-top: 1px dashed var(--color-hairline); line-height: 150%; }
 .vp__card--featured .vp__small-print { color: rgba(255,255,255,0.6); border-color: rgba(255,255,255,0.15); }
 
-.vp__book { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px; background: var(--color-ink); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 14px; font-weight: 600; text-decoration: none; margin-top: auto; transition: background 120ms; }
+.vp__book { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px; background: var(--color-accent, var(--color-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 14px; font-weight: 600; text-decoration: none; margin-top: auto; transition: background 120ms; }
 .vp__book:hover { background: var(--color-graphite); }
 .vp__card--featured .vp__book { background: #fff; color: var(--color-ink); }
 .vp__card--featured .vp__book:hover { background: var(--color-surface); }

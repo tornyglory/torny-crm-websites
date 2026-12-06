@@ -171,7 +171,7 @@ function toggleMute() {
   min-height: 720px;
   display: flex;
   overflow: hidden;
-  background: #0A0A0B;
+  background: var(--color-ink);
   color: #fff;
 }
 /* Centred layout — flexbox centres the content block both axes. */
@@ -201,7 +201,7 @@ function toggleMute() {
   pointer-events: none;
 }
 .fbm__media--placeholder {
-  background: radial-gradient(circle at 70% 30%, #1E40AF 0%, #0F172A 55%, #050812 100%);
+  background: radial-gradient(circle at 70% 30%, var(--color-accent-strong) 0%, #0F172A 55%, #050812 100%);
 }
 
 .fbm__scrim {
@@ -307,10 +307,10 @@ function toggleMute() {
 }
 .fbm__cta--primary {
   background: #fff;
-  color: #0A0A0B;
+  color: var(--color-ink);
 }
 .fbm__cta--primary:hover {
-  background: var(--color-surface, #F5F5F2);
+  background: var(--color-surface, var(--color-surface));
   transform: translateY(-1px);
 }
 .fbm__cta--secondary {
@@ -378,7 +378,7 @@ function toggleMute() {
   width: 20px;
   height: 20px;
   border-radius: 999px;
-  background: #DC2F3B;
+  background: var(--color-danger);
 }
 .fbm__unmute-dot > span {
   width: 7px;

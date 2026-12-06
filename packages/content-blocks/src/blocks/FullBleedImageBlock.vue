@@ -114,7 +114,7 @@ const overlayStyle = computed(() => ({
   flex-shrink: 0;
 }
 .fbi__top-badge--green .fbi__badge-dot { background: #16A34A; }
-.fbi__top-badge--blue .fbi__badge-dot { background: #2563EB; }
+.fbi__top-badge--blue .fbi__badge-dot { background: var(--color-accent); }
 .fbi__top-badge--amber .fbi__badge-dot { background: #FDB94E; }
 
 .fbi__body {

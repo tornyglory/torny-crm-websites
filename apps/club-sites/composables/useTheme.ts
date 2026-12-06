@@ -115,8 +115,12 @@ export async function useTheme() {
     link: computed(() => {
       const links: Array<Record<string, string>> = []
       const f = fonts.value
-      if (f) links.push({ rel: 'stylesheet', href: googleFontsHref(f) })
-      if (favicon.value) links.push({ rel: 'icon', href: favicon.value })
+      // Stable keys so Nuxt reuses the same <link> element across
+      // client navigations instead of tearing down + recreating.
+      // Teardown is what causes the FOUC where the font briefly
+      // falls back to system-ui on a /events → /tournaments hop.
+      if (f) links.push({ key: 'torny-fonts', rel: 'stylesheet', href: googleFontsHref(f) })
+      if (favicon.value) links.push({ key: 'torny-favicon', rel: 'icon', href: favicon.value })
       return links
     }),
     style: computed(() => {

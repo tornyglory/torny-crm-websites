@@ -86,8 +86,17 @@ The canonical list of what a block must wire — Props shape, template hooks, ro
 
 Quick pointers for when the agent isn't in play:
 
-- **Tone** → `tone?: 'light' | 'dark'` prop + `:data-block-tone="tone"` on the root. Token swap lives in `packages/content-blocks/src/styles/tone.css` — no per-block dark CSS needed for the baseline.
-- **Heading size** → non-hero blocks use `<h2 :data-sh="headingSize">` + `SectionHeadingSize` (don't set `font-size` in scoped CSS — the shared `section-heading-size.css` wins with `!important`). Hero-pattern blocks use the `--h` ladder + `calc(var(--h, Npx) * var(--type-scale-factor, 1))`.
+- **Three standard pickers every block ships to admins** (defined on the Props type AND wired as a `<select>` in the block's inspector panel in `WebsiteEditorView.vue`):
+  1. `tone?: 'light' | 'dark'` — flips to a dark panel.
+  2. `background?: 'ground' | 'surface'` — which light-mode surface token the block paints on.
+  3. `headingSize?: SectionHeadingSize` (or `HeroHeadingSize`) — picks `sm/md/lg/xl` from the shared scale.
+
+  Every content prop also needs a control. A prop with no editor control is dead code — either wire it or delete it.
+
+- **Tone** → `:data-block-tone="tone"` on the root. Token swap lives in `packages/content-blocks/src/styles/tone.css` — no per-block dark CSS needed for the baseline.
+- **Background** → `.xx--bg-ground { background: var(--surface-page); }` + `.xx--bg-surface { background: var(--surface-raised); }` applied via computed class. Dark tone overrides via the token swap so these rules keep working.
+- **Heading size** → non-hero blocks use `<h2 :data-sh="headingSize">` (don't set `font-size` in scoped CSS — the shared `section-heading-size.css` wins with `!important`). Hero-pattern blocks use the `--h` ladder + `calc(var(--h, Npx) * var(--type-scale-factor, 1))`.
+- **Never use `tone` for anything other than light/dark.** If your block has a visual-treatment selector (CtaBanner's accent/ink/surface, VenueSpaces' tangerine/mint/violet), name it `background`, `variant`, or `cardTone`.
 - **Colours** → role tokens only (`var(--text-primary)`, `var(--surface-page)`, `var(--accent)`, etc.). Hardcoded hex is fine for feature colours (mint/violet/tangerine) but never for themeable surfaces.
 - **Radii** → `var(--radius-xs/sm/md/lg/pill)` with the current value as fallback. Buttons use `var(--btn-radius)`.
 - **Vertical rhythm** → full-bleed blocks' outer padding uses `var(--section-density, 72px)` so Compact / Standard / Airy biases the whole site.

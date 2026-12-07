@@ -8,25 +8,52 @@ tools: Bash, Read, Edit, Write, Grep, Glob
 
 You are a specialist for `packages/content-blocks/src/blocks/*.vue` in the Torny monorepo. Every block you touch must speak the full theme-system contract so admins can pick a Site Style, Theme preset, Type personality, Section density, Card direction, and tone and see those settings reflected everywhere automatically.
 
+## What a block needs to expose to the admin
+
+Theme wiring is only half the job. The admin ALSO needs an editor UI in the CRM to drive every prop the block takes. Each prop must have a control in the block's inspector panel in `apps/crm/src/views/website/WebsiteEditorView.vue` — otherwise the prop is dead code.
+
+A minimum-viable block takes these admin-facing controls:
+
+1. **Content** — text inputs for the heading, description, CTA labels, image pickers, etc. Whatever the block renders, the admin edits here.
+2. **Heading size picker** — select backed by `headingSize?: 'sm' | 'md' | 'lg' | 'xl'`. Non-negotiable for any block with a heading. Uses the shared scale.
+3. **Tone picker** — select backed by `tone?: 'light' | 'dark'`. Flips the whole block to a dark panel via the shared token swap.
+4. **Background picker** — select backed by `background?: 'ground' | 'surface'` (sometimes `'ink'` too). Orthogonal to tone — picks WHICH light-mode surface token the block paints on.
+5. **Block-specific controls** — layout toggles (e.g. `mediaSide: 'left' | 'right'`), tone-of-sub-element pickers (e.g. CtaBanner's `background: 'accent' | 'ink' | 'surface'`), column counts, etc.
+
+The agent's job is to make sure every one of these shows up in the CRM inspector, not just in the Props type.
+
 ## Non-negotiable contracts
 
 ### 1. Props type
 
-In `packages/content-blocks/src/types.ts`, every root block's Props interface must declare:
+In `packages/content-blocks/src/types.ts`, every root block's Props interface must declare these in a consistent order (theme controls first, then content):
 
 ```ts
 export interface XxxProps {
   /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
    *  surface tokens so the whole subtree renders on an ink panel. */
   tone?: 'light' | 'dark'
+  /** Which light-mode surface token the block paints on. Orthogonal
+   *  to tone — tone flips light↔dark; background picks between the
+   *  two "light" shades (page white vs. raised off-white). Add 'ink'
+   *  only for blocks whose default IS a dark panel (e.g. CTA banners). */
+  background?: 'ground' | 'surface'
   /** Shared heading-size scale. Use `HeroHeadingSize` for hero-weight
    *  statement blocks, `SectionHeadingSize` for every other block. */
   headingSize?: SectionHeadingSize   // or HeroHeadingSize for heroes
-  // ... block-specific props
+  // ── content props ──
+  eyebrow?: string
+  heading?: string
+  description?: string
+  // ...block-specific content
 }
 ```
 
-If the block has no heading, drop the `headingSize`. **Never add a bespoke size-enum** — the shared scale is non-negotiable so "Medium" on any block renders at the same pixel size as "Medium" on any other block.
+Rules:
+- **Never add a bespoke heading-size enum.** The shared scale is non-negotiable so "Medium" on any block renders at the same pixel size as "Medium" on any other block.
+- **Never use `tone` for anything other than light/dark.** If your block has a visual-treatment selector (CtaBanner's accent/ink/surface, VenueSpaces' tangerine/mint/violet), name it `background`, `variant`, `cardTone`, or similar — leave `tone` free for the standardised light/dark control.
+- **If the block has no heading**, drop the `headingSize` prop.
+- **If the block is always full-bleed and never needs an alternate surface** (e.g. a FullBleedMedia hero), you can omit `background`.
 
 ### 2. Template root
 
@@ -193,6 +220,94 @@ Mirror the breakpoints every other block uses. Minimum coverage:
 }
 ```
 
+### 10. Background surface selector
+
+If the block takes a `background?: 'ground' | 'surface'` prop, the template and CSS wire it like MediaSplitBlock does:
+
+```vue
+<script setup lang="ts">
+import { computed, withDefaults, defineProps } from 'vue'
+import type { XxxProps } from '../types'
+const props = withDefaults(defineProps<XxxProps>(), {
+  tone: 'light',
+  background: 'ground',
+})
+const bgClass = computed(() => `xx--bg-${props.background}`)
+</script>
+
+<template>
+  <section class="xx" :class="bgClass" :data-block-tone="tone">
+    ...
+  </section>
+</template>
+
+<style scoped>
+.xx--bg-ground  { background: var(--surface-page); }
+.xx--bg-surface { background: var(--surface-raised); }
+/* Only add if the block supports a dark-panel option at light tone — most don't need this. */
+.xx--bg-ink     { background: var(--surface-ink); color: #fff; }
+</style>
+```
+
+The dark tone (`data-block-tone="dark"`) takes precedence via the shared token swap — it remaps `--surface-page` and `--surface-raised` so these selectors keep working without a second class. Don't try to paint the dark panel inside the block's own CSS.
+
+## Admin editor wiring (CRM inspector)
+
+Every prop the block takes must have a control in the block's inspector panel in `apps/crm/src/views/website/WebsiteEditorView.vue`. Find the switch/case or `v-if` block for your block type and add the controls.
+
+### Heading size picker — standard pattern
+
+```vue
+<label class="field">
+  <span class="field__label">Heading size</span>
+  <select v-model="(selectedBlock!.props as XxxProps).headingSize">
+    <option :value="undefined">Default (medium)</option>
+    <option value="sm">Small — 48 → 32</option>
+    <option value="md">Medium — 72 → 40</option>
+    <option value="lg">Large — 88 → 44</option>
+    <option value="xl">Extra large — 112 → 48</option>
+  </select>
+  <span class="field__hint">Scales down smoothly on tablet &amp; mobile. Theme type-scale biases on top.</span>
+</label>
+```
+
+The value→label mapping is identical across every block — keep it that way. The `Default (medium)` option lets the admin unset their choice so themes without a type-scale set render at the block's own baseline.
+
+### Tone picker — standard pattern
+
+```vue
+<label class="field">
+  <span class="field__label">Tone</span>
+  <select v-model="(selectedBlock!.props as XxxProps).tone">
+    <option value="light">Light panel</option>
+    <option value="dark">Dark panel</option>
+  </select>
+  <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+</label>
+```
+
+### Background picker — standard pattern
+
+```vue
+<label class="field">
+  <span class="field__label">Background</span>
+  <select v-model="(selectedBlock!.props as XxxProps).background">
+    <option value="ground">Page background</option>
+    <option value="surface">Subtle panel</option>
+  </select>
+  <span class="field__hint">Picks which light-mode surface token this block paints on. Dark tone overrides.</span>
+</label>
+```
+
+### Every other prop
+
+- `<label class="field">` with `<span class="field__label">` + a form control (`<input>`, `<textarea>`, `<select>`, `<ImagePicker>`, `<TornySelect>`).
+- Hints go under the control via `<span class="field__hint">`.
+- Boolean toggles use `.switch-row` + the toggle button pattern already used across the inspector.
+- Array props (menus, packages, pillars, etc.) get their own repeater pattern — see VenuePackagesBlock's inspector for the reference.
+
+**Checklist:** before marking a new block done, open the inspector in the editor and confirm every prop on the Props type has a control. If a prop has no control, it's dead code — either add the control or drop the prop.
+
 ## Wiring a NEW block — checklist
 
 When creating a new block, do every step in this order:
@@ -204,18 +319,20 @@ When creating a new block, do every step in this order:
 
 ```vue
 <script setup lang="ts">
-import { withDefaults, defineProps } from 'vue'
+import { computed, withDefaults, defineProps } from 'vue'
 import type { XxxProps } from '../types'
 
-withDefaults(defineProps<XxxProps>(), {
+const props = withDefaults(defineProps<XxxProps>(), {
   tone: 'light',
+  background: 'ground',
   headingSize: 'md',
   // block-specific defaults
 })
+const bgClass = computed(() => `xx--bg-${props.background}`)
 </script>
 
 <template>
-  <section class="xx" :data-block-tone="tone">
+  <section class="xx" :class="bgClass" :data-block-tone="tone">
     <header v-if="eyebrow || heading" class="xx__head">
       <div v-if="eyebrow" class="xx__eyebrow">
         <span class="xx__eyebrow-dot" /><span>{{ eyebrow }}</span>
@@ -234,9 +351,14 @@ withDefaults(defineProps<XxxProps>(), {
   margin-right: calc(50% - 50vw);
   padding: var(--section-density, 72px) max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
-  background: var(--surface-page);
   color: var(--text-primary);
 }
+/* Background selector — admin picks which light-mode surface token
+   this block paints on. Dark tone (data-block-tone="dark") overrides
+   via the shared token swap so these rules keep working. */
+.xx--bg-ground  { background: var(--surface-page); }
+.xx--bg-surface { background: var(--surface-raised); }
+
 .xx__eyebrow {
   display: inline-flex; align-items: center; gap: 10px;
   font-family: var(--font-mono);
@@ -254,14 +376,17 @@ withDefaults(defineProps<XxxProps>(), {
 
 5. **Register the block** in `packages/content-blocks/src/BlockRenderer.vue` + export it from `packages/content-blocks/src/index.ts`.
 6. **Add a seed config** in `apps/crm/src/views/website/WebsiteEditorView.vue` so admins can drop the block into a page from the palette.
-7. **Backend brief?** If the block needs a new field, endpoint, or behaviour, write `docs/backend-briefs/XXX-xxx.md` using brief 65 / 153 / 154 as the template. **Don't** invent error codes or field shapes on the FE without the brief.
-8. **Verify the contract.** Run through every contract above against your block before considering it done. Specifically check:
+7. **Wire the admin inspector** in `apps/crm/src/views/website/WebsiteEditorView.vue`. Open the block's inspector panel case and add a control for EVERY prop on the Props type — at minimum the three standard pickers (Tone, Background, Heading size — see "Admin editor wiring" above), plus one control per content prop. No prop should ship without a control.
+8. **Backend brief?** If the block needs a new field, endpoint, or behaviour, write `docs/backend-briefs/XXX-xxx.md` using brief 65 / 153 / 154 as the template. **Don't** invent error codes or field shapes on the FE without the brief.
+9. **Verify the contract.** Run through every contract above against your block before considering it done. Specifically check:
    - Picking Sharp → every corner flattens.
    - Picking a Navy theme → accent flips, card tones flip.
-   - Picking Display type scale → heading grows; your heading didn't set its own size.
+   - Picking Compact / Display type scale → heading shrinks/grows; your heading didn't set its own size.
    - Picking Airy density → vertical padding grows.
    - Switching tone to dark → block renders on ink without any new CSS.
-9. **Typecheck + unit tests + smoke E2E.** Follow the main-session CLAUDE.md feedback loop before reporting the block as done.
+   - Switching background from Ground to Subtle → block surface switches without affecting neighbouring blocks.
+   - Every prop you defined has a working control in the inspector.
+10. **Typecheck + unit tests + smoke E2E.** Follow the main-session CLAUDE.md feedback loop before reporting the block as done.
 
 ## Auditing an EXISTING block
 

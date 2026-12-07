@@ -41,7 +41,6 @@ export type WebsiteSettingsSection =
   | 'navigation'
   | 'brand'
   | 'themes'
-  | 'seo'
   | 'domain'
   | 'forms'
   | 'analytics'
@@ -2329,39 +2328,10 @@ function dnsCheckKind(key: string): string {
       </div>
     </template>
 
-    <!-- SEO -->
-    <template v-else-if="props.section === 'seo'">
-      <div class="ws-card">
-        <div class="ws-card__eyebrow">Site metadata</div>
-        <div class="ws-field">
-          <label>Meta title</label>
-          <input v-model="seo.metaTitle" />
-        </div>
-        <div class="ws-field">
-          <label>Meta description</label>
-          <textarea rows="3" v-model="seo.metaDescription" />
-        </div>
-      </div>
-      <div class="ws-card">
-        <div class="ws-card__eyebrow">Share card (OG image)</div>
-        <div class="ws-upload__chip">
-          <span class="ws-mono">{{ seo.ogImage }}</span>
-          <button class="ws-link" @click="replaceUpload('OG image')">Replace</button>
-        </div>
-      </div>
-      <div class="ws-card">
-        <div class="ws-card__eyebrow">Search visibility</div>
-        <div class="ws-row-switch">
-          <div>
-            <h3>Allow search engines to index</h3>
-            <p>Disable while the site is under construction.</p>
-          </div>
-          <button class="ws-switch" :class="{ 'is-on': seo.robotsAllowed }" @click="seo.robotsAllowed = !seo.robotsAllowed">
-            <span class="ws-switch__knob" />
-          </button>
-        </div>
-      </div>
-    </template>
+    <!-- SEO removed — per-page meta title + description + share card
+         live in the block editor header's SEO card instead, scoped to
+         each page. Site-wide fallbacks use the club name / default
+         subtitle, so there's no shared "SEO" tab to maintain. -->
 
     <!-- Navigation -->
     <template v-else-if="props.section === 'navigation'">

@@ -107,7 +107,7 @@ const onboarding = useOnboardingStore()
 type PageSlug = string
 type SystemPageSlug = 'home' | 'about' | 'membership' | 'events' | 'honour-board' | 'contact'
 const SYSTEM_PAGE_SLUGS: SystemPageSlug[] = ['home', 'about', 'membership', 'events', 'honour-board', 'contact']
-const SETTINGS_SLUGS: WebsiteSettingsSection[] = ['navigation', 'brand', 'themes', 'seo', 'domain', 'forms', 'analytics']
+const SETTINGS_SLUGS: WebsiteSettingsSection[] = ['navigation', 'brand', 'themes', 'domain', 'forms', 'analytics']
 type Section = PageSlug | WebsiteSettingsSection
 
 const pagesStore = usePagesStore()
@@ -146,7 +146,6 @@ const SETTINGS_LABELS: Record<WebsiteSettingsSection, string> = {
   navigation: 'Navigation',
   brand: 'Brand',
   themes: 'Themes',
-  seo: 'SEO',
   domain: 'Domain',
   forms: 'Forms',
   analytics: 'Analytics',
@@ -155,7 +154,6 @@ const SETTINGS_SUBTITLES: Record<WebsiteSettingsSection, string> = {
   navigation: 'Header + footer layout and links. Same on every page.',
   brand: 'Logo, favicon, and header display — your club identity.',
   themes: 'Colours, typography, layout personality — the look of your site.',
-  seo: 'Meta title, description, share card, search visibility.',
   domain: 'Custom domain, DNS records, fallback subdomain.',
   forms: 'Contact form, membership application, RSVPs.',
   analytics: 'Google Analytics, Plausible, cookie banner.',
@@ -5193,9 +5191,19 @@ const lastSavedLabel = computed(() => {
   .inspector { grid-column: 1 / -1; position: static; max-height: none; }
 }
 
-/* Phone: pages sidebar becomes a top scrollable row of chips. */
+/* Phone: pages sidebar becomes a top scrollable row of chips.
+ * Both Pages and Settings modes collapse to a single column; their
+ * nav collapses to a horizontal, snap-scrolling chip row at the top.
+ * The header also wraps so title + action buttons stack cleanly. */
 @media (max-width: 767px) {
-  .web__body { grid-template-columns: 1fr; }
+  .web { max-width: none; }
+  .web__header { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .web__actions { flex-wrap: wrap; width: 100%; }
+
+  .web__body,
+  .web__body--settings,
+  .web__body--compact { grid-template-columns: 1fr; }
+
   .pages-nav {
     position: static;
     flex-direction: row;
@@ -5203,15 +5211,28 @@ const lastSavedLabel = computed(() => {
     gap: 6px;
     padding: 8px;
     overflow-x: auto;
+    /* Nicer flick/snap feel on touch — row of chips reads as a
+       navigator, not a broken column. */
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
   }
   .pages-nav__head { display: none; }
   .pages-nav__list {
     flex-direction: row;
     flex-wrap: nowrap;
     flex: 1;
+    gap: 6px;
   }
-  .pages-nav__item { white-space: nowrap; }
+  .pages-nav__row { flex-shrink: 0; scroll-snap-align: start; }
+  .pages-nav__item {
+    white-space: nowrap;
+    padding: 8px 12px;
+  }
+  .pages-nav__item-dot { display: none; }
   .pages-nav__add { flex-shrink: 0; margin-top: 0; padding: 8px 12px; }
+
+  /* Settings panel on phone — no 780px cap, more vertical rhythm. */
+  .web__settings-main { width: 100%; }
 }
 
 /* ── Custom-page modals ────────────────────────────────────── */

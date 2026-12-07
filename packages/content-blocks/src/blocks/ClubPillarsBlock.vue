@@ -582,8 +582,14 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
   --cp-card-bg: var(--color-ground, #fff);
   --cp-card-border: var(--color-hairline, #E7E7E1);
   --cp-tag-bg: var(--color-surface, #F5F5F2);
-  --cp-cta-bg: var(--color-ink, #0A0A0B);
-  --cp-cta-text: #fff;
+  /* Primary CTA matches other blocks (MediaSplit, VenueHireHero,
+   * etc.) — theme accent colour with white text + accent-strong on
+   * hover. Previously ink/white; now unified with the rest of the
+   * site so a user clicking "Book in" on ClubPillars lands on the
+   * same button treatment as "Book now" in the VenueBooking hero. */
+  --cp-cta-bg: var(--accent, var(--color-accent, #2563EB));
+  --cp-cta-bg-hover: var(--accent-strong, var(--color-accent-strong, #1D4ED8));
+  --cp-cta-text: #FFFFFF;
   --cp-secondary-link: var(--color-ink, #0A0A0B);
   --cp-secondary-muted: var(--color-fog, #6B6B72);
 
@@ -618,8 +624,12 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
   --cp-card-bg: rgba(255, 255, 255, 0.04);
   --cp-card-border: rgba(255, 255, 255, 0.08);
   --cp-tag-bg: rgba(255, 255, 255, 0.04);
-  --cp-cta-bg: #FFFFFF;
-  --cp-cta-text: var(--surface-ink, #0A0A0B);
+  /* Dark panel CTA uses the SAME theme accent as the light panel —
+   * pops just as well on a dark surface and keeps the whole site's
+   * button treatment consistent. Text stays white per user ask. */
+  --cp-cta-bg: var(--accent, var(--color-accent, #2563EB));
+  --cp-cta-bg-hover: var(--accent-strong, var(--color-accent-strong, #1D4ED8));
+  --cp-cta-text: #FFFFFF;
   --cp-secondary-link: #FFFFFF;
   --cp-secondary-muted: rgba(255, 255, 255, 0.4);
 }
@@ -809,7 +819,9 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
   font-size: 13px; font-weight: 600; text-decoration: none;
   transition: opacity 0.12s ease;
 }
-.cp-card__primary-btn:hover { opacity: 0.88; }
+/* Match MediaSplit / VenueHireHero hover — darker accent instead of
+ * an opacity dim. */
+.cp-card__primary-btn:hover { background: var(--cp-cta-bg-hover); }
 
 /* Secondary row */
 .cp-card__secondary {

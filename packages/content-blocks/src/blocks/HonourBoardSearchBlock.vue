@@ -414,8 +414,6 @@ function loadMore() {
             <tr>
               <th class="col-year">Year</th>
               <th class="col-champ">Champion</th>
-              <th class="col-runner">Runner-up</th>
-              <th class="col-score">Score</th>
               <th class="col-awarded">Awarded</th>
             </tr>
           </thead>
@@ -451,21 +449,12 @@ function loadMore() {
                     <div v-if="e.note" class="row__note">{{ e.note }}</div>
                   </div>
                 </div>
-                <!-- Mobile-only summary row: score vs runner-up · awarded. Hidden on desktop
-                     where these live in their own columns. -->
-                <div class="row__meta-mobile">
-                  <template v-if="e.score || e.runner_up">
-                    <span v-if="e.score">{{ e.score }}</span>
-                    <span v-if="e.score && e.runner_up"> vs </span>
-                    <span v-if="e.runner_up">{{ e.runner_up }}</span>
-                    <span class="row__meta-mobile-sep" v-if="(e.score || e.runner_up) && e.awarded_at"> · </span>
-                  </template>
-                  <span v-if="e.awarded_at">{{ formatAwarded(e.awarded_at) }}</span>
-                </div>
+                <!-- Mobile-only summary row: shows the awarded placement
+                     (1st / 2nd / etc.). Hidden on desktop where it has
+                     its own column. -->
+                <div v-if="e.score" class="row__meta-mobile">{{ e.score }}</div>
               </td>
-              <td class="col-runner">{{ e.runner_up || '—' }}</td>
-              <td class="col-score">{{ e.score || '—' }}</td>
-              <td class="col-awarded">{{ formatAwarded(e.awarded_at) }}</td>
+              <td class="col-awarded">{{ e.score || '—' }}</td>
             </tr>
           </tbody>
         </table>
@@ -560,9 +549,7 @@ function loadMore() {
 .row__note { font-family: var(--font-body); font-size: 12px; color: var(--text-muted); margin-top: 4px; font-style: italic; }
 .row__meta-mobile { display: none; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-top: 4px; padding-left: 44px; }
 .row__meta-mobile-sep { color: var(--text-muted); }
-.col-runner { color: var(--color-graphite); min-width: 140px; }
-.col-score { font-family: var(--font-mono); font-weight: 600; color: var(--color-graphite); width: 100px; }
-.col-awarded { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); width: 130px; white-space: nowrap; }
+.col-awarded { font-family: var(--font-mono); font-weight: 600; color: var(--color-graphite); width: 120px; white-space: nowrap; }
 
 .results__loading, .results__empty { padding: 48px 20px; text-align: center; color: var(--text-muted); font-family: var(--font-body); }
 .results__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
@@ -599,8 +586,6 @@ function loadMore() {
   .rail__item--active { background: var(--color-accent, var(--surface-ink)); color: #fff; }
   .rail__item--active .rail__item-count { color: rgba(255,255,255,0.7); }
   .rail__item-dot { display: none; }
-  .col-runner { display: none; }
-  .col-awarded { display: none; }
 }
 
 /* ─────────────────────────────────────────────────────────────────
@@ -744,10 +729,8 @@ function loadMore() {
   .row__champ { gap: 10px; }
   .row__name { font-family: var(--font-body); font-size: 15px; font-weight: 500; letter-spacing: -0.005em; }
 
-  /* Hide the dedicated columns — their content is combined into
-     .row__meta-mobile instead. */
-  .results__table .col-runner,
-  .results__table .col-score,
+  /* Hide the dedicated "Awarded" column on mobile — its value is
+     surfaced in .row__meta-mobile under the champion name instead. */
   .results__table .col-awarded { display: none; }
 
   .row__meta-mobile {

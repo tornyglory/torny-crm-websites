@@ -328,6 +328,13 @@ function initialsFor(name: string, initials?: string): string {
   color: #fff;
   backdrop-filter: blur(4px);
 }
+/* Dark tone — the translucent-black pill blends into the dark panel
+ * surrounding the media card. Flip to a translucent-white pill so the
+ * badge still reads as a discrete chip against the ink background. */
+[data-block-tone='dark'] .hero__card-eyebrow {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.22);
+}
 .hero__card-eyebrow-dot {
   width: 6px;
   height: 6px;

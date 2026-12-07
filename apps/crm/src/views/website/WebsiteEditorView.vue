@@ -4638,6 +4638,126 @@ const lastSavedLabel = computed(() => {
                     })()"
                   />
                 </label>
+
+                <!-- Primary CTA override. Both label + href default to
+                     a category-sensible auto-pick (e.g. "Book in" → the
+                     specific event's slug page) when blank. Setting
+                     either one here overrides that card's auto-pick. -->
+                <div class="field__group">
+                  <div class="field__group-title">Primary CTA</div>
+                  <label class="field">
+                    <span class="field__label">Label</span>
+                    <input
+                      :value="slot.primaryCta?.label ?? ''"
+                      type="text"
+                      :placeholder="slot.category === 'events' ? 'Book in'
+                        : slot.category === 'tournaments' ? 'Enter now'
+                        : 'View honour board'"
+                      @input="(() => {
+                        const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
+                          { category: 'events' },
+                          { category: 'tournaments' },
+                          { category: 'honourBoard' },
+                        ]
+                        const next = [curr[0]!, curr[1]!, curr[2]!] as [
+                          typeof curr[0], typeof curr[1], typeof curr[2],
+                        ]
+                        const v = ($event.target as HTMLInputElement).value
+                        const prev = next[si]!.primaryCta
+                        next[si] = { ...next[si]!, primaryCta: v.length > 0
+                          ? { label: v, href: prev?.href ?? '' }
+                          : undefined }
+                        ;(selectedBlock!.props as ClubPillarsProps).slots = next
+                      })()"
+                    />
+                  </label>
+                  <label class="field">
+                    <span class="field__label">Link</span>
+                    <input
+                      :value="slot.primaryCta?.href ?? ''"
+                      type="text"
+                      :placeholder="slot.category === 'events' ? '/events (or /events/your-event)'
+                        : slot.category === 'tournaments' ? '/tournaments (or /tournaments/your-slug/enter)'
+                        : '/honour-board'"
+                      @input="(() => {
+                        const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
+                          { category: 'events' },
+                          { category: 'tournaments' },
+                          { category: 'honourBoard' },
+                        ]
+                        const next = [curr[0]!, curr[1]!, curr[2]!] as [
+                          typeof curr[0], typeof curr[1], typeof curr[2],
+                        ]
+                        const v = ($event.target as HTMLInputElement).value
+                        const prev = next[si]!.primaryCta
+                        next[si] = { ...next[si]!, primaryCta: v.length > 0
+                          ? { label: prev?.label ?? '', href: v }
+                          : undefined }
+                        ;(selectedBlock!.props as ClubPillarsProps).slots = next
+                      })()"
+                    />
+                    <span class="field__hint">Leave blank to auto-pick a category-sensible link.</span>
+                  </label>
+                </div>
+
+                <!-- Secondary "see all" link. Defaults to the category
+                     index page. -->
+                <div class="field__group">
+                  <div class="field__group-title">Secondary link</div>
+                  <label class="field">
+                    <span class="field__label">Label</span>
+                    <input
+                      :value="slot.secondaryCta?.label ?? ''"
+                      type="text"
+                      :placeholder="slot.category === 'events' ? 'See all events'
+                        : slot.category === 'tournaments' ? 'Tournament calendar'
+                        : 'Browse the board'"
+                      @input="(() => {
+                        const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
+                          { category: 'events' },
+                          { category: 'tournaments' },
+                          { category: 'honourBoard' },
+                        ]
+                        const next = [curr[0]!, curr[1]!, curr[2]!] as [
+                          typeof curr[0], typeof curr[1], typeof curr[2],
+                        ]
+                        const v = ($event.target as HTMLInputElement).value
+                        const prev = next[si]!.secondaryCta
+                        next[si] = { ...next[si]!, secondaryCta: v.length > 0
+                          ? { label: v, href: prev?.href ?? '' }
+                          : undefined }
+                        ;(selectedBlock!.props as ClubPillarsProps).slots = next
+                      })()"
+                    />
+                  </label>
+                  <label class="field">
+                    <span class="field__label">Link</span>
+                    <input
+                      :value="slot.secondaryCta?.href ?? ''"
+                      type="text"
+                      :placeholder="slot.category === 'events' ? '/events'
+                        : slot.category === 'tournaments' ? '/tournaments'
+                        : '/honour-board'"
+                      @input="(() => {
+                        const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
+                          { category: 'events' },
+                          { category: 'tournaments' },
+                          { category: 'honourBoard' },
+                        ]
+                        const next = [curr[0]!, curr[1]!, curr[2]!] as [
+                          typeof curr[0], typeof curr[1], typeof curr[2],
+                        ]
+                        const v = ($event.target as HTMLInputElement).value
+                        const prev = next[si]!.secondaryCta
+                        next[si] = { ...next[si]!, secondaryCta: v.length > 0
+                          ? { label: prev?.label ?? '', href: v }
+                          : undefined }
+                        ;(selectedBlock!.props as ClubPillarsProps).slots = next
+                      })()"
+                    />
+                    <span class="field__hint">Leave blank to auto-pick the category index page.</span>
+                  </label>
+                </div>
               </div>
             </div>
           </template>

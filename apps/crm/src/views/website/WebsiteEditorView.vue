@@ -4462,11 +4462,12 @@ const lastSavedLabel = computed(() => {
             </p>
 
             <label class="field">
-              <span class="field__label">Panel style</span>
-              <select v-model="(selectedBlock.props as ClubPillarsProps).variant">
-                <option value="default">Default — white panel</option>
-                <option value="dark">Dark — ink panel, anchors a section</option>
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as ClubPillarsProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
               </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same. (Legacy configs stored on the <code>variant</code> prop still work.)</span>
             </label>
 
             <label class="field">

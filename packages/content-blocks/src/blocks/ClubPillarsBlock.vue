@@ -374,11 +374,19 @@ const resolved = computed(() =>
   })),
 )
 
-const isDark = computed(() => props.variant === 'dark')
+/** Dark panel is active when EITHER the standardised `tone` prop
+ *  (brief 154) is 'dark' OR the legacy `variant` prop (pre-brief-154
+ *  "Panel style" control) is 'dark'. New admin configs write `tone`;
+ *  existing saved layouts that stored `variant: 'dark'` keep working
+ *  without a data migration. Also sync `data-block-tone` to isDark so
+ *  the shared tone.css token swap kicks in even for admins on legacy
+ *  configs. */
+const isDark = computed(() => props.tone === 'dark' || props.variant === 'dark')
+const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 'light'))
 </script>
 
 <template>
-  <section class="cp" :class="{ 'cp--dark': isDark }" :data-block-tone="tone">
+  <section class="cp" :class="{ 'cp--dark': isDark }" :data-block-tone="effectiveTone">
     <header v-if="heading || eyebrow || description" class="cp__head">
       <span v-if="eyebrow" class="cp__eyebrow">{{ eyebrow }}</span>
       <h2 class="cp__heading" :data-sh="headingSize">{{ heading }}</h2>

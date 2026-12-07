@@ -318,14 +318,19 @@ function primaryCtaFor(slot: ClubPillarSlotProps, resolved: Resolved): { label: 
   if (slot.primaryCta) return slot.primaryCta
   if (resolved.kind === 'empty' || resolved.kind === 'loading') return null
   const label = PRIMARY_CTA_DEFAULTS[slot.category]
-  // `custom` means the author authored a card without live data —
-  // default to the category index page so the card still links somewhere.
+  // Event detail pages live at /events/[slug]. Tournament detail lives
+  // at /tournaments/[slug]/enter (the "/tournaments/[slug]" landing
+  // doesn't exist as a Nuxt route today — only /enter + /entry-complete
+  // do). Honour category slug deep-links don't exist either, so fall
+  // back to the honour-board index. `custom` with no live data also
+  // falls through to the category index. Every path returned here is
+  // guaranteed to resolve to a real page.
   const href = resolved.kind === 'event'
-    ? `/events/${resolved.data.slug ?? resolved.data.id}`
+    ? (resolved.data.slug ? `/events/${resolved.data.slug}` : CATEGORY_META.events.indexHref)
     : resolved.kind === 'tournament'
-      ? `/tournaments/${resolved.data.slug}`
+      ? (resolved.data.slug ? `/tournaments/${resolved.data.slug}/enter` : CATEGORY_META.tournaments.indexHref)
       : resolved.kind === 'honour'
-        ? `/honour-board/${resolved.data.category_slug}`
+        ? CATEGORY_META.honourBoard.indexHref
         : CATEGORY_META[slot.category].indexHref
   return { label, href }
 }

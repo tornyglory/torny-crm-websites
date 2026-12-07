@@ -785,16 +785,18 @@ function spotsTaken(e: EventEntry): number {
 
           <footer class="evd__foot">
             <button type="button" class="evd__btn evd__btn--ghost" @click="closeEvent">Close</button>
-            <template v-if="activeEvent.rsvp_open">
-              <button
-                type="button"
-                class="evd__btn evd__btn--primary"
-                @click="closeEvent"
-                title="RSVP submission ships in a later brief — this closes the modal for now."
-              >
-                RSVP coming soon
-              </button>
-            </template>
+            <!-- Link out to the event's detail page when a slug exists.
+                 /events/[slug] is a real Nuxt route (pages/events/[slug].vue),
+                 so this always resolves. Previously a non-functional
+                 "RSVP coming soon" placeholder that just closed the
+                 modal — admins reasonably expected it to do something. -->
+            <a
+              v-if="activeEvent.slug"
+              :href="`/events/${activeEvent.slug}`"
+              class="evd__btn evd__btn--primary"
+            >
+              View event<span aria-hidden="true"> →</span>
+            </a>
           </footer>
         </div>
       </div>

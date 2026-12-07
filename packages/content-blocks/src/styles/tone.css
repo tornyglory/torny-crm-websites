@@ -20,12 +20,14 @@
  */
 
 [data-block-tone='dark'] {
-  /* Flip the surfaces — the page's "light" surface becomes the ink
-     tone, and vice versa. Cards (surface-raised) slide to a slightly
-     lifted off-ink. */
-  --surface-page:    var(--color-ink, #0A0A0B);
-  --surface-raised:  color-mix(in oklab, var(--color-ink, #0A0A0B) 88%, #fff);
-  --surface-ink:     var(--color-ground, #FFFFFF);
+  /* Use LITERAL hex values here, not var(--color-ink). All
+     declarations in the same rule block resolve against each other's
+     final values — if we read var(--color-ink) here, it resolves to
+     the remapped white below, not the original dark ink, and every
+     "dark" surface comes out white (invisible-text-on-white bug). */
+  --surface-page:    #0A0A0B;
+  --surface-raised:  #1C1C20;   /* slight lift off --surface-page */
+  --surface-ink:     #FFFFFF;
 
   /* Text flips to high-contrast white; muted drops to semi-transparent
      white so hierarchy still reads. */
@@ -38,8 +40,8 @@
   /* Legacy --color-* aliases that older block CSS still references.
      Keep accent + accent-strong untouched — the admin's picked brand
      accent should pop the same against either surface. */
-  --color-ground:    var(--color-ink, #0A0A0B);
-  --color-surface:   color-mix(in oklab, var(--color-ink, #0A0A0B) 88%, #fff);
+  --color-ground:    #0A0A0B;
+  --color-surface:   #1C1C20;
   --color-ink:       #FFFFFF;
   --color-graphite:  rgba(255, 255, 255, 0.78);
   --color-hairline:  rgba(255, 255, 255, 0.14);
@@ -48,7 +50,7 @@
   /* Card treatment — on dark the subtle-off-page surface reads as a
      lifted panel; the default card-bg already references these tokens
      so cards flip automatically. */
-  --card-bg:         color-mix(in oklab, var(--color-ink, #0A0A0B) 88%, #fff);
+  --card-bg:         #1C1C20;
   --card-border:     1px solid rgba(255, 255, 255, 0.10);
   --card-shadow:     0 12px 32px -14px rgba(0, 0, 0, 0.5);
 }

@@ -44,6 +44,11 @@ export default defineNuxtConfig({
   },
 
   app: {
+    // Short cross-fade between SPA routes. mode: 'out-in' means the old
+    // page fully leaves before the new one enters — safer than overlap
+    // (which can cause layout jump and flicker during the crossover).
+    // CSS for .page-enter-active / .page-leave-active lives in base.css.
+    pageTransition: { name: 'page', mode: 'out-in' },
     head: {
       htmlAttrs: { lang: 'en' },
       meta: [

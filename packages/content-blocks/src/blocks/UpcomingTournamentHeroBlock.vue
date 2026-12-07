@@ -154,7 +154,7 @@ const detailHref = computed(() => featured.value ? `/tournaments/${featured.valu
 </script>
 
 <template>
-  <section class="ut-hero" :class="{ 'ut-hero--stub': needsSlug || (!loading && !featured) }">
+  <section class="ut-hero" :class="{ 'ut-hero--stub': needsSlug || (!loading && !featured) }" :data-block-tone="tone">
     <div v-if="featured" class="ut-hero__bg" :style="{ backgroundImage: featured.cover_image_url ? `url(${featured.cover_image_url})` : `linear-gradient(120deg, ${brand} 0%, #0F5132 45%, var(--color-ink) 100%)` }"></div>
     <div class="ut-hero__scrim"></div>
     <div class="ut-hero__glow"></div>

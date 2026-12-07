@@ -378,7 +378,7 @@ const isDark = computed(() => props.variant === 'dark')
 </script>
 
 <template>
-  <section class="cp" :class="{ 'cp--dark': isDark }">
+  <section class="cp" :class="{ 'cp--dark': isDark }" :data-block-tone="tone">
     <header v-if="heading || eyebrow || description" class="cp__head">
       <span v-if="eyebrow" class="cp__eyebrow">{{ eyebrow }}</span>
       <h2 class="cp__heading" :data-sh="headingSize">{{ heading }}</h2>

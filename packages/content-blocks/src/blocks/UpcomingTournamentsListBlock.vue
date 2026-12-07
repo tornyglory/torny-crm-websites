@@ -139,7 +139,7 @@ function href(t: PublicTournamentCard): string {
 </script>
 
 <template>
-  <section class="ut-list">
+  <section class="ut-list" :data-block-tone="tone">
     <div class="ut-list__inner">
       <header class="ut-list__head">
         <div class="ut-list__head-copy">

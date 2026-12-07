@@ -38,6 +38,8 @@ interface ReviewItem {
 }
 
 interface Props {
+  /** Brief 154 — per-block light/dark mode. */
+  tone?: 'light' | 'dark'
   variant?: 'full' | 'compact'
   eyebrow?: string
   heading?: string
@@ -125,7 +127,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
 </script>
 
 <template>
-  <section class="reviews" :class="`reviews--${variant}`">
+  <section class="reviews" :class="`reviews--${variant}`" :data-block-tone="tone">
     <div class="reviews__inner">
       <!-- ── Editorial header ───────────────────────────────────── -->
       <header v-if="variant === 'full'" class="reviews__head reviews__head--full">

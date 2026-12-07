@@ -4,7 +4,7 @@ withDefaults(defineProps<MembershipCtaProps>(), { ctaLabel: 'Join the club', cta
 </script>
 
 <template>
-  <section class="mc">
+  <section class="mc" :data-block-tone="tone">
     <div class="mc__inner">
       <h2 class="mc__heading" :data-sh="headingSize">{{ heading }}</h2>
       <p v-if="body" class="mc__body">{{ body }}</p>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { CtaBannerProps } from '../types'
-withDefaults(defineProps<CtaBannerProps>(), { tone: 'accent' })
+withDefaults(defineProps<CtaBannerProps>(), { background: 'accent', tone: 'light' })
 </script>
 
 <template>
-  <section class="cta" :class="`cta--${tone}`">
+  <section class="cta" :class="`cta--${background}`" :data-block-tone="tone">
     <div class="cta__body">
       <h3 class="cta__heading" :data-sh="headingSize">{{ heading }}</h3>
       <p v-if="body" class="cta__text">{{ body }}</p>

@@ -12,7 +12,7 @@ const overlayStyle = computed(() => ({
 </script>
 
 <template>
-  <section class="fbi">
+  <section class="fbi" :data-block-tone="tone">
     <img v-if="imageUrl" :src="imageUrl" alt="" class="fbi__image" />
     <div class="fbi__overlay" :style="overlayStyle" />
 

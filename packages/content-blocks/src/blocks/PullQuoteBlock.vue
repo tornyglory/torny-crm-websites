@@ -18,7 +18,7 @@ const showAuthor = computed(() => Boolean(props.authorName || props.authorRole))
 </script>
 
 <template>
-  <section class="pq">
+  <section class="pq" :data-block-tone="tone">
     <div class="pq__inner">
       <div class="pq__mark" aria-hidden="true">"</div>
 

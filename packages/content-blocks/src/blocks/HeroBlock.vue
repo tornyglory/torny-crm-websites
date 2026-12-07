@@ -31,7 +31,7 @@ function initialsFor(name: string, initials?: string): string {
 </script>
 
 <template>
-  <section class="hero">
+  <section class="hero" :data-block-tone="tone">
     <div class="hero__split">
       <div class="hero__col hero__col--text">
         <div v-if="eyebrow" class="hero__eyebrow">

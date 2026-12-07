@@ -12,7 +12,7 @@ const gridStyle = computed(() => ({
 </script>
 
 <template>
-  <section class="fg">
+  <section class="fg" :data-block-tone="tone">
     <div v-if="eyebrow || heading" class="fg__head">
       <div v-if="eyebrow" class="fg__eyebrow">
         <span class="fg__eyebrow-dot" />

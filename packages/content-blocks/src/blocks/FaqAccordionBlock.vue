@@ -17,7 +17,7 @@ function pad(n: number): string {
 </script>
 
 <template>
-  <section class="faq">
+  <section class="faq" :data-block-tone="tone">
     <div class="faq__left">
       <div v-if="eyebrow" class="faq__eyebrow">
         <span class="faq__eyebrow-dot" />

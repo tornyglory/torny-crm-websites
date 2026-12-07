@@ -9,7 +9,7 @@ function yearToneClass(tone: string | undefined): string {
 </script>
 
 <template>
-  <section class="tl">
+  <section class="tl" :data-block-tone="tone">
     <div v-if="eyebrow || heading" class="tl__head">
       <div v-if="eyebrow" class="tl__eyebrow">
         <span class="tl__eyebrow-dot" />

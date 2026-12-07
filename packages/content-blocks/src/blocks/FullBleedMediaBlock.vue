@@ -50,7 +50,7 @@ function toggleMute() {
   <section
     class="fbm"
     :class="[`fbm--${contentPosition}`]"
-  >
+   :data-block-tone="tone">
     <!-- Media layer: video wins when both are provided. Poster covers the
          gap while the video buffers (or if autoplay is blocked). -->
     <video

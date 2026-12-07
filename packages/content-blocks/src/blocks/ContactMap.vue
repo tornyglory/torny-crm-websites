@@ -24,9 +24,12 @@ const props = withDefaults(defineProps<{
   label?: string | null
   /** Zoom level. Default 15 is a clubhouse-scale view. */
   zoom?: number
+  /** Brief 154 — per-block light/dark mode. */
+  tone?: 'light' | 'dark'
 }>(), {
   label: null,
   zoom: 15,
+  tone: 'light',
 })
 
 const mapEl = ref<HTMLDivElement | null>(null)
@@ -193,7 +196,7 @@ watch(
 </script>
 
 <template>
-  <div v-if="latitude != null && longitude != null" class="contact-map">
+  <div v-if="latitude != null && longitude != null" class="contact-map" :data-block-tone="tone">
     <div ref="mapEl" class="contact-map__canvas" />
   </div>
 </template>

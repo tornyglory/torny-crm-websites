@@ -114,7 +114,7 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
 </script>
 
 <template>
-  <section class="hb">
+  <section class="hb" :data-block-tone="tone">
     <div class="hb__head">
       <div class="hb__head-text">
         <div v-if="eyebrow" class="hb__eyebrow">

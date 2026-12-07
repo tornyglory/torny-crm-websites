@@ -1,0 +1,62 @@
+/**
+ * Block tone — per-block light / dark mode.
+ *
+ * Every block that opts in sets `data-block-tone="light"` or
+ * `data-block-tone="dark"` on its root element. The dark variant
+ * remaps the role tokens inside that block's subtree so every rule
+ * that already references `var(--surface-page)`, `var(--text-primary)`,
+ * etc. automatically renders dark — no per-block CSS required for the
+ * baseline look.
+ *
+ * Why not a class? Vue scoped CSS wouldn't let a global class selector
+ * target children — the attribute selector + CSS custom-property
+ * inheritance means the token swap cascades to every descendant,
+ * scoped or not, without needing :deep().
+ *
+ * Blocks that need polish beyond the baseline (e.g. ClubPillars'
+ * per-slot badge recolours) can still add their own
+ * `[data-block-tone="dark"] .xx__thing { ... }` rules in their scoped
+ * stylesheet. This file is just the shared baseline.
+ */
+
+[data-block-tone='dark'] {
+  /* Flip the surfaces — the page's "light" surface becomes the ink
+     tone, and vice versa. Cards (surface-raised) slide to a slightly
+     lifted off-ink. */
+  --surface-page:    var(--color-ink, #0A0A0B);
+  --surface-raised:  color-mix(in oklab, var(--color-ink, #0A0A0B) 88%, #fff);
+  --surface-ink:     var(--color-ground, #FFFFFF);
+
+  /* Text flips to high-contrast white; muted drops to semi-transparent
+     white so hierarchy still reads. */
+  --text-primary:    #FFFFFF;
+  --text-muted:      rgba(255, 255, 255, 0.72);
+
+  /* Borders become bright-on-dark hairlines. */
+  --border:          rgba(255, 255, 255, 0.14);
+
+  /* Legacy --color-* aliases that older block CSS still references.
+     Keep accent + accent-strong untouched — the admin's picked brand
+     accent should pop the same against either surface. */
+  --color-ground:    var(--color-ink, #0A0A0B);
+  --color-surface:   color-mix(in oklab, var(--color-ink, #0A0A0B) 88%, #fff);
+  --color-ink:       #FFFFFF;
+  --color-graphite:  rgba(255, 255, 255, 0.78);
+  --color-hairline:  rgba(255, 255, 255, 0.14);
+  --color-fog:       rgba(255, 255, 255, 0.72);
+
+  /* Card treatment — on dark the subtle-off-page surface reads as a
+     lifted panel; the default card-bg already references these tokens
+     so cards flip automatically. */
+  --card-bg:         color-mix(in oklab, var(--color-ink, #0A0A0B) 88%, #fff);
+  --card-border:     1px solid rgba(255, 255, 255, 0.10);
+  --card-shadow:     0 12px 32px -14px rgba(0, 0, 0, 0.5);
+}
+
+/* Blocks that opt into tone render a background matching the mode so
+   they paint edge-to-edge without a seam when stacked with other
+   blocks in the same mode. */
+[data-block-tone] {
+  background: var(--surface-page);
+  color: var(--text-primary);
+}

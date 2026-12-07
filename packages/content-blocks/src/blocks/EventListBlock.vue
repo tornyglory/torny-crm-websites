@@ -124,7 +124,7 @@ function goingLabel(e: EventEntry): string {
 </script>
 
 <template>
-  <section class="evh">
+  <section class="evh" :data-block-tone="tone">
     <header class="evh__head">
       <div class="evh__head-text">
         <div class="evh__eyebrow">

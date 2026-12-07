@@ -18,7 +18,7 @@ withDefaults(defineProps<SponsorsProps>(), {
 </script>
 
 <template>
-  <section class="sponsors">
+  <section class="sponsors" :data-block-tone="tone">
     <div class="sponsors__inner">
       <header class="sponsors__head">
         <div class="sponsors__head-copy">

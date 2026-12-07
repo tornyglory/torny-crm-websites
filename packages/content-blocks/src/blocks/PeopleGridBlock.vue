@@ -55,7 +55,7 @@ function toneStyle(p: PeopleGridPerson, index: number): { background: string; co
 </script>
 
 <template>
-  <section class="pg">
+  <section class="pg" :data-block-tone="tone">
     <header class="pg__head">
       <div class="pg__head-copy">
         <div v-if="props.eyebrow" class="pg__eyebrow">

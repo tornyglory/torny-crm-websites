@@ -17,7 +17,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
 </script>
 
 <template>
-  <section class="bistro">
+  <section class="bistro" :data-block-tone="tone">
     <div class="bistro__inner">
       <!-- Left column: editorial head + hours + booking CTA -->
       <header class="bistro__head">

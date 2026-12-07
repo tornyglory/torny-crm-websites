@@ -383,7 +383,7 @@ function joinFormErrorMessage(err: unknown): string {
 </script>
 
 <template>
-  <section class="jf">
+  <section class="jf" :data-block-tone="tone">
     <header class="jf__head">
       <div v-if="props.eyebrow" class="jf__eyebrow">
         <span class="jf__eyebrow-dot" />

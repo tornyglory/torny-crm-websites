@@ -10,7 +10,7 @@ const safeHtml = computed(() => sanitizeWebsiteHtml(props.html))
 </script>
 
 <template>
-  <div class="rich-text" v-html="safeHtml" />
+  <div class="rich-text" v-html="safeHtml"  :data-block-tone="tone"/>
 </template>
 
 <style scoped>

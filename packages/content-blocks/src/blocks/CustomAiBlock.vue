@@ -41,6 +41,8 @@ const props = defineProps<{
   allowJs?: boolean
   aiNotes?: string | null
   promptHistory?: CustomAiPromptEntry[]
+  /** Brief 154 — per-block light/dark mode. */
+  tone?: 'light' | 'dark'
 }>()
 
 const wrapperEl = ref<HTMLElement | null>(null)
@@ -219,7 +221,7 @@ onMounted(() => { mounted.value = true })
     ref="wrapperEl"
     class="custom-ai"
     :data-torny-ai-scope="blockId"
-  >
+   :data-block-tone="tone">
     <!-- Inner contents are client-only to avoid hydration mismatches on
          author-supplied HTML (see the SSR / hydration note in <script>). -->
     <template v-if="mounted">

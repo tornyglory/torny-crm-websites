@@ -728,7 +728,7 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 </script>
 
 <template>
-  <section class="vb">
+  <section class="vb" :data-block-tone="tone">
     <!-- Venue hire paused — fetched settings say `is_active = false`.
          Shown instead of the wizard. -->
     <div v-if="venueDisabled" class="vb__disabled">

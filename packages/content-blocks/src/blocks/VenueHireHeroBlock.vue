@@ -69,7 +69,7 @@ function initialsFor(name: string, initials?: string): string {
 </script>
 
 <template>
-  <section class="vhh">
+  <section class="vhh" :data-block-tone="tone">
     <div class="vhh__grid" :class="`vhh__grid--media-${props.mediaSide ?? 'right'}`">
       <!-- Left — editorial copy -->
       <div class="vhh__copy">

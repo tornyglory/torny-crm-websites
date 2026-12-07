@@ -41,7 +41,7 @@ const hasFooter = computed(() =>
 </script>
 
 <template>
-  <section class="vp">
+  <section class="vp" :data-block-tone="tone">
     <header class="vp__head">
       <div v-if="props.eyebrow" class="vp__eyebrow">
         <span class="vp__eyebrow-dot" />

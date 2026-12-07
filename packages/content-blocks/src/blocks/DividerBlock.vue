@@ -11,7 +11,7 @@ const spacerStyle = computed(() => ({ height: `${props.height}px` }))
 </script>
 
 <template>
-  <div class="dv" :data-variant="variant">
+  <div class="dv" :data-variant="variant" :data-block-tone="tone">
     <div v-if="variant === 'hairline'" class="dv__line" aria-hidden="true" />
 
     <div v-else-if="variant === 'label'" class="dv__label-row">

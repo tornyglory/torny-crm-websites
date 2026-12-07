@@ -12,7 +12,7 @@ const bgClass = computed(() => (props.background === 'surface' ? 'ms--bg-surface
 </script>
 
 <template>
-  <section class="ms" :class="[orderClass, bgClass]">
+  <section class="ms" :class="[orderClass, bgClass]" :data-block-tone="tone">
     <div class="ms__media">
       <img v-if="imageUrl" :src="imageUrl" alt="" class="ms__media-image" />
       <div v-if="topBadge" class="ms__badge" :class="`ms__badge--${topBadge.tone ?? 'ink'}`">

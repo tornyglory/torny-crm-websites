@@ -71,6 +71,9 @@ export type HeroHeadingSize = 'sm' | 'md' | 'lg' | 'xl'
 export type SectionHeadingSize = HeroHeadingSize
 
 export interface HeroProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   heading: string
   /** Hero heading scale — see HeroHeadingSize. Defaults to `'md'` so
    *  existing published layouts keep rendering at 72px. */
@@ -102,10 +105,16 @@ export interface HeroProps {
 }
 
 export interface RichTextProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   html: string
 }
 
 export interface EventListProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   /** Small mono label above the heading. Auto = "This month · September 2026". */
   eyebrow?: string
   heading?: string
@@ -124,6 +133,9 @@ export interface EventListProps {
 /** Full-page events calendar block — month grid + highlights + stats.
  *  Reads from brief 33's public per-month endpoint (with a /site fallback). */
 export interface EventsCalendarProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -135,6 +147,9 @@ export interface EventsCalendarProps {
 }
 
 export interface HonourBoardProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -150,6 +165,9 @@ export interface HonourBoardProps {
 /** Searchable full-page honour board block — reads from brief 31's public
  *  endpoints. Owner-configurable copy at the top; everything below is data. */
 export interface HonourBoardSearchProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -167,6 +185,9 @@ export interface HonourBoardSearchProps {
  *  dark-ink featured card and a list of tournament rows. Falls back to a
  *  friendly placeholder in the CRM preview where no clubSlug is injected. */
 export interface TournamentSearchProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -190,6 +211,9 @@ export interface TournamentSearchProps {
 /** Compact upcoming-tournaments strip for a club homepage — three-row
  *  list with big date tile, description, and progress bar / CTA per row. */
 export interface UpcomingTournamentsListProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -248,6 +272,9 @@ export interface ClubPillarSlotProps {
 }
 
 export interface ClubPillarsProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -263,6 +290,9 @@ export interface ClubPillarsProps {
 /** Full-bleed statement block for one featured tournament — cover image,
  *  big display type, glassmorphic details card with countdown + progress. */
 export interface UpcomingTournamentHeroProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   /** Force a specific tournament by its slug. Leave blank to auto-pick
    *  the next tournament closing entries. */
   tournamentSlug?: string
@@ -296,6 +326,9 @@ export type MemberPositionGroup =
 /** "Meet the club" block — reads from brief 35's public members endpoint.
  *  Doubles as a curated staff / board block when `positions` is set. */
 export interface MembersSearchProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -330,6 +363,9 @@ export interface PeopleGridPerson {
 }
 
 export interface PeopleGridProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -357,6 +393,9 @@ export interface VenueTestimonial {
 }
 
 export interface VenueHireHeroProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading: string
   /** Hero heading scale — defaults to `'md'`. */
@@ -407,6 +446,9 @@ export interface VenueSpaceItem {
 }
 
 export interface VenueSpacesProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -448,6 +490,9 @@ export interface VenuePackagesFooter {
 }
 
 export interface VenuePackagesProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -548,6 +593,9 @@ export interface VenueBookingOccasion {
 
 /** Public-site venue booking wizard — Paper artboards CQV-0 / CVC-0 / CZU-0. */
 export interface VenueBookingProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   description?: string
@@ -598,6 +646,9 @@ export interface GalleryImage {
 }
 
 export interface GalleryProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -665,6 +716,9 @@ export interface SponsorItem {
 }
 
 export interface SponsorsProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -712,6 +766,9 @@ export interface ReviewItem {
 }
 
 export interface ReviewsProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   /** Two layouts share the data shape:
    *   - `full`: editorial header + 3-card grid + CTA row (Paper "Reviews · Desktop")
    *   - `compact`: header strip + inverted score panel + 2 mini cards (Paper "Reviews · Compact")
@@ -745,6 +802,9 @@ export interface ReviewsProps {
 }
 
 export interface BistroMenuProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -765,6 +825,9 @@ export interface BistroMenuProps {
  * public applications endpoint (see backend brief 38).
  */
 export interface MembershipJoinFormProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -780,6 +843,9 @@ export interface MembershipJoinFormProps {
 }
 
 export interface ContactFormProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -802,6 +868,9 @@ export interface ContactFormProps {
 }
 
 export interface MembershipCtaProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   heading: string
   headingSize?: SectionHeadingSize
   body?: string
@@ -810,12 +879,21 @@ export interface MembershipCtaProps {
 }
 
 export interface CtaBannerProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel.
+   *  (Separate from `background` below — background picks the visual
+   *  treatment, tone flips the surrounding surface palette.) */
+  tone?: 'light' | 'dark'
   heading: string
   headingSize?: SectionHeadingSize
   body?: string
   ctaLabel?: string
   ctaHref?: string
-  tone?: 'accent' | 'ink' | 'surface'
+  /** Legacy — pre-brief-154 this was called `tone` and chose between the
+   *  banner's three built-in visual treatments. Renamed to `background`
+   *  so the new standardised `tone: 'light' | 'dark'` prop doesn't
+   *  clash. */
+  background?: 'accent' | 'ink' | 'surface'
 }
 
 // ── Editorial blocks (Paper "Editorial blocks" sets) ─────────────
@@ -825,6 +903,9 @@ export interface MediaSplitBadge {
   tone?: 'green' | 'blue' | 'amber' | 'ink'
 }
 export interface MediaSplitProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading: string
   headingSize?: SectionHeadingSize
@@ -842,6 +923,9 @@ export interface MediaSplitProps {
 }
 
 export interface SectionTitleProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading: string
   headingSize?: SectionHeadingSize
@@ -850,6 +934,9 @@ export interface SectionTitleProps {
 }
 
 export interface PullQuoteProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   quote: string
   authorName?: string
   authorRole?: string
@@ -866,6 +953,9 @@ export interface FeatureGridItem {
   linkHref?: string
 }
 export interface FeatureGridProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -878,6 +968,9 @@ export interface FaqItem {
   answer: string
 }
 export interface FaqAccordionProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -887,6 +980,9 @@ export interface FaqAccordionProps {
 }
 
 export interface FullBleedImageProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   imageUrl?: string
   overlayOpacity?: number
   eyebrow?: string
@@ -903,6 +999,9 @@ export interface FullBleedImageProps {
  *  overlaid eyebrow + headline + body + two CTAs. Content can sit centred
  *  (dramatic default) or bottom-left (editorial / event-focused). */
 export interface FullBleedMediaProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   /** `video` plays a muted autoplay loop with the usual mobile-safe
    *  attributes. `image` renders a still (same imageUrl field). */
   mediaType?: 'video' | 'image'
@@ -946,6 +1045,9 @@ export interface TimelineEntry {
   avatarInitials?: string
 }
 export interface TimelineProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -959,6 +1061,9 @@ export interface TwoColumnItem {
   bodyParagraphs?: string[]
 }
 export interface TwoColumnProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   eyebrow?: string
   heading?: string
   headingSize?: SectionHeadingSize
@@ -967,6 +1072,9 @@ export interface TwoColumnProps {
 }
 
 export interface DividerProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   variant?: 'hairline' | 'label' | 'dots' | 'spacer'
   label?: string
   height?: number
@@ -986,6 +1094,9 @@ export interface CustomAiPromptEntry {
 }
 
 export interface CustomAiProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
   html: string
   css: string
   /** Null or empty string = no custom JS. Honoured only when

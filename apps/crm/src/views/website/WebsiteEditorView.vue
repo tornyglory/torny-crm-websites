@@ -750,7 +750,7 @@ const PALETTES: Record<SystemPageSlug, PaletteItem[]> = {
     { type: 'membershipCta', label: 'Membership CTA', hint: 'Push people to /membership', icon: '★',
       defaults: (): MembershipCtaProps => ({ heading: 'Play with us this season', body: 'Whether you\'re a first-time bowler or a seasoned skip, there\'s a spot for you.', ctaLabel: 'See tiers', ctaHref: '/membership' }) },
     { type: 'ctaBanner', label: 'CTA banner', hint: 'A slim strip with one link', icon: '▬',
-      defaults: (): CtaBannerProps => ({ heading: 'Have questions? Get in touch.', ctaLabel: 'Contact us', ctaHref: '/contact', tone: 'accent' }) },
+      defaults: (): CtaBannerProps => ({ heading: 'Have questions? Get in touch.', ctaLabel: 'Contact us', ctaHref: '/contact', background: 'accent' }) },
     ...EDITORIAL_PALETTE,
   ],
   about: [
@@ -761,7 +761,7 @@ const PALETTES: Record<SystemPageSlug, PaletteItem[]> = {
     { type: 'gallery', label: 'Gallery', hint: 'Photos of the greens, the pavilion, the people', icon: '▨',
       defaults: (): GalleryProps => ({ heading: 'The club', images: [] }) },
     { type: 'ctaBanner', label: 'CTA banner', hint: 'A slim strip with one link', icon: '▬',
-      defaults: (): CtaBannerProps => ({ heading: 'Come down for a roll-up.', ctaLabel: 'Contact us', ctaHref: '/contact', tone: 'ink' }) },
+      defaults: (): CtaBannerProps => ({ heading: 'Come down for a roll-up.', ctaLabel: 'Contact us', ctaHref: '/contact', background: 'ink' }) },
     ...EDITORIAL_PALETTE,
   ],
   membership: [
@@ -782,7 +782,7 @@ const PALETTES: Record<SystemPageSlug, PaletteItem[]> = {
     { type: 'membershipCta', label: 'Membership CTA', hint: 'A join-us block with a button', icon: '★',
       defaults: (): MembershipCtaProps => ({ heading: 'Ready to join?', body: 'Send us a note and we\'ll get you sorted.', ctaLabel: 'Get in touch', ctaHref: '/contact' }) },
     { type: 'ctaBanner', label: 'CTA banner', hint: 'A slim strip with one link', icon: '▬',
-      defaults: (): CtaBannerProps => ({ heading: 'Questions about a tier?', ctaLabel: 'Ask us', ctaHref: '/contact', tone: 'surface' }) },
+      defaults: (): CtaBannerProps => ({ heading: 'Questions about a tier?', ctaLabel: 'Ask us', ctaHref: '/contact', background: 'surface' }) },
     ...EDITORIAL_PALETTE,
   ],
   events: [
@@ -831,7 +831,7 @@ const PALETTES: Record<SystemPageSlug, PaletteItem[]> = {
         openOnly: false,
       }) },
     { type: 'ctaBanner', label: 'CTA banner', hint: 'A slim strip with one link', icon: '▬',
-      defaults: (): CtaBannerProps => ({ heading: 'Want to run an event?', ctaLabel: 'Tell us more', ctaHref: '/contact', tone: 'accent' }) },
+      defaults: (): CtaBannerProps => ({ heading: 'Want to run an event?', ctaLabel: 'Tell us more', ctaHref: '/contact', background: 'accent' }) },
   ],
   'honour-board': [
     { type: 'hero', label: 'Hero', hint: 'Page opener', icon: '☰',
@@ -854,7 +854,7 @@ const PALETTES: Record<SystemPageSlug, PaletteItem[]> = {
         ctaHref: '/honour-board',
       }) },
     { type: 'ctaBanner', label: 'CTA banner', hint: 'A slim strip with one link', icon: '▬',
-      defaults: (): CtaBannerProps => ({ heading: 'Notice something missing?', ctaLabel: 'Let us know', ctaHref: '/contact', tone: 'surface' }) },
+      defaults: (): CtaBannerProps => ({ heading: 'Notice something missing?', ctaLabel: 'Let us know', ctaHref: '/contact', background: 'surface' }) },
   ],
   contact: [
     { type: 'hero', label: 'Hero', hint: 'Page opener', icon: '☰',
@@ -877,7 +877,7 @@ const PALETTES: Record<SystemPageSlug, PaletteItem[]> = {
         privacyHref: '',
       }) },
     { type: 'ctaBanner', label: 'CTA banner', hint: 'A slim strip with one link', icon: '▬',
-      defaults: (): CtaBannerProps => ({ heading: 'Prefer to call?', ctaLabel: 'Give us a ring', ctaHref: 'tel:+', tone: 'ink' }) },
+      defaults: (): CtaBannerProps => ({ heading: 'Prefer to call?', ctaLabel: 'Give us a ring', ctaHref: 'tel:+', background: 'ink' }) },
   ],
 }
 

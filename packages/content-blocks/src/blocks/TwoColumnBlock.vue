@@ -14,7 +14,7 @@ function toneClass(tone: string | undefined): string {
 </script>
 
 <template>
-  <section class="tc" :class="bgClass">
+  <section class="tc" :class="bgClass" :data-block-tone="tone">
     <div v-if="eyebrow || heading" class="tc__head">
       <div v-if="eyebrow" class="tc__eyebrow">
         <span class="tc__eyebrow-dot" />

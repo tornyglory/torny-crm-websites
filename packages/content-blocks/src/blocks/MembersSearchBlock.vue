@@ -200,7 +200,7 @@ function avatarPalette(m: PublicMember) {
 </script>
 
 <template>
-  <section class="mem">
+  <section class="mem" :data-block-tone="tone">
     <header class="mem__head">
       <div class="mem__eyebrow" v-if="props.eyebrow">
         <span class="mem__eyebrow-dot" />

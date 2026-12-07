@@ -247,7 +247,7 @@ function loadMore() {
 </script>
 
 <template>
-  <section class="hbs">
+  <section class="hbs" :data-block-tone="tone">
     <!-- Head -->
     <header class="hbs__head">
       <div v-if="props.eyebrow || (categories.length && yearRange)" class="hbs__eyebrow">

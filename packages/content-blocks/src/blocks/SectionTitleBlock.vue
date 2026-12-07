@@ -10,7 +10,7 @@ const alignClass = computed(() => (props.align === 'left' ? 'st--left' : 'st--ce
 </script>
 
 <template>
-  <section class="st" :class="alignClass">
+  <section class="st" :class="alignClass" :data-block-tone="tone">
     <div class="st__inner">
       <div v-if="eyebrow" class="st__eyebrow">
         <span class="st__eyebrow-dot" />

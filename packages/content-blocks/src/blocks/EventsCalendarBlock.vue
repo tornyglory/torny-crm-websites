@@ -369,7 +369,7 @@ function spotsTaken(e: EventEntry): number {
 </script>
 
 <template>
-  <section class="evc">
+  <section class="evc" :data-block-tone="tone">
     <!-- Head -->
     <header class="evc__head">
       <div class="evc__head-text">

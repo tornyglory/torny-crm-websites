@@ -2,6 +2,11 @@
 // used, so chrome (SiteHeader/Drawer/Footer) picks up the focus-visible
 // treatment even on pages that don't mount BlockRenderer.
 import './styles/focus-visible.css'
+// Brief 154 — per-block light/dark tone. Blocks opt in by setting
+// `data-block-tone="dark"` on their root; this file remaps role tokens
+// in that subtree so everything using var(--text-primary) etc. flips
+// automatically. See the file for the full rationale.
+import './styles/tone.css'
 
 export { default as BlockRenderer } from './BlockRenderer.vue'
 export { default as RichTextEditor } from './components/RichTextEditor.vue'

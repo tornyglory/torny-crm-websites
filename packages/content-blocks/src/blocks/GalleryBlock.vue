@@ -131,7 +131,7 @@ function onTileKey(event: KeyboardEvent, index: number): void {
 </script>
 
 <template>
-  <section class="gal">
+  <section class="gal" :data-block-tone="tone">
     <header class="gal__head">
       <div class="gal__head-copy">
         <div v-if="props.eyebrow" class="gal__eyebrow">

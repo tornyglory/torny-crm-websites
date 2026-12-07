@@ -243,11 +243,16 @@ function goingLabel(e: EventEntry): string {
 
 /* Chips */
 .evh__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.evh__chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--color-graphite); cursor: pointer; }
-.evh__chip:hover { background: #fff; }
-.evh__chip--active { background: var(--color-accent, var(--surface-ink)); color: #fff; border-color: var(--color-accent, var(--text-primary)); font-weight: 600; }
-/* Active chip would otherwise go white-on-white because the base :hover
- * forces the background to #fff — keep the dark pill on hover. */
+.evh__chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--text-primary); cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; }
+/* Hover tints toward the theme accent so the pill reads as interactive
+ * on any surface — soft 12% accent overlay + accent-matched border.
+ * Previous white-on-white hover made the chip disappear against the
+ * page background on light themes. */
+.evh__chip:hover {
+  background: color-mix(in oklab, var(--accent, var(--color-accent)) 12%, transparent);
+  border-color: var(--accent, var(--color-accent));
+}
+.evh__chip--active { background: var(--accent, var(--color-accent)); color: #fff; border-color: var(--accent, var(--color-accent)); font-weight: 600; }
 .evh__chip--active:hover { filter: brightness(0.95); }
 .evh__chip-dot { width: 6px; height: 6px; border-radius: var(--radius-pill, 999px); flex-shrink: 0; }
 .evh__chip-count { font-family: var(--font-mono); font-size: 11px; opacity: 0.65; }

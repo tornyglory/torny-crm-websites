@@ -172,7 +172,8 @@ withDefaults(defineProps<BistroMenuProps>(), {
 .bistro__heading {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(44px, 6vw, 72px);
+  /* Brief 154 — theme type-scale wins via --heading-size-h1. */
+  font-size: var(--heading-size-h1, clamp(44px, 6vw, 72px));
   font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
   letter-spacing: var(--track-tight);

@@ -231,7 +231,7 @@ function toggleMute() {
   align-items: center;
   gap: 10px;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(6px);
@@ -245,7 +245,7 @@ function toggleMute() {
 .fbm__eyebrow-dot {
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   background: var(--color-sky-1, #87CEEB);
 }
 
@@ -298,7 +298,7 @@ function toggleMute() {
   gap: 10px;
   height: 52px;
   padding: 0 26px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   font-family: var(--font-body);
   font-size: 15px;
   font-weight: 600;
@@ -359,7 +359,7 @@ function toggleMute() {
   gap: 10px;
   padding: 8px 14px 8px 10px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   background: rgba(10, 10, 11, 0.55);
   backdrop-filter: blur(10px);
   font-family: var(--font-body);
@@ -378,13 +378,13 @@ function toggleMute() {
   justify-content: center;
   width: 20px;
   height: 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   background: var(--color-danger);
 }
 .fbm__unmute-dot > span {
   width: 7px;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   background: #fff;
 }
 .fbm__unmute--playing .fbm__unmute-dot { background: var(--color-success, #2E5D3C); }
@@ -414,7 +414,7 @@ function toggleMute() {
     width: 32px;
     height: 32px;
     justify-content: center;
-    border-radius: 999px;
+    border-radius: var(--radius-pill, 999px);
   }
   .fbm--bottom-left .fbm__unmute { top: 72px; }
   .fbm__unmute-label { display: none; }

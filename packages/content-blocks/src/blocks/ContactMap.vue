@@ -199,7 +199,7 @@ watch(
 </template>
 
 <style scoped>
-.contact-map { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; }
+.contact-map { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: var(--radius-md, 10px); overflow: hidden; }
 .contact-map__canvas { position: absolute; inset: 0; background: #1e293b; }
 
 /* Custom pin — matches the SVG placeholder dot. */
@@ -224,6 +224,6 @@ watch(
 }
 .contact-map :deep(.leaflet-control-zoom) {
   background: rgba(255, 255, 255, 0.9);
-  border-radius: 6px;
+  border-radius: var(--radius-sm, 6px);
 }
 </style>

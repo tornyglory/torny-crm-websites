@@ -267,7 +267,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   flex-shrink: 0;
   background: var(--surface-raised);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm, 6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -365,7 +365,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
 .bistro__empty {
   padding: 48px 32px;
   border: 1px dashed var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-md, 16px);
   text-align: center;
   font-family: var(--font-body);
   color: var(--text-muted);

@@ -275,7 +275,7 @@ function initialsFor(name: string, initials?: string): string {
   align-items: stretch;
   padding: 32px;
   min-height: 480px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg, 20px);
   overflow: hidden;
   /* Gradient is inline via mediaStyle when no imageUrl — falls back to the
      old sky gradient when no cardTone is supplied. */
@@ -359,7 +359,7 @@ function initialsFor(name: string, initials?: string): string {
   padding: 20px 22px;
   background: rgba(10, 10, 11, 0.72);
   backdrop-filter: blur(8px);
-  border-radius: 14px;
+  border-radius: var(--radius-md, 14px);
 }
 .hero__quote-body {
   margin: 0;
@@ -409,7 +409,7 @@ function initialsFor(name: string, initials?: string): string {
     order: -1;
     min-height: 320px;
     padding: 24px;
-    border-radius: 20px;
+    border-radius: var(--radius-lg, 20px);
   }
   .hero__heading { font-size: calc(var(--h-sm, 56px) * var(--type-scale-factor, 1)); max-width: none; }
   .hero__body { font-size: 18px; max-width: 640px; }
@@ -419,7 +419,7 @@ function initialsFor(name: string, initials?: string): string {
 @media (max-width: 639px) {
   /* Horizontal padding lives on .hero (20px, set below) — don't double up here. */
   .hero__split { padding: 32px 0; gap: 20px; }
-  .hero__col--media { min-height: 240px; padding: 20px; border-radius: 20px; }
+  .hero__col--media { min-height: 240px; padding: 20px; border-radius: var(--radius-lg, 20px); }
   .hero__col--text { gap: 20px; }
   .hero__heading { font-size: calc(var(--h-xs, 40px) * var(--type-scale-factor, 1)); }
   .hero__body { font-size: 16px; }

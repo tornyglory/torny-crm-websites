@@ -148,14 +148,14 @@ function slabStyle(space: VenueSpaceItem, index: number): Record<string, string>
 .vs__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
 .vs__head-copy { display: flex; flex-direction: column; gap: 12px; }
 .vs__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
-.vs__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); }
+.vs__eyebrow-dot { width: 6px; height: 6px; border-radius: var(--radius-pill, 999px); background: var(--brand); }
 .vs__title { font-family: var(--font-display); font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; margin: 0; }
 .vs__cta { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-muted); text-transform: uppercase; text-decoration: none; white-space: nowrap; }
 .vs__cta:hover { color: var(--text-primary); }
 
 .vs__grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 
-.vs__card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+.vs__card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg, 20px); overflow: hidden; }
 .vs__slab { position: relative; aspect-ratio: 4 / 3; padding: 20px; display: flex; align-items: flex-start; justify-content: flex-end; overflow: hidden; }
 /* Image layered behind the slab's children — brief 79. */
 .vs__slab::before {
@@ -176,7 +176,7 @@ function slabStyle(space: VenueSpaceItem, index: number): Record<string, string>
   pointer-events: none;
 }
 .vs__slab > * { position: relative; z-index: 1; }
-.vs__badge { padding: 6px 12px; background: #fff; color: var(--text-primary); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.vs__badge { padding: 6px 12px; background: #fff; color: var(--text-primary); border-radius: var(--radius-pill, 999px); font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 
 .vs__body { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
 .vs__name { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; }
@@ -192,10 +192,10 @@ function slabStyle(space: VenueSpaceItem, index: number): Record<string, string>
 .vs__price { display: flex; align-items: baseline; gap: 6px; }
 .vs__price-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
 .vs__price-unit { font-family: var(--font-body); font-size: 12px; color: var(--text-muted); }
-.vs__book { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; transition: background 120ms; }
+.vs__book { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; transition: background 120ms; }
 .vs__book:hover { background: var(--color-graphite); }
 
-.vs__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: 16px; font-family: var(--font-body); color: var(--text-muted); }
+.vs__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: var(--radius-md, 16px); font-family: var(--font-body); color: var(--text-muted); }
 .vs__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
 .vs__empty p { margin: 0; }
 
@@ -224,7 +224,7 @@ function slabStyle(space: VenueSpaceItem, index: number): Record<string, string>
   .vs__cta { align-self: flex-start; }
 
   .vs__grid { gap: 12px; }
-  .vs__card { border-radius: 16px; }
+  .vs__card { border-radius: var(--radius-md, 16px); }
   .vs__slab { aspect-ratio: 16 / 10; padding: 14px; }
   .vs__badge { padding: 4px 10px; font-size: 10px; letter-spacing: 0.08em; }
 

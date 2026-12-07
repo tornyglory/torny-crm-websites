@@ -108,7 +108,7 @@ function toneStyle(p: PeopleGridPerson, index: number): { background: string; co
 .pg__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding-bottom: 24px; border-bottom: 1px dashed var(--border); }
 .pg__head-copy { display: flex; flex-direction: column; gap: 12px; max-width: 900px; }
 .pg__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
-.pg__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); flex-shrink: 0; }
+.pg__eyebrow-dot { width: 6px; height: 6px; border-radius: var(--radius-pill, 999px); background: var(--brand); flex-shrink: 0; }
 .pg__title { font-family: var(--font-display); font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; }
 .pg__sub { font-family: var(--font-body); font-size: 14px; line-height: 155%; color: var(--text-muted); margin: 0; max-width: 300px; text-align: right; }
 
@@ -119,11 +119,11 @@ function toneStyle(p: PeopleGridPerson, index: number): { background: string; co
 .pg__grid--cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Card */
-.pg__card { display: flex; flex-direction: column; gap: 12px; padding: 24px; background: #fff; border: 1px solid var(--border); border-radius: 14px; }
+.pg__card { display: flex; flex-direction: column; gap: 12px; padding: 24px; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-md, 14px); }
 .pg__avatar {
   width: 56px;
   height: 56px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -143,7 +143,7 @@ function toneStyle(p: PeopleGridPerson, index: number): { background: string; co
 .pg__email { font-family: var(--font-body); font-size: 13px; color: var(--text-muted); text-decoration: none; word-break: break-all; }
 .pg__email:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
 
-.pg__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: 16px; font-family: var(--font-body); color: var(--text-muted); }
+.pg__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: var(--radius-md, 16px); font-family: var(--font-body); color: var(--text-muted); }
 .pg__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
 .pg__empty p { margin: 0; }
 

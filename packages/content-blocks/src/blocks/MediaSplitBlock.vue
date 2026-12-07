@@ -292,7 +292,7 @@ const bgClass = computed(() => (props.background === 'surface' ? 'ms--bg-surface
 }
 @media (max-width: 639px) {
   .ms { padding: 40px 20px; gap: 28px; }
-  .ms__media { height: 260px; border-radius: 16px; }
+  .ms__media { height: 260px; border-radius: var(--radius-md, 16px); }
   .ms__heading { font-size: 30px; }
   .ms__body { font-size: 16px; }
 }

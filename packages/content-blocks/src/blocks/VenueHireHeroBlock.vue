@@ -150,7 +150,7 @@ function initialsFor(name: string, initials?: string): string {
 /* Left copy */
 .vhh__copy { display: flex; flex-direction: column; gap: 20px; }
 .vhh__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
-.vhh__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); }
+.vhh__eyebrow-dot { width: 6px; height: 6px; border-radius: var(--radius-pill, 999px); background: var(--brand); }
 /* Heading scale shared with every hero block (brief: HeroHeadingSize).
    Default is 'md'; override via the editor's size picker. */
 /* Brief 154 — theme type-scale multiplies the admin's --h pick via
@@ -172,13 +172,13 @@ function initialsFor(name: string, initials?: string): string {
 .vhh__stat-label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-muted); text-transform: uppercase; }
 
 .vhh__actions { display: flex; flex-direction: row; align-items: center; gap: 20px; margin-top: 8px; }
-.vhh__primary { display: inline-flex; align-items: center; gap: 10px; padding: 16px 28px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 15px; font-weight: 600; text-decoration: none; transition: filter 120ms; }
+.vhh__primary { display: inline-flex; align-items: center; gap: 10px; padding: 16px 28px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 15px; font-weight: 600; text-decoration: none; transition: filter 120ms; }
 .vhh__primary:hover { filter: brightness(0.92); }
 .vhh__secondary { font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--color-graphite); text-decoration: underline; text-underline-offset: 4px; }
 .vhh__secondary:hover { color: var(--text-primary); }
 
 /* Right feature card */
-.vhh__card { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 32px; border-radius: 20px; overflow: hidden; color: #fff; min-height: 480px; }
+.vhh__card { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 32px; border-radius: var(--radius-lg, 20px); overflow: hidden; color: #fff; min-height: 480px; }
 /* Image layered behind the card content — filter targets only this
    layer, leaving the overlaid text + CTAs untouched. Brief 79. */
 .vhh__card::before {
@@ -202,14 +202,14 @@ function initialsFor(name: string, initials?: string): string {
 /* Stack the actual card body above the image + duotone layers. */
 .vhh__card > * { position: relative; z-index: 1; }
 .vhh__card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.vhh__card-eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
-.vhh__card-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); }
-.vhh__card-badge { padding: 8px 14px; background: #fff; color: var(--text-primary); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.vhh__card-eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.14); border-radius: var(--radius-pill, 999px); font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
+.vhh__card-dot { width: 6px; height: 6px; border-radius: var(--radius-pill, 999px); background: var(--brand); }
+.vhh__card-badge { padding: 8px 14px; background: #fff; color: var(--text-primary); border-radius: var(--radius-pill, 999px); font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 
-.vhh__quote { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; background: rgba(10, 10, 11, 0.72); backdrop-filter: blur(8px); border-radius: 14px; align-self: flex-end; max-width: 340px; }
+.vhh__quote { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; background: rgba(10, 10, 11, 0.72); backdrop-filter: blur(8px); border-radius: var(--radius-md, 14px); align-self: flex-end; max-width: 340px; }
 .vhh__quote-body { font-family: var(--font-body); font-size: 14px; line-height: 155%; color: #fff; margin: 0; }
 .vhh__quote-foot { display: flex; align-items: center; gap: 12px; }
-.vhh__quote-avatar { width: 32px; height: 32px; border-radius: 999px; background: var(--brand); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-body); font-size: 12px; font-weight: 700; overflow: hidden; flex-shrink: 0; }
+.vhh__quote-avatar { width: 32px; height: 32px; border-radius: var(--radius-pill, 999px); background: var(--brand); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-body); font-size: 12px; font-weight: 700; overflow: hidden; flex-shrink: 0; }
 .vhh__quote-avatar img { width: 100%; height: 100%; object-fit: cover; filter: var(--image-filter, none); }
 .vhh__quote-meta { display: flex; flex-direction: column; gap: 2px; }
 .vhh__quote-author { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: #fff; }
@@ -273,13 +273,13 @@ function initialsFor(name: string, initials?: string): string {
     background: var(--surface-page);
     color: var(--text-primary);
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: var(--radius-pill, 999px);
     font-weight: 600;
     text-decoration: none;
   }
 
   /* Testimonial card: tighter padding, shorter min-height, quote wraps edge-to-edge */
-  .vhh__card { padding: 20px; min-height: 0; border-radius: 16px; }
+  .vhh__card { padding: 20px; min-height: 0; border-radius: var(--radius-md, 16px); }
   .vhh__card-head { gap: 10px; }
   .vhh__card-eyebrow { font-size: 9px; letter-spacing: 0.08em; padding: 4px 10px; }
   .vhh__card-badge { font-size: 9px; letter-spacing: 0.08em; padding: 4px 10px; }

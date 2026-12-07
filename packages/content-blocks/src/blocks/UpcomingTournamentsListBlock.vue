@@ -161,7 +161,7 @@ function href(t: PublicTournamentCard): string {
         Tournaments will render here when this page is live on the site.
       </div>
       <div v-else-if="loading" class="ut-list__body">
-        <Skeleton v-for="i in limit" :key="i" height="130px" style="border-radius: 20px;" />
+        <Skeleton v-for="i in limit" :key="i" height="130px" style="border-radius: var(--radius-lg, 20px);" />
       </div>
       <div v-else-if="results.length === 0" class="ut-list__stub">
         No open tournaments right now — check back closer to the season.
@@ -229,20 +229,20 @@ function href(t: PublicTournamentCard): string {
 .ut-list__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
 .ut-list__head-copy { max-width: 540px; }
 .ut-list__eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 12px; }
-.ut-list__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--accent); }
+.ut-list__eyebrow-dot { width: 6px; height: 6px; border-radius: var(--radius-pill, 999px); background: var(--accent); }
 .ut-list__heading { font-family: var(--font-display); font-weight: var(--weight-semibold, 600); font-size: clamp(36px, 5vw, 48px); letter-spacing: -0.03em; line-height: 100%; margin: 0 0 10px; color: var(--text-primary); }
 .ut-list__desc { font-family: var(--font-body); font-size: 15px; color: var(--text-muted); line-height: 150%; margin: 0; }
-.ut-list__cta { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--surface-page); border: 1px solid var(--border); border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--text-primary); text-decoration: none; }
+.ut-list__cta { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--surface-page); border: 1px solid var(--border); border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--text-primary); text-decoration: none; }
 .ut-list__cta:hover { background: var(--surface-ink); color: var(--surface-page); border-color: var(--text-primary); }
 
-.ut-list__stub { padding: 48px 32px; border: 1px dashed var(--border); border-radius: 16px; text-align: center; font-family: var(--font-body); color: var(--text-muted); }
+.ut-list__stub { padding: 48px 32px; border: 1px dashed var(--border); border-radius: var(--radius-md, 16px); text-align: center; font-family: var(--font-body); color: var(--text-muted); }
 
-.ut-list__body { background: var(--surface-page); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+.ut-list__body { background: var(--surface-page); border: 1px solid var(--border); border-radius: var(--radius-lg, 20px); overflow: hidden; }
 .ut-list__row { display: flex; align-items: center; gap: 24px; padding: 24px 28px; text-decoration: none; color: inherit; border-bottom: 1px solid var(--border); transition: background-color 0.15s ease; }
 .ut-list__row:last-child { border-bottom: 0; }
 .ut-list__row:hover { background: #FAFAF7; }
 
-.ut-list__date { width: 88px; padding: 12px 8px; border-radius: 12px; text-align: center; flex-shrink: 0; }
+.ut-list__date { width: 88px; padding: 12px 8px; border-radius: var(--radius-md, 12px); text-align: center; flex-shrink: 0; }
 .ut-list__date-weekday, .ut-list__date-month { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; font-weight: 700; }
 .ut-list__date-day { font-family: var(--font-display); font-weight: 700; font-size: 32px; letter-spacing: -0.03em; line-height: 100%; margin: 2px 0; }
 .ut-list__date--mint, .ut-list__date--mint .ut-list__date-weekday, .ut-list__date--mint .ut-list__date-day, .ut-list__date--mint .ut-list__date-month { color: #16A34A; }
@@ -252,7 +252,7 @@ function href(t: PublicTournamentCard): string {
 
 .ut-list__body-col { flex: 1; min-width: 0; }
 .ut-list__row-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-.ut-list__row-pill { padding: 3px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; font-weight: 600; }
+.ut-list__row-pill { padding: 3px 8px; border-radius: var(--radius-pill, 999px); font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; font-weight: 600; }
 .ut-list__row-pill--mint { background: rgba(22,163,74,0.12); color: #16A34A; }
 .ut-list__row-pill--tangerine { background: rgba(234,88,12,0.12); color: #EA580C; }
 .ut-list__row-pill--violet { background: rgba(124,58,237,0.12); color: #7C3AED; }
@@ -268,14 +268,14 @@ function href(t: PublicTournamentCard): string {
 .ut-list__stats-label { display: block; font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); letter-spacing: 0.14em; font-weight: 600; margin-top: 4px; text-transform: uppercase; }
 .ut-list__stats-label.is-warn { color: #EA580C; }
 
-.ut-list__progress { width: 100%; height: 3px; background: var(--surface-raised); border-radius: 999px; overflow: hidden; }
+.ut-list__progress { width: 100%; height: 3px; background: var(--surface-raised); border-radius: var(--radius-pill, 999px); overflow: hidden; }
 .ut-list__progress-fill { height: 100%; }
 .ut-list__progress-fill--mint { background: #16A34A; }
 .ut-list__progress-fill--tangerine { background: #EA580C; }
 .ut-list__progress-fill--violet { background: #7C3AED; }
 .ut-list__progress-fill--fog { background: var(--text-muted); }
 
-.ut-list__row-enter { padding: 8px 16px; background: var(--color-accent, var(--surface-ink)); color: #FFFFFF; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; }
+.ut-list__row-enter { padding: 8px 16px; background: var(--color-accent, var(--surface-ink)); color: #FFFFFF; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 12px; font-weight: 600; }
 .ut-list__row-enter--muted { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
 
 @media (max-width: 760px) {
@@ -286,7 +286,7 @@ function href(t: PublicTournamentCard): string {
   .ut-list__inner { gap: 24px; }
   .ut-list__head { flex-direction: column; align-items: flex-start; gap: 16px; }
   .ut-list__heading { font-size: clamp(30px, 8vw, 40px); }
-  .ut-list__body { border-radius: 16px; }
+  .ut-list__body { border-radius: var(--radius-md, 16px); }
 
   /* Stack each row vertically — the 88px date, body, and stats columns
    * all competed for the same ~335px row on narrow screens, which is

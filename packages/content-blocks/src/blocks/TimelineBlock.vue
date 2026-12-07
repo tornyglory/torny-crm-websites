@@ -103,7 +103,7 @@ function yearToneClass(tone: string | undefined): string {
 .tl__row--highlight {
   background: var(--accent-soft);
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-lg, 20px);
   padding: 32px;
   margin: 8px 0;
 }

@@ -144,7 +144,7 @@ const gridStyle = computed(() => ({
   justify-content: center;
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--radius-md, 14px);
   flex-shrink: 0;
 }
 .fg__icon--accent { background: var(--accent-soft); color: var(--accent); }

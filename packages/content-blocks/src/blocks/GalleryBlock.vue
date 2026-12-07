@@ -259,7 +259,7 @@ function onTileKey(event: KeyboardEvent, index: number): void {
 .gal__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
 .gal__head-copy { display: flex; flex-direction: column; gap: 12px; }
 .gal__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
-.gal__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); flex-shrink: 0; }
+.gal__eyebrow-dot { width: 6px; height: 6px; border-radius: var(--radius-pill, 999px); background: var(--brand); flex-shrink: 0; }
 .gal__title { font-family: var(--font-display); font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; }
 .gal__cta { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--text-primary); text-decoration: none; padding-bottom: 6px; border-bottom: 1px solid var(--color-ink); flex-shrink: 0; white-space: nowrap; }
 .gal__cta:hover { color: var(--brand); border-color: var(--brand); }
@@ -309,7 +309,7 @@ function onTileKey(event: KeyboardEvent, index: number): void {
   padding: 6px 12px;
   background: var(--surface-ink);
   color: #fff;
-  border-radius: 8px;
+  border-radius: var(--radius-sm, 8px);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
@@ -319,7 +319,7 @@ function onTileKey(event: KeyboardEvent, index: number): void {
 
 .gal__alt-sr { position: absolute; left: -9999px; }
 
-.gal__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: 16px; font-family: var(--font-body); color: var(--text-muted); }
+.gal__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: var(--radius-md, 16px); font-family: var(--font-body); color: var(--text-muted); }
 .gal__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
 .gal__empty p { margin: 0; max-width: 380px; margin-left: auto; margin-right: auto; }
 
@@ -380,7 +380,7 @@ function onTileKey(event: KeyboardEvent, index: number): void {
   width: auto;
   height: auto;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: var(--radius-sm, 8px);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
 }
 .gal-lightbox__caption {
@@ -390,7 +390,7 @@ function onTileKey(event: KeyboardEvent, index: number): void {
   padding: 8px 14px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   color: #fff;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 11px;
@@ -411,7 +411,7 @@ function onTileKey(event: KeyboardEvent, index: number): void {
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.06);
   color: #fff;
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   cursor: pointer;
   transition: background-color 120ms ease, transform 120ms ease;
 }
@@ -431,7 +431,7 @@ function onTileKey(event: KeyboardEvent, index: number): void {
 @media (max-width: 640px) {
   .gal-lightbox { padding: 16px; }
   .gal-lightbox__figure { max-width: 100vw; max-height: calc(100vh - 48px); }
-  .gal-lightbox__img { max-height: calc(100vh - 140px); border-radius: 6px; }
+  .gal-lightbox__img { max-height: calc(100vh - 140px); border-radius: var(--radius-sm, 6px); }
   .gal-lightbox__close { top: 12px; right: 12px; width: 40px; height: 40px; }
   .gal-lightbox__nav { width: 40px; height: 40px; }
   .gal-lightbox__nav--prev { left: 8px; }

@@ -192,7 +192,7 @@ withDefaults(defineProps<SponsorsProps>(), {
   box-sizing: border-box;
   background: var(--surface-raised);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md, 12px);
   text-decoration: none;
   color: inherit;
   transition: transform 160ms ease, border-color 160ms ease;
@@ -267,7 +267,7 @@ withDefaults(defineProps<SponsorsProps>(), {
 .sponsors__empty {
   padding: 48px 32px;
   border: 1px dashed var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-md, 16px);
   text-align: center;
   font-family: var(--font-body);
   color: var(--text-muted);

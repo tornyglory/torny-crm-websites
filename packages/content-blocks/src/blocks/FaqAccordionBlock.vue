@@ -176,7 +176,7 @@ function pad(n: number): string {
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm, 6px);
   background: var(--surface-raised);
   color: var(--text-muted);
   font-family: var(--font-mono);

@@ -634,7 +634,7 @@ const isDark = computed(() => props.variant === 'dark')
   .cp__eyebrow { font-size: 10px; }
   .cp__sub { font-size: 14px; }
   .cp__row { grid-template-columns: 1fr; gap: 14px; }
-  .cp-card { border-radius: 18px; }
+  .cp-card { border-radius: var(--radius-md, 18px); }
   .cp-card__tag { padding: 12px 16px; }
   .cp-card__tag-label { font-size: 10px; }
   .cp-card__count { font-size: 9px; }
@@ -668,7 +668,7 @@ const isDark = computed(() => props.variant === 'dark')
   display: flex; flex-direction: column;
   background: var(--cp-card-bg);
   border: 1px solid var(--cp-card-border);
-  border-radius: 24px; overflow: hidden;
+  border-radius: var(--radius-lg, 24px); overflow: hidden;
 }
 .cp-card--empty .cp-card__primary { display: none; }
 
@@ -679,7 +679,7 @@ const isDark = computed(() => props.variant === 'dark')
 }
 .cp--dark .cp-card__tag { border-bottom-color: rgba(255,255,255,0.08); }
 .cp-card__tag-left { display: inline-flex; align-items: center; gap: 8px; }
-.cp-card__dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+.cp-card__dot { width: 8px; height: 8px; border-radius: var(--radius-pill, 999px); display: inline-block; }
 .cp-card__tag-label {
   font-family: var(--font-body, Inter), system-ui, sans-serif;
   font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
@@ -712,7 +712,7 @@ const isDark = computed(() => props.variant === 'dark')
 .cp-card__hero-badge {
   position: absolute; top: 20px; left: 20px;
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   font-family: var(--font-body, Inter), system-ui, sans-serif;
   font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
   z-index: 1;
@@ -720,7 +720,7 @@ const isDark = computed(() => props.variant === 'dark')
 .cp-card__hero-badge--right { left: auto; right: 20px; }
 .cp-card__hero-badge--light { background: rgba(255,255,255,0.92); color: var(--color-ink, #0A0A0B); }
 .cp-card__hero-badge--dark { background: rgba(10,10,11,0.56); color: #fff; backdrop-filter: blur(8px); }
-.cp-card__hero-badge-dot { width: 5px; height: 5px; border-radius: 999px; display: inline-block; }
+.cp-card__hero-badge-dot { width: 5px; height: 5px; border-radius: var(--radius-pill, 999px); display: inline-block; }
 .cp-card__hero-badge-dot--accent  { background: var(--color-accent, #2563EB); }
 .cp-card__hero-badge-dot--red     { background: var(--color-danger, #DC2F3B); }
 .cp-card__hero-badge-dot--success { background: var(--color-success, #16A34A); }
@@ -788,7 +788,7 @@ const isDark = computed(() => props.variant === 'dark')
 .cp-card__primary { padding: 0 24px 16px; }
 .cp-card__primary-btn {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 12px 18px; border-radius: 12px;
+  padding: 12px 18px; border-radius: var(--radius-md, 12px);
   background: var(--cp-cta-bg); color: var(--cp-cta-text);
   font-family: var(--font-body, Inter), system-ui, sans-serif;
   font-size: 13px; font-weight: 600; text-decoration: none;

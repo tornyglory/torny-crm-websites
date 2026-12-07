@@ -495,7 +495,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   padding: 32px;
   background: var(--surface-raised);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md, 12px);
   min-width: 0;
 }
 .reviews__pull {
@@ -597,7 +597,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
   padding: 28px 32px;
   background: var(--surface-ink);
   color: var(--surface-page);
-  border-radius: 12px;
+  border-radius: var(--radius-md, 12px);
   /* Bump the empty-star alpha on the dark panel so the dim amber
      halves stay readable against the ink background. */
   --reviews-star-empty: rgba(245, 158, 11, 0.45);
@@ -691,7 +691,7 @@ const showAggregate = computed(() => displayAverage.value != null || displayCoun
 .reviews__empty {
   padding: 48px 32px;
   border: 1px dashed var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-md, 16px);
   text-align: center;
   font-family: var(--font-body);
   color: var(--text-muted);

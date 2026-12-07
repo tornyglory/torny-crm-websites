@@ -137,20 +137,20 @@ const hasFooter = computed(() =>
 
 .vp__head { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
 .vp__eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
-.vp__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); flex-shrink: 0; }
+.vp__eyebrow-dot { width: 6px; height: 6px; border-radius: var(--radius-pill, 999px); background: var(--brand); flex-shrink: 0; }
 .vp__title { font-family: var(--font-display); font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; max-width: 780px; }
 .vp__desc { font-family: var(--font-body); font-size: 16px; line-height: 155%; color: var(--text-muted); margin: 0; max-width: 620px; }
 
 /* Grid */
 .vp__grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
-.vp__card { display: flex; flex-direction: column; gap: 20px; padding: 32px; background: #fff; border: 1px solid var(--border); border-radius: 20px; }
+.vp__card { display: flex; flex-direction: column; gap: 20px; padding: 32px; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg, 20px); }
 .vp__card--featured { background: var(--surface-ink); color: #fff; border-color: var(--text-primary); transform: translateY(-8px); box-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.24); }
 
 .vp__card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .vp__card-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-muted); text-transform: uppercase; }
 .vp__card--featured .vp__card-eyebrow { color: rgba(255,255,255,0.7); }
-.vp__card-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); }
-.vp__card-badge { padding: 4px 10px; background: var(--brand); color: #fff; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.vp__card-dot { width: 6px; height: 6px; border-radius: var(--radius-pill, 999px); background: var(--brand); }
+.vp__card-badge { padding: 4px 10px; background: var(--brand); color: #fff; border-radius: var(--radius-pill, 999px); font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 
 .vp__card-name { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
 
@@ -168,25 +168,25 @@ const hasFooter = computed(() =>
 .vp__small-print { font-family: var(--font-body); font-size: 12px; color: var(--text-muted); margin: -8px 0 0; padding-top: 12px; border-top: 1px dashed var(--border); line-height: 150%; }
 .vp__card--featured .vp__small-print { color: rgba(255,255,255,0.6); border-color: rgba(255,255,255,0.15); }
 
-.vp__book { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 14px; font-weight: 600; text-decoration: none; margin-top: auto; transition: background 120ms; }
+.vp__book { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 14px; font-weight: 600; text-decoration: none; margin-top: auto; transition: background 120ms; }
 .vp__book:hover { background: var(--color-graphite); }
 .vp__card--featured .vp__book { background: #fff; color: var(--text-primary); }
 .vp__card--featured .vp__book:hover { background: var(--surface-raised); }
 
-.vp__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: 16px; font-family: var(--font-body); color: var(--text-muted); }
+.vp__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: var(--radius-md, 16px); font-family: var(--font-body); color: var(--text-muted); }
 .vp__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
 .vp__empty p { margin: 0; }
 
 /* Footer strip */
-.vp__footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 32px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 20px; }
+.vp__footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 32px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-lg, 20px); }
 .vp__footer-copy { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
 .vp__footer-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-muted); text-transform: uppercase; }
 .vp__footer-text { font-family: var(--font-body); font-size: 14px; color: var(--text-primary); margin: 0; line-height: 150%; }
 .vp__footer-actions { display: flex; align-items: center; gap: 20px; flex-shrink: 0; }
-.vp__footer-cta { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; }
+.vp__footer-cta { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; }
 .vp__footer-cta:hover { background: var(--color-graphite); }
 .vp__footer-person { display: flex; align-items: center; gap: 10px; }
-.vp__footer-avatar { width: 40px; height: 40px; border-radius: 999px; background: var(--brand); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-body); font-size: 12px; font-weight: 700; overflow: hidden; flex-shrink: 0; }
+.vp__footer-avatar { width: 40px; height: 40px; border-radius: var(--radius-pill, 999px); background: var(--brand); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-body); font-size: 12px; font-weight: 700; overflow: hidden; flex-shrink: 0; }
 .vp__footer-avatar img { width: 100%; height: 100%; object-fit: cover; filter: var(--image-filter, none); }
 .vp__footer-name-block { display: flex; flex-direction: column; }
 .vp__footer-name { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--text-primary); }
@@ -215,7 +215,7 @@ const hasFooter = computed(() =>
   .vp__desc { font-size: 13px; line-height: 150%; }
 
   .vp__grid { gap: 12px; }
-  .vp__card { padding: 20px; border-radius: 16px; gap: 12px; }
+  .vp__card { padding: 20px; border-radius: var(--radius-md, 16px); gap: 12px; }
   .vp__card-head { gap: 8px; flex-wrap: wrap; }
   .vp__card-eyebrow { font-size: 9px; letter-spacing: 0.08em; padding: 3px 8px; }
   .vp__card-badge { font-size: 9px; letter-spacing: 0.08em; padding: 3px 8px; }
@@ -236,7 +236,7 @@ const hasFooter = computed(() =>
   .vp__card--featured .vp__book { padding: 16px 20px; font-size: 15px; }
 
   /* Footer: stacked, generous padding, Rachel avatar + CTAs */
-  .vp__footer { padding: 20px; border-radius: 16px; gap: 14px; }
+  .vp__footer { padding: 20px; border-radius: var(--radius-md, 16px); gap: 14px; }
   .vp__footer-copy { gap: 8px; }
   .vp__footer-eyebrow { font-size: 10px; letter-spacing: 0.08em; }
   .vp__footer-text { font-size: 13px; line-height: 150%; }

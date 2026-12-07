@@ -107,6 +107,21 @@ Not every regression throws. If the user says "the number isn't showing" or "the
 
 If none of these fit, don't guess. Open the page with the Playwright MCP, inspect the live DOM, and screenshot.
 
+### "Flashes on every page change" — verify SPA nav FIRST
+
+If the user reports *anything* flashing/reloading/re-initialising on each page click (fonts, colours, scroll position, hydration warnings), the first thing to check is whether nav is actually SPA or secretly a full page load. One canary beats a day of theorising:
+
+```js
+// Before click
+window.__spaCanary = true
+// After click
+window.__spaCanary  // if undefined, the page reloaded
+```
+
+Nuxt 3 does **not** auto-intercept plain `<a href="/path">` — only `<NuxtLink>` does client-side routing. Chrome and blocks in `@torny/content-blocks` render plain anchors because the package is shared with the CRM preview (where `NuxtLink` doesn't exist). The club-sites layout owns a global click interceptor (`layouts/default.vue`) that catches internal same-origin clicks and routes them via `router.push`. If you add a new link-emitting surface anywhere in the public sites, confirm the interceptor still catches it — opt out only with `data-no-spa` on the anchor.
+
+Burned on this fixing a "font thin→bold on every page change" bug. Latching, body-node style tags, `display=optional`, `cssCodeSplit: false` — all helped on the margins, none would have been needed if I'd canary-tested SPA nav up front.
+
 ---
 
 ## Non-goals / anti-patterns

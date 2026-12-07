@@ -1869,19 +1869,42 @@ const lastSavedLabel = computed(() => {
           @click="switchSection('navigation')"
         >Settings</button>
       </div>
-      <div v-if="isSettingsView" class="section-tabs__row" role="group" aria-label="Settings">
-        <button
-          v-for="slug in SETTINGS_SLUGS"
-          :key="slug"
-          type="button"
-          class="page-tab"
-          :class="{ 'page-tab--active': currentSection === slug }"
-          @click="switchSection(slug)"
-        >{{ SETTINGS_LABELS[slug] }}</button>
-      </div>
     </nav>
 
-    <WebsiteSettingsPanel v-if="isSettingsView && currentSettings" :section="currentSettings" />
+    <!-- Settings mode — mirrors the Pages mode layout: sticky left
+         sidebar with the section list, main content on the right.
+         Previously the Settings sub-tabs sat as a horizontal row at the
+         top of the panel; moving them to a sidebar matches the Pages
+         view's rhythm and gives the settings panels more vertical
+         breathing room. -->
+    <div v-if="isSettingsView" class="web__body web__body--settings">
+      <aside class="pages-nav" aria-label="Settings">
+        <div class="pages-nav__head">
+          <span class="pages-nav__label">Settings</span>
+        </div>
+        <ul class="pages-nav__list">
+          <li
+            v-for="slug in SETTINGS_SLUGS"
+            :key="slug"
+            class="pages-nav__row"
+            :class="{ 'pages-nav__row--active': currentSection === slug }"
+          >
+            <button
+              type="button"
+              class="pages-nav__item"
+              @click="switchSection(slug)"
+            >
+              <span class="pages-nav__item-name">{{ SETTINGS_LABELS[slug] }}</span>
+              <span v-if="currentSection === slug" class="pages-nav__item-dot" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+      </aside>
+
+      <section class="web__settings-main">
+        <WebsiteSettingsPanel v-if="currentSettings" :section="currentSettings" />
+      </section>
+    </div>
 
     <div v-else class="web__body" :class="{ 'web__body--compact': livePreviewOn }">
       <!-- Pages sidebar — reads from the store so custom pages appear
@@ -4587,6 +4610,10 @@ const lastSavedLabel = computed(() => {
 
 /* Three-column layout — pages sidebar | block list | inspector */
 .web__body { display: grid; grid-template-columns: 220px 1fr 340px; gap: 20px; align-items: start; }
+/* Settings mode — no right-side inspector, so the main panel takes the
+   remaining width. Same sticky sidebar on the left. */
+.web__body--settings { grid-template-columns: 220px 1fr; }
+.web__settings-main { min-width: 0; }
 
 /* Pages sidebar */
 .pages-nav {

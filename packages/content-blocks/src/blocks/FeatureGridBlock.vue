@@ -115,7 +115,8 @@ const gridStyle = computed(() => ({
 .fg__heading {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 48px;
+  /* Brief 154 — theme type-scale wins via --heading-size-h2. */
+  font-size: var(--heading-size-h2, 48px);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);

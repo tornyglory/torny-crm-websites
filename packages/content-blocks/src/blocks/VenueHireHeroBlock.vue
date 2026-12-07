@@ -153,7 +153,9 @@ function initialsFor(name: string, initials?: string): string {
 .vhh__eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand); }
 /* Heading scale shared with every hero block (brief: HeroHeadingSize).
    Default is 'md'; override via the editor's size picker. */
-.vhh__title { font-family: var(--font-display); font-size: var(--h, 72px); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; max-width: 528px; }
+/* Brief 154 — theme type-scale wins via --heading-size-h1; falls back
+ * to the admin's --h size pick. */
+.vhh__title { font-family: var(--font-display); font-size: var(--heading-size-h1, var(--h, 72px)); font-weight: var(--weight-semibold, 600); line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; max-width: 528px; }
 .vhh__title--sm { --h: 48px; --h-md: 44px; --h-sm: 40px; --h-xs: 32px; }
 .vhh__title--md { --h: 72px; --h-md: 64px; --h-sm: 56px; --h-xs: 40px; }
 .vhh__title--lg { --h: 88px; --h-md: 80px; --h-sm: 64px; --h-xs: 44px; }

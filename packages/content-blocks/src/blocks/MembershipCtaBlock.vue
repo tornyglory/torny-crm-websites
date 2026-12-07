@@ -19,5 +19,5 @@ withDefaults(defineProps<MembershipCtaProps>(), { ctaLabel: 'Join the club', cta
 .mc__heading { font-family: var(--font-display); font-size: 32px; font-weight: var(--weight-semibold, 600); letter-spacing: -0.02em; margin: 0 0 12px; color: var(--text-primary); }
 .mc__body { font-family: var(--font-body); font-size: 16px; color: var(--color-graphite); margin: 0 0 20px; max-width: 60ch; }
 .mc__cta { display: inline-block; padding: 12px 22px; background: var(--accent, var(--color-accent)); color: #fff; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 14px; font-weight: 600; text-decoration: none; transition: background 120ms; }
-.mc__cta:hover { background: var(--accent-strong, var(--color-accent-strong, var(--color-graphite))); }
+.mc__cta:hover { filter: brightness(0.92); }
 </style>

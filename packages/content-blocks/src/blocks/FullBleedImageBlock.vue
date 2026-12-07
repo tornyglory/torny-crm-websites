@@ -178,7 +178,7 @@ const overlayStyle = computed(() => ({
   margin-top: 8px;
   transition: background 120ms;
 }
-.fbi__cta:hover { background: var(--accent-strong, var(--color-accent-strong, var(--color-graphite))); }
+.fbi__cta:hover { filter: brightness(0.92); }
 
 @media (max-width: 1279px) { .fbi__heading { font-size: calc(var(--h-md, 80px) * var(--type-scale-factor, 1)); } }
 @media (max-width: 1023px) {

@@ -120,16 +120,17 @@ function pad(n: number): string {
   align-self: flex-start;
   margin-top: 8px;
   padding: 12px 20px;
-  background: var(--color-accent, var(--surface-ink));
-  color: var(--surface-page);
+  background: var(--accent, var(--color-accent));
+  color: #FFFFFF;
   border-radius: var(--btn-radius);
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: var(--weight-semibold);
   line-height: 18px;
   text-decoration: none;
+  transition: background 120ms;
 }
-.faq__cta:hover { background: var(--color-graphite); }
+.faq__cta:hover { filter: brightness(0.92); }
 
 .faq__list {
   flex: 1 1 0;

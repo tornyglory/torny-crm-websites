@@ -104,7 +104,7 @@ function formatEventTime(iso: string): string {
 .hero__title { font-family: var(--font-display); font-size: clamp(40px, 6vw, 72px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: var(--color-ink); margin: 16px 0 20px; }
 .hero__tagline { font-family: var(--font-body); font-size: 18px; line-height: 1.55; color: var(--color-graphite); max-width: 640px; margin: 0 auto 32px; }
 .hero__cta { display: inline-flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px; border-radius: 999px; font-family: var(--font-body); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
 .btn--primary { background: var(--brand); color: #fff; border: 0; }
 .btn--ghost { background: transparent; color: var(--color-ink); border: 1px solid var(--color-hairline); }
 .btn--ghost:hover { background: var(--color-surface); }
@@ -118,8 +118,8 @@ function formatEventTime(iso: string): string {
 .event-list { grid-template-columns: 1fr; }
 .tier-list { grid-template-columns: repeat(3, 1fr); }
 
-.event { display: flex; align-items: flex-start; gap: 20px; padding: 20px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; }
-.event__date { width: 56px; height: 56px; border-radius: 12px; background: var(--brand); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+.event { display: flex; align-items: flex-start; gap: 20px; padding: 20px; background: #fff; border: 1px solid var(--color-hairline); border-radius: var(--radius-md, 16px); }
+.event__date { width: 56px; height: 56px; border-radius: var(--radius-md, 12px); background: var(--brand); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
 .event__date-day { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1; }
 .event__date-mo { font-family: var(--font-body); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; margin-top: 4px; }
 .event__body { flex: 1; min-width: 0; }
@@ -127,7 +127,7 @@ function formatEventTime(iso: string): string {
 .event__meta { font-family: var(--font-body); font-size: 13px; color: var(--color-fog); margin-top: 4px; }
 .event__excerpt { font-family: var(--font-body); font-size: 14px; color: var(--color-graphite); line-height: 1.55; margin: 8px 0 0; }
 
-.tier { padding: 24px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; display: flex; flex-direction: column; gap: 8px; }
+.tier { padding: 24px; background: #fff; border: 1px solid var(--color-hairline); border-radius: var(--radius-md, 16px); display: flex; flex-direction: column; gap: 8px; }
 .tier--default { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 18%, transparent); }
 .tier__name { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--color-ink); }
 .tier__price { display: baseline; align-items: baseline; font-family: var(--font-display); }

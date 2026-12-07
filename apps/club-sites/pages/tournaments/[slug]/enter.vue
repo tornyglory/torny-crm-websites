@@ -733,7 +733,7 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 .enter__missing-eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--color-fog); font-weight: 700; margin-bottom: 12px; }
 .enter__missing-title { font-family: var(--font-display); font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; margin: 0 0 12px; color: var(--color-ink); }
 .enter__missing-sub { font-family: var(--font-body); font-size: 15px; color: var(--color-fog); line-height: 1.55; margin: 0 0 24px; max-width: 480px; }
-.enter__missing-cta { display: inline-flex; padding: 12px 20px; background: var(--color-ink); color: white; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; }
+.enter__missing-cta { display: inline-flex; padding: 12px 20px; background: var(--color-ink); color: white; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; }
 
 /* ── Hero strip ──────────────────────────────────────────────── */
 .enter__hero { border-bottom: 1px solid var(--color-hairline); }
@@ -745,13 +745,13 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 
 .enter__hero-body { display: flex; gap: 40px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
 .enter__hero-main { display: flex; gap: 24px; align-items: flex-end; flex: 1; min-width: 0; }
-.enter__thumb { width: 140px; height: 140px; border-radius: 16px; flex-shrink: 0; position: relative; overflow: hidden; background-size: cover; background-position: center; background-color: #eee; }
+.enter__thumb { width: 140px; height: 140px; border-radius: var(--radius-md, 16px); flex-shrink: 0; position: relative; overflow: hidden; background-size: cover; background-position: center; background-color: #eee; }
 .enter__thumb-gradient { position: absolute; inset: 0; background: linear-gradient(155deg, #7C3AED 0%, #2563EB 45%, #16A34A 100%); }
 .enter__thumb-date { position: absolute; bottom: 12px; left: 12px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; color: rgba(255,255,255,0.9); font-weight: 700; z-index: 1; }
 
 .enter__hero-text { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1; }
 .enter__hero-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.enter__pill { padding: 4px 10px; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; font-weight: 700; }
+.enter__pill { padding: 4px 10px; border-radius: var(--radius-pill, 999px); font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; font-weight: 700; }
 .enter__pill--mint { background: rgba(22,163,74,0.14); color: #16A34A; }
 .enter__pill--fog { background: rgba(107,107,114,0.14); color: #6B6B72; }
 .enter__pill--violet { background: rgba(124,58,237,0.14); color: #7C3AED; }
@@ -772,9 +772,9 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 .rail { width: 380px; flex-shrink: 0; position: sticky; top: 24px; display: flex; flex-direction: column; gap: 16px; }
 
 /* ── Guest upsell banner ────────────────────────────────────── */
-.upsell { display: flex; align-items: center; gap: 16px; padding: 18px 22px; background: color-mix(in oklab, var(--brand) 8%, white); border: 1px solid color-mix(in oklab, var(--brand) 20%, var(--color-hairline)); border-radius: 14px; text-decoration: none; color: inherit; transition: background-color 0.15s ease; }
+.upsell { display: flex; align-items: center; gap: 16px; padding: 18px 22px; background: color-mix(in oklab, var(--brand) 8%, white); border: 1px solid color-mix(in oklab, var(--brand) 20%, var(--color-hairline)); border-radius: var(--radius-md, 14px); text-decoration: none; color: inherit; transition: background-color 0.15s ease; }
 .upsell:hover { background: color-mix(in oklab, var(--brand) 12%, white); }
-.upsell__mark { width: 40px; height: 40px; border-radius: 999px; background: var(--brand); color: white; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.upsell__mark { width: 40px; height: 40px; border-radius: var(--radius-pill, 999px); background: var(--brand); color: white; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .upsell__copy { flex: 1; min-width: 0; }
 .upsell__title { font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: -0.01em; color: var(--color-ink); }
 .upsell__sub { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); margin-top: 2px; line-height: 1.5; }
@@ -787,7 +787,7 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 /* Brief 139 — status banner above the entry form when entries aren't
    open. Members can still browse the form; the submit at the bottom
    stays disabled. Colour-coded by status so it reads at a glance. */
-.enter__status-banner { display: flex; flex-direction: column; gap: 6px; padding: 20px 24px; border-radius: 14px; border: 1px solid var(--color-hairline, #E7E7E1); background: #F5F5F2; margin-bottom: 24px; }
+.enter__status-banner { display: flex; flex-direction: column; gap: 6px; padding: 20px 24px; border-radius: var(--radius-md, 14px); border: 1px solid var(--color-hairline, #E7E7E1); background: #F5F5F2; margin-bottom: 24px; }
 .enter__status-banner--coming_soon   { background: rgba(124,58,237,0.06); border-color: rgba(124,58,237,0.24); }
 .enter__status-banner--entries_closed { background: rgba(107,107,114,0.06); border-color: rgba(107,107,114,0.24); }
 .enter__status-banner--in_progress    { background: rgba(124,58,237,0.06); border-color: rgba(124,58,237,0.24); }
@@ -812,10 +812,10 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 /* ── Fields ──────────────────────────────────────────────────── */
 .field { display: flex; flex-direction: column; gap: 8px; }
 .field__label { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--color-ink); }
-.field__input { padding: 14px 18px; background: white; border: 1px solid var(--color-hairline); border-radius: 12px; font-family: var(--font-body); font-size: 15px; color: var(--color-ink); outline: none; }
+.field__input { padding: 14px 18px; background: white; border: 1px solid var(--color-hairline); border-radius: var(--radius-md, 12px); font-family: var(--font-body); font-size: 15px; color: var(--color-ink); outline: none; }
 .field__input:focus { border-color: var(--color-ink); }
 .field__hint { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
-.field__textarea { padding: 16px 18px; background: white; border: 1px solid var(--color-hairline); border-radius: 12px; font-family: var(--font-body); font-size: 14px; color: var(--color-ink); resize: vertical; line-height: 1.5; outline: none; }
+.field__textarea { padding: 16px 18px; background: white; border: 1px solid var(--color-hairline); border-radius: var(--radius-md, 12px); font-family: var(--font-body); font-size: 14px; color: var(--color-ink); resize: vertical; line-height: 1.5; outline: none; }
 .field__textarea:focus { border-color: var(--color-ink); }
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
@@ -830,7 +830,7 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
  * Rail swapped from a flex child to an inset box-shadow — follows
  * the border-radius natively without leaving a straight-edged color
  * strip poking past the rounded corner. */
-.slot { display: flex; align-items: stretch; background: white; border: 1px solid var(--color-hairline); border-radius: 14px; overflow: visible; box-shadow: inset 4px 0 0 var(--slot-rail, transparent); }
+.slot { display: flex; align-items: stretch; background: white; border: 1px solid var(--color-hairline); border-radius: var(--radius-md, 14px); overflow: visible; box-shadow: inset 4px 0 0 var(--slot-rail, transparent); }
 .slot__rail { display: none; }
 .slot--mint { --slot-rail: #16A34A; }
 .slot--accent { --slot-rail: var(--brand, #2563EB); }
@@ -846,7 +846,7 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 .slot__input { width: 100%; padding: 8px 12px; background: transparent; border: 0; border-bottom: 1.5px solid var(--color-hairline); font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: -0.01em; color: var(--color-ink); outline: none; box-sizing: border-box; }
 .slot__input::placeholder { color: var(--color-mute); font-weight: 500; }
 .slot__input:focus { border-bottom-color: var(--color-ink); }
-.slot__avatar { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-family: var(--font-display); font-weight: 700; font-size: 15px; flex-shrink: 0; }
+.slot__avatar { width: 44px; height: 44px; border-radius: var(--radius-md, 12px); display: flex; align-items: center; justify-content: center; color: white; font-family: var(--font-display); font-weight: 700; font-size: 15px; flex-shrink: 0; }
 .slot__avatar--mint { background: linear-gradient(135deg, #16A34A 0%, #0F5132 100%); }
 .slot__avatar--accent { background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%); }
 .slot__avatar--violet { background: linear-gradient(135deg, #7C3AED 0%, #2563EB 100%); }
@@ -856,13 +856,13 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 .slot__player { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .slot__player-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .slot__player-name { font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: -0.01em; color: var(--color-ink); }
-.slot__player-tag { padding: 2px 8px; background: var(--color-surface); border-radius: 999px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; color: var(--color-fog); font-weight: 700; }
+.slot__player-tag { padding: 2px 8px; background: var(--color-surface); border-radius: var(--radius-pill, 999px); font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; color: var(--color-fog); font-weight: 700; }
 .slot__player-tag--mint { background: rgba(22,163,74,0.14); color: #16A34A; }
 .slot__player-meta { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
 
 .slot__actions { padding: 18px 20px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
-.btn-chip { padding: 8px 14px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; color: var(--color-graphite); font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.btn-chip { padding: 8px 14px; background: transparent; border: 1px solid var(--color-hairline); border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 12px; color: var(--color-graphite); font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .btn-chip:hover { border-color: var(--color-ink); color: var(--color-ink); }
 .btn-chip--solid { background: var(--color-ink); color: white; border-color: var(--color-ink); font-weight: 600; }
 .btn-chip--solid:hover { color: white; }
@@ -874,24 +874,24 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 .confirm__legal-link { color: var(--color-ink); font-weight: 500; text-decoration: underline; }
 .confirm__row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .confirm__step { margin-left: auto; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--color-fog); font-weight: 700; }
-.confirm__error { padding: 12px 16px; background: rgba(220,47,59,0.08); border: 1px solid rgba(220,47,59,0.24); border-radius: 12px; font-family: var(--font-body); font-size: 13px; color: #DC2F3B; display: flex; flex-direction: column; gap: 10px; }
+.confirm__error { padding: 12px 16px; background: rgba(220,47,59,0.08); border: 1px solid rgba(220,47,59,0.24); border-radius: var(--radius-md, 12px); font-family: var(--font-body); font-size: 13px; color: #DC2F3B; display: flex; flex-direction: column; gap: 10px; }
 .confirm__error-contact { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px dashed rgba(220,47,59,0.24); align-items: baseline; color: var(--color-ink); font-weight: 500; }
 .confirm__error-contact a { color: var(--color-ink); text-decoration: underline; }
 
-.btn-primary { padding: 14px 26px; background: var(--color-ink); border: 0; border-radius: 999px; font-family: var(--font-body); font-weight: 700; font-size: 14px; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.btn-primary { padding: 14px 26px; background: var(--color-ink); border: 0; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-weight: 700; font-size: 14px; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .btn-primary:disabled { opacity: 0.6; cursor: default; }
 .btn-primary__arrow { font-size: 16px; }
-.btn-secondary { padding: 14px 22px; background: transparent; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-weight: 600; font-size: 13px; color: var(--color-graphite); cursor: pointer; }
+.btn-secondary { padding: 14px 22px; background: transparent; border: 1px solid var(--color-hairline); border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-weight: 600; font-size: 13px; color: var(--color-graphite); cursor: pointer; }
 
 /* ── Sticky summary rail ────────────────────────────────────── */
-.rail__card { border-radius: 20px; padding: 28px 26px; display: flex; flex-direction: column; gap: 24px; }
+.rail__card { border-radius: var(--radius-lg, 20px); padding: 28px 26px; display: flex; flex-direction: column; gap: 24px; }
 .rail__card--ink { background: var(--color-ink); color: white; }
 .rail__card--trust { background: white; border: 1px solid var(--color-hairline); padding: 20px 22px; gap: 12px; }
 
 .rail__head { display: flex; align-items: center; justify-content: space-between; }
 .rail__head-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: rgba(255,255,255,0.5); font-weight: 700; }
-.rail__spots-pill { padding: 4px 10px; background: rgba(22,163,74,0.18); border: 1px solid rgba(22,163,74,0.32); border-radius: 999px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; color: #86EFAC; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; text-transform: uppercase; }
-.rail__spots-dot { width: 5px; height: 5px; border-radius: 999px; background: currentColor; }
+.rail__spots-pill { padding: 4px 10px; background: rgba(22,163,74,0.18); border: 1px solid rgba(22,163,74,0.32); border-radius: var(--radius-pill, 999px); font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; color: #86EFAC; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; text-transform: uppercase; }
+.rail__spots-dot { width: 5px; height: 5px; border-radius: var(--radius-pill, 999px); background: currentColor; }
 
 .rail__team { display: flex; flex-direction: column; gap: 6px; }
 .rail__team-name { font-family: var(--font-display); font-weight: 700; font-size: 26px; letter-spacing: -0.02em; color: white; line-height: 1.05; }
@@ -900,7 +900,7 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 .rail__players { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,0.1); border-bottom: 1px solid rgba(255,255,255,0.1); }
 .rail__player { display: flex; align-items: center; gap: 10px; }
 .rail__player--pending { opacity: 0.55; }
-.rail__player-tick { width: 16px; height: 16px; border-radius: 999px; background: #16A34A; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rail__player-tick { width: 16px; height: 16px; border-radius: var(--radius-pill, 999px); background: #16A34A; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .rail__player-tick--pending { background: transparent; border: 1.5px dashed rgba(255,255,255,0.4); box-sizing: border-box; }
 .rail__player-name { font-family: var(--font-body); font-size: 13px; color: white; font-weight: 500; flex: 1; }
 .rail__player-flag { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; color: rgba(255,255,255,0.5); font-weight: 600; }
@@ -914,7 +914,7 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 .rail__fee-total-value { font-family: var(--font-display); font-weight: 700; font-size: 32px; letter-spacing: -0.02em; color: white; line-height: 1; }
 
 .rail__actions { display: flex; flex-direction: column; gap: 10px; }
-.rail__cta { padding: 16px 22px; background: white; color: var(--color-ink); border: 0; border-radius: 999px; font-family: var(--font-body); font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.rail__cta { padding: 16px 22px; background: white; color: var(--color-ink); border: 0; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .rail__cta:disabled { opacity: 0.7; cursor: default; }
 .rail__cta--ghost { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: white; font-weight: 600; font-size: 13px; padding: 12px 22px; }
 
@@ -922,7 +922,7 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
 .rail__fine-strong { color: rgba(255,255,255,0.8); font-weight: 500; }
 
 .rail__trust-head { display: flex; align-items: center; gap: 10px; }
-.rail__trust-icon { width: 28px; height: 28px; border-radius: 999px; background: var(--color-surface); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--color-ink); }
+.rail__trust-icon { width: 28px; height: 28px; border-radius: var(--radius-pill, 999px); background: var(--color-surface); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--color-ink); }
 .rail__trust-title { font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: -0.01em; color: var(--color-ink); }
 .rail__trust-sub { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); line-height: 1.5; }
 
@@ -959,7 +959,7 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
     width: 100%;
     height: auto;
     aspect-ratio: 16 / 10;
-    border-radius: 14px;
+    border-radius: var(--radius-md, 14px);
   }
   .enter__thumb-date { bottom: 14px; left: 14px; font-size: 10px; }
   .enter__hero-text { gap: 10px; }
@@ -971,7 +971,7 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
     padding: 16px 18px;
     background: #FEF2F2;
     border: 1px solid #FEE2E2;
-    border-radius: 14px;
+    border-radius: var(--radius-md, 14px);
     gap: 6px;
   }
   .enter__closes-label { font-size: 10px; letter-spacing: 0.08em; color: #991B1B; }
@@ -998,15 +998,15 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
   .section__sub { font-size: 13px; }
 
   /* Fields */
-  .field__input { padding: 12px 14px; font-size: 15px; border-radius: 10px; }
-  .field__textarea { padding: 12px 14px; font-size: 14px; border-radius: 10px; min-height: 110px; }
+  .field__input { padding: 12px 14px; font-size: 15px; border-radius: var(--radius-md, 10px); }
+  .field__textarea { padding: 12px 14px; font-size: 14px; border-radius: var(--radius-md, 10px); min-height: 110px; }
 
   /* Roster slots — collapse into stacked cards with inline position label */
   .roster { gap: 10px; }
   .slot {
     flex-direction: column;
     align-items: stretch;
-    border-radius: 14px;
+    border-radius: var(--radius-md, 14px);
   }
   .slot__rail { width: 100%; height: 4px; }
   .slot__pos {
@@ -1023,7 +1023,7 @@ const startsCode = computed(() => formatDayCode(tournament.value?.starts_at ?? n
     gap: 12px;
   }
   .slot__body--guest { padding: 10px 16px 14px; }
-  .slot__avatar { width: 40px; height: 40px; font-size: 13px; border-radius: 10px; }
+  .slot__avatar { width: 40px; height: 40px; font-size: 13px; border-radius: var(--radius-md, 10px); }
   .slot__avatar--empty { font-size: 18px; }
   .slot__input { font-size: 15px; padding: 6px 0; }
   .slot__player-name { font-size: 15px; }

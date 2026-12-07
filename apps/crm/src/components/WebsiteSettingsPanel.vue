@@ -1907,7 +1907,6 @@ function dnsCheckKind(key: string): string {
                 <span :style="{ background: resolveCustomSwatch(t, 'accent') }"></span>
               </span>
               <span class="ws-theme-preset__name">{{ t.name }}</span>
-              <span class="ws-theme-preset__custom-badge">Saved</span>
             </button>
           </div>
         </template>
@@ -2798,8 +2797,13 @@ function dnsCheckKind(key: string): string {
   position: absolute; top: 6px; right: 6px;
   font-family: var(--font-mono);
   font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--color-accent-strong, var(--color-ink));
-  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+  /* Green matches the "Selected" pill used elsewhere in the panel so
+     the badge reads as "status / state" chrome rather than competing
+     with the theme accent. Hardcoded (not --color-success) because this
+     is admin chrome, not public-site content — stays green on every
+     theme. */
+  color: #16A34A;
+  background: rgba(22, 163, 74, 0.14);
   padding: 2px 6px; border-radius: 999px; font-weight: 700;
 }
 

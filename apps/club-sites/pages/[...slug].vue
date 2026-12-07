@@ -73,7 +73,7 @@ const accent = computed(
 .custom-empty__eyebrow-dot {
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   background: var(--brand);
 }
 .custom-empty__title {
@@ -99,7 +99,7 @@ const accent = computed(
   padding: 12px 20px;
   background: var(--color-ink);
   color: #fff;
-  border-radius: 999px;
+  border-radius: var(--radius-pill, 999px);
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: 600;

@@ -235,9 +235,9 @@ function shortDate(iso: string | null | undefined): string {
 
 <style scoped>
 .bc { max-width: 720px; margin: 0 auto; padding: 72px 20px; }
-.bc__card { background: #fff; border: 1px solid #E5E5E5; border-radius: 16px; padding: 48px 40px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.bc__card { background: #fff; border: 1px solid #E5E5E5; border-radius: var(--radius-md, 16px); padding: 48px 40px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
 
-.bc__badge { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 999px; margin-bottom: 8px; }
+.bc__badge { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: var(--radius-pill, 999px); margin-bottom: 8px; }
 .bc__badge--ok { color: #16A34A; }
 .bc__badge--warn { color: #D97706; }
 
@@ -255,7 +255,7 @@ function shortDate(iso: string | null | undefined): string {
   padding: 24px;
   background: #F5F5F2;
   border: 1px solid #E5E5E5;
-  border-radius: 14px;
+  border-radius: var(--radius-md, 14px);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -299,12 +299,12 @@ function shortDate(iso: string | null | undefined): string {
 }
 .bc__email-note strong { color: #1C1C19; }
 
-.bc__ref { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; background: #F5F5F2; border: 1px dashed #D7D7D2; border-radius: 10px; margin-top: 4px; }
+.bc__ref { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; background: #F5F5F2; border: 1px dashed #D7D7D2; border-radius: var(--radius-md, 10px); margin-top: 4px; }
 .bc__ref-label { font-family: var(--font-body, sans-serif); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6A6A5F; }
 .bc__ref code { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 14px; color: #1C1C19; }
 
 .bc__actions { margin-top: 16px; display: flex; gap: 10px; }
-.btn { padding: 12px 22px; border: 0; border-radius: 999px; font-family: var(--font-body, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.btn { padding: 12px 22px; border: 0; border-radius: var(--radius-pill, 999px); font-family: var(--font-body, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
 .btn--ink { background: #1C1C19; color: #fff; }
 .btn--ink:hover { background: #3A3A33; }
 

@@ -1271,7 +1271,15 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 .vb__field-label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-muted); text-transform: uppercase; }
 .vb__field-label em { color: var(--text-muted); font-style: normal; text-transform: none; letter-spacing: 0; }
 .vb__field input, .vb__field select, .vb__field textarea { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md, 10px); font-family: var(--font-body); font-size: 14px; color: var(--text-primary); background: #fff; }
-.vb__field input:focus, .vb__field select:focus, .vb__field textarea:focus { outline: none; border-color: var(--text-primary); }
+/* Theme-driven focus glow — matches TornySelect + the honour-board
+ * search input so every form control on the site shows the same
+ * accent-tinted ring when focused. color-mix produces a soft 20%
+ * accent halo on top of the border recolouring. */
+.vb__field input:focus, .vb__field select:focus, .vb__field textarea:focus {
+  outline: none;
+  border-color: var(--accent, var(--color-accent));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent, var(--color-accent)) 20%, transparent);
+}
 .vb__field textarea { resize: vertical; min-height: 72px; }
 
 /* Chip row */

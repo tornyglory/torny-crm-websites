@@ -267,12 +267,12 @@ onMounted(loadSchemes)
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
-  background: var(--color-ink);
-  color: #fff;
+  color: #16A34A;
+  background: rgba(22, 163, 74, 0.14);
   border-radius: 999px;
   font-family: var(--font-body);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .cs__preview {

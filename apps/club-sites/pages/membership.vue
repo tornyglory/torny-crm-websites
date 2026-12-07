@@ -67,19 +67,19 @@ const cadenceLabel = (c: string | null): string =>
 .page-head__title { font-family: var(--font-display); font-size: clamp(36px, 5vw, 48px); font-weight: 700; letter-spacing: -0.02em; margin: 8px 0 12px; color: var(--color-ink); }
 .page-head__sub { font-family: var(--font-body); font-size: 15px; color: var(--color-graphite); margin: 0; }
 
-.banner { display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; background: color-mix(in oklab, var(--brand) 12%, white); border-radius: 999px; font-family: var(--font-body); font-size: 14px; color: var(--color-ink); align-self: flex-start; }
-.banner__dot { width: 8px; height: 8px; border-radius: 999px; background: var(--brand); }
+.banner { display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; background: color-mix(in oklab, var(--brand) 12%, white); border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 14px; color: var(--color-ink); align-self: flex-start; }
+.banner__dot { width: 8px; height: 8px; border-radius: var(--radius-pill, 999px); background: var(--brand); }
 .banner strong { color: var(--brand); font-weight: 700; }
 
-.empty { padding: 48px; text-align: center; background: var(--color-surface); border: 1px dashed var(--color-hairline); border-radius: 16px; font-family: var(--font-body); color: var(--color-fog); }
+.empty { padding: 48px; text-align: center; background: var(--color-surface); border: 1px dashed var(--color-hairline); border-radius: var(--radius-md, 16px); font-family: var(--font-body); color: var(--color-fog); }
 .empty__title { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--color-ink); margin-bottom: 6px; }
 .link { color: var(--brand); font-weight: 600; text-decoration: none; }
 .link:hover { text-decoration: underline; }
 
 .tiers { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-.tier { padding: 28px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 20px; display: flex; flex-direction: column; gap: 12px; position: relative; }
+.tier { padding: 28px; background: #fff; border: 1px solid var(--color-hairline); border-radius: var(--radius-lg, 20px); display: flex; flex-direction: column; gap: 12px; position: relative; }
 .tier--default { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 20%, transparent); }
-.tier__flag { position: absolute; top: -12px; left: 24px; background: var(--brand); color: #fff; font-family: var(--font-mono); font-size: 10px; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
+.tier__flag { position: absolute; top: -12px; left: 24px; background: var(--brand); color: #fff; font-family: var(--font-mono); font-size: 10px; padding: 4px 10px; border-radius: var(--radius-pill, 999px); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
 .tier__name { font-family: var(--font-display); font-size: 20px; font-weight: 600; color: var(--color-ink); }
 .tier__price { display: baseline; align-items: baseline; font-family: var(--font-display); }
 .tier__price-currency { font-size: 20px; color: var(--color-fog); vertical-align: super; }
@@ -88,7 +88,7 @@ const cadenceLabel = (c: string | null): string =>
 .tier__desc { font-family: var(--font-body); font-size: 14px; color: var(--color-graphite); line-height: 1.6; margin: 4px 0 0; }
 .tier__cta { margin-top: auto; padding-top: 16px; }
 
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
 .btn--primary { background: var(--brand); color: #fff; border: 0; }
 .btn--ghost { background: transparent; color: var(--color-ink); border: 1px solid var(--color-hairline); }
 .btn--ghost:hover { background: var(--color-surface); }
@@ -119,7 +119,7 @@ const cadenceLabel = (c: string | null): string =>
   .banner {
     align-self: stretch;
     padding: 14px 16px;
-    border-radius: 14px;
+    border-radius: var(--radius-md, 14px);
     font-size: 13px;
     line-height: 150%;
   }
@@ -133,7 +133,7 @@ const cadenceLabel = (c: string | null): string =>
   }
   .tier {
     padding: 20px;
-    border-radius: 16px;
+    border-radius: var(--radius-md, 16px);
     gap: 12px;
   }
   .tier--default {

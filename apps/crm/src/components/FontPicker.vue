@@ -343,11 +343,15 @@ const previewClub = computed(() => props.clubName || 'Your Bowling Club')
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
-  background: var(--color-ink);
-  color: #fff;
+  /* Matches the "Selected" pill style used by Image style + Theme
+     tile pickers so all selected states on the Themes tab read the
+     same. Hardcoded green (not --color-success) because this is admin
+     chrome, not public-site content. */
+  color: #16A34A;
+  background: rgba(22, 163, 74, 0.14);
   border-radius: 999px;
   font-family: var(--font-body);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
 }
 </style>

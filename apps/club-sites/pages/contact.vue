@@ -81,7 +81,7 @@ const mapsUrl = computed(() => {
 .page-head__title { font-family: var(--font-display); font-size: clamp(36px, 5vw, 48px); font-weight: 700; letter-spacing: -0.02em; margin: 8px 0 12px; color: var(--color-ink); }
 
 .grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 32px; align-items: start; }
-.details { display: flex; flex-direction: column; gap: 20px; padding: 28px; background: var(--color-surface); border-radius: 16px; }
+.details { display: flex; flex-direction: column; gap: 20px; padding: 28px; background: var(--color-surface); border-radius: var(--radius-md, 16px); }
 .detail__label { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-fog); margin-bottom: 6px; }
 .detail__value { font-family: var(--font-body); font-size: 15px; color: var(--color-ink); line-height: 1.55; }
 .detail__link { display: inline-block; margin-top: 4px; font-family: var(--font-body); font-size: 14px; color: var(--brand); text-decoration: none; font-weight: 500; }
@@ -94,7 +94,7 @@ const mapsUrl = computed(() => {
 .hour__time { font-family: var(--font-mono); font-size: 13px; }
 .hour__time--closed { font-style: italic; }
 
-.form { padding: 28px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; }
+.form { padding: 28px; background: #fff; border: 1px solid var(--color-hairline); border-radius: var(--radius-md, 16px); }
 
 @media (max-width: 900px) {
   .grid { grid-template-columns: 1fr; }

@@ -130,7 +130,7 @@ function pad(n: number): string {
   text-decoration: none;
   transition: background 120ms;
 }
-.faq__cta:hover { filter: brightness(0.92); }
+.faq__cta:hover { filter: brightness(0.95); }
 
 .faq__list {
   flex: 1 1 0;

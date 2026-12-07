@@ -239,7 +239,7 @@ function goingLabel(e: EventEntry): string {
 .evh__heading { font-family: var(--font-display); font-size: clamp(32px, 4vw, 48px); font-weight: var(--weight-semibold, 600); letter-spacing: -0.02em; margin: 0; color: var(--text-primary); line-height: 1.05; }
 .evh__sub { font-family: var(--font-body); font-size: 15px; color: var(--color-graphite); margin: 0; line-height: 1.55; max-width: 480px; }
 .evh__cta { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 14px; font-weight: 600; text-decoration: none; flex-shrink: 0; }
-.evh__cta:hover { filter: brightness(0.92); }
+.evh__cta:hover { filter: brightness(0.95); }
 
 /* Chips */
 .evh__chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -248,7 +248,7 @@ function goingLabel(e: EventEntry): string {
 .evh__chip--active { background: var(--color-accent, var(--surface-ink)); color: #fff; border-color: var(--color-accent, var(--text-primary)); font-weight: 600; }
 /* Active chip would otherwise go white-on-white because the base :hover
  * forces the background to #fff — keep the dark pill on hover. */
-.evh__chip--active:hover { filter: brightness(0.92); }
+.evh__chip--active:hover { filter: brightness(0.95); }
 .evh__chip-dot { width: 6px; height: 6px; border-radius: var(--radius-pill, 999px); flex-shrink: 0; }
 .evh__chip-count { font-family: var(--font-mono); font-size: 11px; opacity: 0.65; }
 

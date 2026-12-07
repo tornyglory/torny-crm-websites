@@ -117,9 +117,10 @@ function initialsFor(name: string, initials?: string): string {
   min-height: 480px;
   /* Same padding formula as the site nav / footer / blocks so hero
      content aligns with everything else. Outer .hero still spans 100vw
-     for the full-bleed background. Vertical padding shrinks the visual
-     height in step with the media card. */
-  padding: 72px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
+     for the full-bleed background. Top padding needs to compensate
+     for the parent's -40px margin-top (used to pull the hero flush
+     under the nav) — net 72px effective on desktop. */
+  padding: 112px max(48px, calc((100vw - var(--container-content, 1280px)) / 2)) 72px;
   box-sizing: border-box;
 }
 
@@ -215,7 +216,7 @@ function initialsFor(name: string, initials?: string): string {
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
-.hero__cta-primary:hover { filter: brightness(0.92); }
+.hero__cta-primary:hover { filter: brightness(0.95); }
 .hero__cta-secondary {
   display: inline-flex;
   align-items: center;

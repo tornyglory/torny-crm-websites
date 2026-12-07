@@ -311,7 +311,7 @@ function toggleMute() {
   color: #fff;
 }
 .fbm__cta--primary:hover {
-  filter: brightness(0.92);
+  filter: brightness(0.95);
   transform: translateY(-1px);
 }
 .fbm__cta--secondary {

@@ -193,7 +193,7 @@ function slabStyle(space: VenueSpaceItem, index: number): Record<string, string>
 .vs__price-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
 .vs__price-unit { font-family: var(--font-body); font-size: 12px; color: var(--text-muted); }
 .vs__book { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 13px; font-weight: 600; text-decoration: none; transition: background 120ms; }
-.vs__book:hover { filter: brightness(0.92); }
+.vs__book:hover { filter: brightness(0.95); }
 
 .vs__empty { padding: 48px; text-align: center; background: var(--surface-raised); border: 1px dashed var(--border); border-radius: var(--radius-md, 16px); font-family: var(--font-body); color: var(--text-muted); }
 .vs__empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }

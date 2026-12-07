@@ -232,7 +232,7 @@ withDefaults(defineProps<BistroMenuProps>(), {
   align-self: flex-start;
   transition: background-color 120ms ease;
 }
-.bistro__book:hover { filter: brightness(0.92); }
+.bistro__book:hover { filter: brightness(0.95); }
 
 /* ── List (right column) ──────────────────────────────────────── */
 .bistro__list {

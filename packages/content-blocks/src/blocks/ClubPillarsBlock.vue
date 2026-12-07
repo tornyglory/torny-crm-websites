@@ -817,11 +817,11 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
   background: var(--cp-cta-bg); color: var(--cp-cta-text);
   font-family: var(--font-body, Inter), system-ui, sans-serif;
   font-size: 13px; font-weight: 600; text-decoration: none;
-  transition: opacity 0.12s ease;
+  transition: filter 120ms ease;
 }
-/* Match MediaSplit / VenueHireHero hover — darker accent instead of
- * an opacity dim. */
-.cp-card__primary-btn:hover { background: var(--cp-cta-bg-hover); }
+/* Match every other block (Hero / MediaSplit / FAQ / Venue*) — a
+ * subtle few-shades darker, not the stronger --accent-strong shift. */
+.cp-card__primary-btn:hover { filter: brightness(0.95); }
 
 /* Secondary row */
 .cp-card__secondary {

@@ -1863,8 +1863,11 @@ function dnsCheckKind(key: string): string {
         </p>
 
         <!-- Preset tiles — Torny presets first, admin-saved customs
-             after (brief 154). Clicking a custom activates it the same
-             way a Torny preset does. -->
+             after (brief 154). Each group has its own subheading so
+             admins can tell the built-ins apart from themes they saved
+             themselves. Clicking a custom activates it the same way a
+             Torny preset does. -->
+        <div class="ws-theme-group__title">Torny themes</div>
         <div class="ws-theme-presets">
           <button
             v-for="p in THEME_PRESETS"
@@ -1883,26 +1886,31 @@ function dnsCheckKind(key: string): string {
             </span>
             <span class="ws-theme-preset__name">{{ p.name }}</span>
           </button>
-          <button
-            v-for="t in savedCustomThemes"
-            :key="t.slug"
-            type="button"
-            class="ws-theme-preset ws-theme-preset--custom"
-            :class="{ 'ws-theme-preset--active': clubStore.current?.clubTheme?.preset === t.slug }"
-            :disabled="themeSaving === 'preset'"
-            :title="`Saved ${t.created_at ? new Date(t.created_at).toLocaleDateString() : 'theme'}`"
-            @click="applyPreset(t.slug)"
-          >
-            <span class="ws-theme-preset__swatches">
-              <span :style="{ background: resolveCustomSwatch(t, 'surfacePage') }"></span>
-              <span :style="{ background: resolveCustomSwatch(t, 'surfaceRaised') }"></span>
-              <span :style="{ background: resolveCustomSwatch(t, 'surfaceInk') }"></span>
-              <span :style="{ background: resolveCustomSwatch(t, 'accent') }"></span>
-            </span>
-            <span class="ws-theme-preset__name">{{ t.name }}</span>
-            <span class="ws-theme-preset__custom-badge">Saved</span>
-          </button>
         </div>
+        <template v-if="savedCustomThemes.length > 0">
+          <div class="ws-theme-group__title ws-theme-group__title--custom">Your custom themes</div>
+          <div class="ws-theme-presets">
+            <button
+              v-for="t in savedCustomThemes"
+              :key="t.slug"
+              type="button"
+              class="ws-theme-preset ws-theme-preset--custom"
+              :class="{ 'ws-theme-preset--active': clubStore.current?.clubTheme?.preset === t.slug }"
+              :disabled="themeSaving === 'preset'"
+              :title="`Saved ${t.created_at ? new Date(t.created_at).toLocaleDateString() : 'theme'}`"
+              @click="applyPreset(t.slug)"
+            >
+              <span class="ws-theme-preset__swatches">
+                <span :style="{ background: resolveCustomSwatch(t, 'surfacePage') }"></span>
+                <span :style="{ background: resolveCustomSwatch(t, 'surfaceRaised') }"></span>
+                <span :style="{ background: resolveCustomSwatch(t, 'surfaceInk') }"></span>
+                <span :style="{ background: resolveCustomSwatch(t, 'accent') }"></span>
+              </span>
+              <span class="ws-theme-preset__name">{{ t.name }}</span>
+              <span class="ws-theme-preset__custom-badge">Saved</span>
+            </button>
+          </div>
+        </template>
 
         <!-- Live preview: a light + dark panel with a sample button + chip -->
         <div class="ws-theme-preview">
@@ -2760,6 +2768,22 @@ function dnsCheckKind(key: string): string {
 
 /* Theme card (brief 153) */
 .ws-theme-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 12px; }
+/* Brief 154 — group heading over each preset row. Mono-eyebrow treatment
+   so it reads as a label, not a competing section title. The --custom
+   modifier adds extra top-margin so there's clear breathing room between
+   the Torny row and the saved row. */
+.ws-theme-group__title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-fog);
+  margin-top: 16px;
+  margin-bottom: 6px;
+}
+.ws-theme-group__title:first-of-type { margin-top: 4px; }
+.ws-theme-group__title--custom { margin-top: 20px; }
 .ws-theme-preset { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; background: var(--color-ground); border: 1px solid var(--color-hairline); border-radius: 12px; cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease; }
 .ws-theme-preset:hover:not(:disabled) { border-color: var(--color-ink); }
 .ws-theme-preset--active { border-color: var(--color-ink); background: var(--color-surface); }

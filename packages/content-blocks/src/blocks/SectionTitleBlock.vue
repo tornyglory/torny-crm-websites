@@ -68,10 +68,7 @@ const alignClass = computed(() => (props.align === 'left' ? 'st--left' : 'st--ce
   margin: 0;
   max-width: 960px;
   font-family: var(--font-display);
-  /* Brief 154 — theme type-scale wins via --heading-size-h2. 80px is
-   * the previous hardcoded display-ish default, so visuals are
-   * unchanged on themes that don't set the token. */
-  font-size: var(--heading-size-h2, 80px);
+  font-size: 80px;
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);

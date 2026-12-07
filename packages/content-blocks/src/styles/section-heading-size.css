@@ -19,35 +19,40 @@
  * forced so block-to-block typographic variation can't creep back in.
  * Max-width stays per-block (layout decision, not type).
  *
- * Scale (desktop → 1279 → 1023 → 639):
+ * Base scale (desktop → 1279 → 1023 → 639):
  *   sm — 48 / 44 / 40 / 32
  *   md — 72 / 64 / 56 / 40
  *   lg — 88 / 80 / 64 / 44
- *   xl — 112 / 96 / 72 / 48 */
+ *   xl — 112 / 96 / 72 / 48
+ *
+ * Brief 154 — multiplied by `--type-scale-factor` from the active theme
+ * so Compact / Standard / Display biases the whole site at once without
+ * clobbering the admin's per-block picker choice. Default factor = 1.0
+ * means themes without a type-scale set render exactly like before. */
 [data-sh] { line-height: 1.05 !important; letter-spacing: -0.02em !important; font-weight: var(--weight-semibold, 600) !important; }
 
-[data-sh='sm'] { font-size: 48px !important; }
-[data-sh='md'] { font-size: 72px !important; }
-[data-sh='lg'] { font-size: 88px !important; }
-[data-sh='xl'] { font-size: 112px !important; }
+[data-sh='sm'] { font-size: calc(48px * var(--type-scale-factor, 1)) !important; }
+[data-sh='md'] { font-size: calc(72px * var(--type-scale-factor, 1)) !important; }
+[data-sh='lg'] { font-size: calc(88px * var(--type-scale-factor, 1)) !important; }
+[data-sh='xl'] { font-size: calc(112px * var(--type-scale-factor, 1)) !important; }
 
 @media (max-width: 1279px) {
-  [data-sh='sm'] { font-size: 44px !important; }
-  [data-sh='md'] { font-size: 64px !important; }
-  [data-sh='lg'] { font-size: 80px !important; }
-  [data-sh='xl'] { font-size: 96px !important; }
+  [data-sh='sm'] { font-size: calc(44px * var(--type-scale-factor, 1)) !important; }
+  [data-sh='md'] { font-size: calc(64px * var(--type-scale-factor, 1)) !important; }
+  [data-sh='lg'] { font-size: calc(80px * var(--type-scale-factor, 1)) !important; }
+  [data-sh='xl'] { font-size: calc(96px * var(--type-scale-factor, 1)) !important; }
 }
 
 @media (max-width: 1023px) {
-  [data-sh='sm'] { font-size: 40px !important; }
-  [data-sh='md'] { font-size: 56px !important; }
-  [data-sh='lg'] { font-size: 64px !important; }
-  [data-sh='xl'] { font-size: 72px !important; }
+  [data-sh='sm'] { font-size: calc(40px * var(--type-scale-factor, 1)) !important; }
+  [data-sh='md'] { font-size: calc(56px * var(--type-scale-factor, 1)) !important; }
+  [data-sh='lg'] { font-size: calc(64px * var(--type-scale-factor, 1)) !important; }
+  [data-sh='xl'] { font-size: calc(72px * var(--type-scale-factor, 1)) !important; }
 }
 
 @media (max-width: 639px) {
-  [data-sh='sm'] { font-size: 32px !important; }
-  [data-sh='md'] { font-size: 40px !important; }
-  [data-sh='lg'] { font-size: 44px !important; }
-  [data-sh='xl'] { font-size: 48px !important; }
+  [data-sh='sm'] { font-size: calc(32px * var(--type-scale-factor, 1)) !important; }
+  [data-sh='md'] { font-size: calc(40px * var(--type-scale-factor, 1)) !important; }
+  [data-sh='lg'] { font-size: calc(44px * var(--type-scale-factor, 1)) !important; }
+  [data-sh='xl'] { font-size: calc(48px * var(--type-scale-factor, 1)) !important; }
 }

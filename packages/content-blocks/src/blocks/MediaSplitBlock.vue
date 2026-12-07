@@ -197,8 +197,7 @@ const bgClass = computed(() => (props.background === 'surface' ? 'ms--bg-surface
 .ms__heading {
   margin: 0;
   font-family: var(--font-display);
-  /* Brief 154 — theme type-scale wins via --heading-size-h2. */
-  font-size: var(--heading-size-h2, 44px);
+  font-size: 44px;
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-heading);

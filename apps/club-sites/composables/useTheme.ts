@@ -74,13 +74,17 @@ function resolveTheme(theme: SiteTheme, customs: SiteCustomTheme[]): SiteTheme {
   return current
 }
 
-/** Brief 154 — scale → CSS clamp() values for heading size families.
- *  Blocks reference `--heading-size-*` for responsive type; one axis
- *  controls the whole ramp. */
-const TYPE_SCALE_MAP: Record<'compact' | 'standard' | 'display', { h1: string; h2: string; h3: string; h4: string; body: string }> = {
-  compact:  { h1: 'clamp(28px, 4vw, 40px)', h2: 'clamp(22px, 3vw, 30px)', h3: 'clamp(18px, 2vw, 22px)', h4: '16px', body: '14px' },
-  standard: { h1: 'clamp(36px, 5vw, 56px)', h2: 'clamp(26px, 3.5vw, 36px)', h3: 'clamp(20px, 2.4vw, 24px)', h4: '18px', body: '16px' },
-  display:  { h1: 'clamp(48px, 7vw, 80px)', h2: 'clamp(34px, 5vw, 52px)', h3: 'clamp(24px, 3vw, 30px)', h4: '20px', body: '17px' },
+/** Brief 154 — type-scale as a multiplier, not an absolute override.
+ *  Blocks still own their size, including the admin's per-block size
+ *  picker (`.vhh__title--xl` etc.) — the theme just biases up or down.
+ *  Previously we emitted absolute `--heading-size-h1` values that
+ *  clobbered the admin's pick, so an admin-set "lg" got silently
+ *  replaced by the theme's "standard" value and the picker looked
+ *  broken. */
+const TYPE_SCALE_FACTOR: Record<'compact' | 'standard' | 'display', number> = {
+  compact:  0.82,
+  standard: 1.0,
+  display:  1.28,
 }
 
 const DENSITY_MAP: Record<'tight' | 'standard' | 'airy', string> = {
@@ -122,14 +126,12 @@ function themeDeclarations(rawTheme: SiteTheme, customs: SiteCustomTheme[]): str
   decls.push(`--color-hairline: ${resolved.border} !important;`)
   decls.push(`--color-fog: ${resolved.textMuted} !important;`)
 
-  // Brief 154 — type personality.
+  // Brief 154 — type personality. Factor applied by blocks via
+  // calc(<their-size> * var(--type-scale-factor, 1)). Default of 1.0
+  // means themes without a scale set render unchanged.
   const scale = theme.type_personality?.scale ?? 'standard'
-  const scaleMap = TYPE_SCALE_MAP[scale] ?? TYPE_SCALE_MAP.standard
-  decls.push(`--heading-size-h1: ${scaleMap.h1} !important;`)
-  decls.push(`--heading-size-h2: ${scaleMap.h2} !important;`)
-  decls.push(`--heading-size-h3: ${scaleMap.h3} !important;`)
-  decls.push(`--heading-size-h4: ${scaleMap.h4} !important;`)
-  decls.push(`--body-size: ${scaleMap.body} !important;`)
+  const factor = TYPE_SCALE_FACTOR[scale] ?? 1.0
+  decls.push(`--type-scale-factor: ${factor} !important;`)
   const headingCase = theme.type_personality?.case === 'upper' ? 'uppercase' : 'none'
   decls.push(`--heading-case: ${headingCase} !important;`)
 

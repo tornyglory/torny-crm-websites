@@ -166,9 +166,10 @@ function initialsFor(name: string, initials?: string): string {
   font-family: var(--font-display);
   /* `--h` + three stepped stops drive the responsive scale; the modifier
    *  class below sets which scale (sm / md / lg / xl) is in play.
-   *  Brief 154: the theme's type-scale wins when set via
-   *  `--heading-size-h1`; otherwise fall back to the admin's size pick. */
-  font-size: var(--heading-size-h1, var(--h, 72px));
+   *  Brief 154: the theme's type-scale multiplies the admin's pick via
+   *  `--type-scale-factor` (compact/standard/display). Admin's choice
+   *  still wins at the base — the theme just biases up or down. */
+  font-size: calc(var(--h, 72px) * var(--type-scale-factor, 1));
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);

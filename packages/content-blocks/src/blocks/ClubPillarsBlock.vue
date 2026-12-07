@@ -306,7 +306,7 @@ function countLabelFor(cat: ClubPillarCategory, override?: string): string {
 const PRIMARY_CTA_DEFAULTS: Record<ClubPillarCategory, string> = {
   events: 'Book in',
   tournaments: 'Enter now',
-  honourBoard: 'Read story',
+  honourBoard: 'View honour board',
 }
 const SECONDARY_CTA_DEFAULTS: Record<ClubPillarCategory, string> = {
   events: 'See all events',

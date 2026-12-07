@@ -461,7 +461,16 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
             <span class="cp-card__hero-badge cp-card__hero-badge--dark cp-card__hero-badge--right">
               {{ cell.resolved.data.sanctioned_by ?? (cell.resolved.data.category === 'championship' ? 'Centre event' : 'Club event') }}
             </span>
-            <div class="cp-card__hero-prize">
+            <!-- Prize / entry fee overlay. Hidden entirely when the
+                 tournament has no prize pool AND a $0 entry fee — the
+                 "$0 Entry fee" readout was misleading (it looked like a
+                 missing value, not a free entry). Admins who want a
+                 free-entry call-out can add it to the title /
+                 description instead. -->
+            <div
+              v-if="cell.resolved.data.prize_pool_cents || cell.resolved.data.entry_fee_cents > 0"
+              class="cp-card__hero-prize"
+            >
               <span class="cp-card__hero-prize-value">
                 {{ formatPrize(cell.resolved.data.prize_pool_cents, cell.resolved.data.currency) || `$${(cell.resolved.data.entry_fee_cents / 100).toFixed(0)}` }}
               </span>

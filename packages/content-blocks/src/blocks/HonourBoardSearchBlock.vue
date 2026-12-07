@@ -19,6 +19,7 @@ import {
   type PublicHonourEntriesResponse,
 } from '@torny/api-client'
 import Skeleton from '../components/Skeleton.vue'
+import TornySelect from '../components/TornySelect.vue'
 import {
   BLOCK_CONTEXT_KEY,
   type BlockContext,
@@ -55,6 +56,11 @@ const searchQuery = ref('')
 const sortDir = ref<SortDir>('year_desc')
 const offset = ref(0)
 
+const sortOptions = [
+  { value: 'year_desc' as const, label: 'Newest first' },
+  { value: 'year_asc' as const, label: 'Oldest first' },
+]
+
 // Debounced search — resets offset so we don't paginate into stale results.
 const debouncedSearch = ref('')
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
@@ -74,6 +80,11 @@ const categories = ref<PublicHonourCategory[]>([])
 // lands on this block flashes the "coming together" empty state for
 // one tick before the fetch flips it to true.
 const catsLoading = ref(true)
+
+const categoryOptions = computed(() => [
+  { value: 'all', label: 'All' },
+  ...categories.value.map((c) => ({ value: c.slug, label: c.name })),
+])
 
 const entries = ref<PublicHonourEntry[]>([])
 const total = ref(0)
@@ -314,20 +325,16 @@ function loadMore() {
         <button v-if="searchQuery" type="button" class="hbs__search-clear" @click="searchQuery = ''" aria-label="Clear search">×</button>
       </div>
       <div class="hbs__filters">
-        <label class="hbs__select">
-          <span>Sort</span>
-          <select v-model="sortDir">
-            <option value="year_desc">Newest first</option>
-            <option value="year_asc">Oldest first</option>
-          </select>
-        </label>
-        <label class="hbs__select">
-          <span>Category</span>
-          <select v-model="activeCategorySlug">
-            <option value="all">All</option>
-            <option v-for="c in categories" :key="c.slug" :value="c.slug">{{ c.name }}</option>
-          </select>
-        </label>
+        <TornySelect
+          v-model="sortDir"
+          label="Sort"
+          :options="sortOptions"
+        />
+        <TornySelect
+          v-model="activeCategorySlug"
+          label="Category"
+          :options="categoryOptions"
+        />
       </div>
     </div>
 
@@ -509,10 +516,6 @@ function loadMore() {
 .hbs__search-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 15%, transparent); }
 .hbs__search-clear { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: 0; font-size: 20px; color: var(--text-muted); cursor: pointer; padding: 0 6px; line-height: 1; }
 .hbs__filters { display: flex; gap: 10px; }
-.hbs__select { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border: 1px solid var(--border); border-radius: 10px; }
-.hbs__select span { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
-.hbs__select select { border: 0; background: transparent; font-family: var(--font-body); font-size: 13px; color: var(--text-primary); font-weight: 600; cursor: pointer; }
-.hbs__select select:focus { outline: none; }
 
 .hbs__grid { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: start; }
 
@@ -653,22 +656,17 @@ function loadMore() {
     max-width: 100%;
     box-sizing: border-box;
   }
-  .hbs__select {
+  /* Stretch the TornySelect triggers to share the row 50/50 on narrow
+     screens — the component itself is `display: inline-flex` so it
+     needs the flex sizing from the row. */
+  .hbs__filters > * {
     flex: 1 1 0;
     min-width: 0;
     max-width: 100%;
-    justify-content: space-between;
-    padding: 10px 14px;
-    border-radius: 999px;
-    box-sizing: border-box;
-    overflow: hidden;
   }
-  .hbs__select select {
-    min-width: 0;
-    max-width: 100%;
-    text-overflow: ellipsis;
-    overflow: hidden;
-    white-space: nowrap;
+  .hbs__filters :deep(.ts-trigger) {
+    width: 100%;
+    justify-content: space-between;
   }
 
   /* Hide the horizontal category chip rail — use the dropdown instead

@@ -4618,11 +4618,13 @@ const lastSavedLabel = computed(() => {
                 </label>
 
                 <label class="field">
-                  <span class="field__label">Description override</span>
+                  <span class="field__label">Description</span>
                   <textarea
                     :value="slot.descriptionOverride ?? ''"
                     rows="2"
-                    placeholder="Use the live excerpt"
+                    :placeholder="slot.category === 'events' ? 'e.g. Fast-paced triples — bring a team of three. Drinks and a shared table after.'
+                      : slot.category === 'tournaments' ? 'e.g. Centre-ranked championship for singles players — entries close 10 days out.'
+                      : 'e.g. First Men\'s Champion of Champion\'s Singles for the Naenae in 15 years.'"
                     @input="(() => {
                       const curr = (selectedBlock!.props as ClubPillarsProps).slots ?? [
                         { category: 'events' },
@@ -4637,6 +4639,9 @@ const lastSavedLabel = computed(() => {
                       ;(selectedBlock!.props as ClubPillarsProps).slots = next
                     })()"
                   />
+                  <span class="field__hint">
+                    One or two sentences shown under the title on the card. Leave blank to use the live excerpt from Events / Tournaments / Honour board (when there is one) — otherwise the card just shows the title.
+                  </span>
                 </label>
 
                 <!-- Primary CTA override. Both label + href default to

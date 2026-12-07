@@ -603,12 +603,14 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
 }
 
 .cp--dark {
-  /* Literal hex only. The shared tone.css remaps --color-ink to white
-   * on dark panels, so reading `var(--color-ink)` here would make the
-   * "dark" background come out WHITE (the exact bug that hid the block
-   * on dark-tone toggles). Hardcode the dark palette so .cp--dark
-   * stays dark no matter what the surrounding tone does. */
-  --cp-bg: #0A0A0B;
+  /* Pull the dark panel colour from the theme's --surface-ink token
+   * (Navy = deep navy, Burgundy = deep burgundy, etc.) with a near-
+   * black fallback for pre-theme clubs. Reads var(--surface-ink) —
+   * NOT var(--color-ink) — because tone.css remaps --color-ink to
+   * white on dark panels, which would invert the background. Same
+   * trick as tone.css itself: leave --surface-ink alone so the var()
+   * resolves to the inherited theme value. */
+  --cp-bg: var(--surface-ink, #0A0A0B);
   --cp-border: transparent;
   --cp-ink: #FFFFFF;
   --cp-fog: rgba(255, 255, 255, 0.64);
@@ -617,7 +619,7 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
   --cp-card-border: rgba(255, 255, 255, 0.08);
   --cp-tag-bg: rgba(255, 255, 255, 0.04);
   --cp-cta-bg: #FFFFFF;
-  --cp-cta-text: #0A0A0B;
+  --cp-cta-text: var(--surface-ink, #0A0A0B);
   --cp-secondary-link: #FFFFFF;
   --cp-secondary-muted: rgba(255, 255, 255, 0.4);
 }

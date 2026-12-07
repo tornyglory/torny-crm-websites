@@ -20,14 +20,17 @@
  */
 
 [data-block-tone='dark'] {
-  /* Use LITERAL hex values here, not var(--color-ink). All
-     declarations in the same rule block resolve against each other's
-     final values — if we read var(--color-ink) here, it resolves to
-     the remapped white below, not the original dark ink, and every
-     "dark" surface comes out white (invisible-text-on-white bug). */
-  --surface-page:    #0A0A0B;
-  --surface-raised:  #1C1C20;   /* slight lift off --surface-page */
-  --surface-ink:     #FFFFFF;
+  /* Dark surfaces come from the theme's own --surface-ink token. Navy
+     renders deep navy, Burgundy renders deep burgundy, Forest renders
+     deep forest — always matches the dark-section preview in the CRM
+     Themes picker. Falls back to a near-black when no theme is active.
+     Crucially we do NOT redeclare --surface-ink in this rule — that
+     would make var(--surface-ink) resolve to the redeclared value and
+     send every "dark" surface back to white (the bug fixed in 8659a08
+     with literal hex, but which lost the theme-aware colour). Leaving
+     --surface-ink alone lets the var() read the inherited theme value. */
+  --surface-page:    var(--surface-ink, #0A0A0B);
+  --surface-raised:  color-mix(in oklab, var(--surface-ink, #0A0A0B) 90%, #fff);
 
   /* Text flips to high-contrast white; muted drops to semi-transparent
      white so hierarchy still reads. */
@@ -39,18 +42,19 @@
 
   /* Legacy --color-* aliases that older block CSS still references.
      Keep accent + accent-strong untouched — the admin's picked brand
-     accent should pop the same against either surface. */
-  --color-ground:    #0A0A0B;
-  --color-surface:   #1C1C20;
+     accent should pop the same against either surface. Same trick as
+     above: read var(--surface-ink) without redeclaring it. */
+  --color-ground:    var(--surface-ink, #0A0A0B);
+  --color-surface:   color-mix(in oklab, var(--surface-ink, #0A0A0B) 90%, #fff);
   --color-ink:       #FFFFFF;
   --color-graphite:  rgba(255, 255, 255, 0.78);
   --color-hairline:  rgba(255, 255, 255, 0.14);
   --color-fog:       rgba(255, 255, 255, 0.72);
 
-  /* Card treatment — on dark the subtle-off-page surface reads as a
+  /* Card treatment — on dark the subtle-off-ink surface reads as a
      lifted panel; the default card-bg already references these tokens
      so cards flip automatically. */
-  --card-bg:         #1C1C20;
+  --card-bg:         color-mix(in oklab, var(--surface-ink, #0A0A0B) 90%, #fff);
   --card-border:     1px solid rgba(255, 255, 255, 0.10);
   --card-shadow:     0 12px 32px -14px rgba(0, 0, 0, 0.5);
 }

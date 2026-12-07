@@ -216,7 +216,7 @@ function initialsFor(name: string, initials?: string): string {
 .vhh__quote-role { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; color: rgba(255,255,255,0.7); text-transform: uppercase; }
 
 @media (max-width: 1279px) {
-  .vhh__title { font-size: var(--h-md, 64px); }
+  .vhh__title { font-size: calc(var(--h-md, 64px) * var(--type-scale-factor, 1)); }
 }
 
 @media (max-width: 1023px) {
@@ -225,7 +225,7 @@ function initialsFor(name: string, initials?: string): string {
    * want copy on top and card below, no matter what the admin picked. */
   .vhh__grid--media-left > .vhh__copy,
   .vhh__grid--media-left > .vhh__card { order: initial; }
-  .vhh__title { font-size: var(--h-sm, 56px); max-width: none; }
+  .vhh__title { font-size: calc(var(--h-sm, 56px) * var(--type-scale-factor, 1)); max-width: none; }
   .vhh__desc { font-size: 15px; max-width: 640px; }
   .vhh__card { min-height: 360px; }
   .vhh__stats { flex-wrap: wrap; gap: 24px; }
@@ -246,7 +246,7 @@ function initialsFor(name: string, initials?: string): string {
 
   .vhh__copy { gap: 14px; }
   .vhh__eyebrow { font-size: 10px; letter-spacing: 0.08em; }
-  .vhh__title { font-size: var(--h-xs, 40px); letter-spacing: -0.02em; line-height: 100%; max-width: none; }
+  .vhh__title { font-size: calc(var(--h-xs, 40px) * var(--type-scale-factor, 1)); letter-spacing: -0.02em; line-height: 100%; max-width: none; }
   .vhh__desc { font-size: 14px; line-height: 150%; max-width: none; }
 
   /* Stats row: 3 columns separated by thin dividers, scaled down */

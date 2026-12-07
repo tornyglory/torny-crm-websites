@@ -141,7 +141,8 @@ const overlayStyle = computed(() => ({
   margin: 0;
   max-width: 1000px;
   font-family: var(--font-display);
-  font-size: var(--h, 88px);
+  /* Brief 154 — theme type-scale multiplies admin's --h pick. */
+  font-size: calc(var(--h, 88px) * var(--type-scale-factor, 1));
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-tight);
   line-height: var(--leading-tight);
@@ -177,15 +178,15 @@ const overlayStyle = computed(() => ({
   margin-top: 8px;
 }
 
-@media (max-width: 1279px) { .fbi__heading { font-size: var(--h-md, 80px); } }
+@media (max-width: 1279px) { .fbi__heading { font-size: calc(var(--h-md, 80px) * var(--type-scale-factor, 1)); } }
 @media (max-width: 1023px) {
   .fbi { min-height: 560px; padding: 72px 32px; }
-  .fbi__heading { font-size: var(--h-sm, 64px); }
+  .fbi__heading { font-size: calc(var(--h-sm, 64px) * var(--type-scale-factor, 1)); }
 }
 @media (max-width: 639px) {
   .fbi { min-height: 460px; padding: 56px 20px; }
   .fbi__body { gap: 20px; }
-  .fbi__heading { font-size: var(--h-xs, 44px); }
+  .fbi__heading { font-size: calc(var(--h-xs, 44px) * var(--type-scale-factor, 1)); }
   .fbi__sub { font-size: 16px; }
   .fbi__top-badge, .fbi__bottom-caption { top: auto; bottom: 20px; left: 20px; }
   .fbi__top-badge { top: 20px; bottom: auto; }

@@ -261,14 +261,15 @@ const detailHref = computed(() => featured.value ? `/tournaments/${featured.valu
 .ut-hero__bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 60px; }
 .ut-hero__copy { max-width: 720px; }
 .ut-hero__eyebrow { font-family: var(--font-mono); font-size: 12px; color: rgba(255,255,255,0.6); letter-spacing: 0.14em; font-weight: 600; margin-bottom: 16px; }
-.ut-hero__title { font-family: var(--font-display); font-weight: var(--weight-semibold, 600); font-size: var(--h, 88px); color: #FFFFFF; letter-spacing: -0.045em; line-height: 92%; margin: 0 0 20px; }
+/* Brief 154 — theme type-scale multiplies admin's --h pick. */
+.ut-hero__title { font-family: var(--font-display); font-weight: var(--weight-semibold, 600); font-size: calc(var(--h, 88px) * var(--type-scale-factor, 1)); color: #FFFFFF; letter-spacing: -0.045em; line-height: 92%; margin: 0 0 20px; }
 .ut-hero__title--sm { --h: 48px; --h-md: 44px; --h-sm: 40px; --h-xs: 32px; }
 .ut-hero__title--md { --h: 72px; --h-md: 64px; --h-sm: 56px; --h-xs: 40px; }
 .ut-hero__title--lg { --h: 88px; --h-md: 80px; --h-sm: 64px; --h-xs: 44px; }
 .ut-hero__title--xl { --h: 112px; --h-md: 96px; --h-sm: 72px; --h-xs: 48px; }
-@media (max-width: 1279px) { .ut-hero__title { font-size: var(--h-md, 80px); } }
-@media (max-width: 1023px) { .ut-hero__title { font-size: var(--h-sm, 64px); } }
-@media (max-width: 639px)  { .ut-hero__title { font-size: var(--h-xs, 44px); } }
+@media (max-width: 1279px) { .ut-hero__title { font-size: calc(var(--h-md, 80px) * var(--type-scale-factor, 1)); } }
+@media (max-width: 1023px) { .ut-hero__title { font-size: calc(var(--h-sm, 64px) * var(--type-scale-factor, 1)); } }
+@media (max-width: 639px)  { .ut-hero__title { font-size: calc(var(--h-xs, 44px) * var(--type-scale-factor, 1)); } }
 .ut-hero__desc { font-family: var(--font-body); font-size: 16px; color: rgba(255,255,255,0.72); line-height: 150%; margin: 0 0 32px; max-width: 540px; }
 
 .ut-hero__ctas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

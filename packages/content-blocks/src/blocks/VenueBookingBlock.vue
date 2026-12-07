@@ -1178,7 +1178,8 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 /* Head */
 .vb__head { display: flex; flex-direction: column; gap: 8px; }
 .vb__eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: var(--text-muted); text-transform: uppercase; }
-.vb__title { margin: 0; font-family: var(--font-display); font-size: 56px; font-weight: 700; line-height: 100%; letter-spacing: -0.02em; color: var(--text-primary); }
+/* Brief 154 — theme type-scale multiplier. */
+.vb__title { margin: 0; font-family: var(--font-display); font-size: calc(56px * var(--type-scale-factor, 1)); font-weight: 700; line-height: 100%; letter-spacing: -0.02em; color: var(--text-primary); }
 
 .vb__body { display: grid; grid-template-columns: 1fr 420px; gap: 32px; align-items: flex-start; }
 
@@ -1374,7 +1375,7 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 /* Mobile */
 @media (max-width: 1023px) {
   .vb { padding: 32px 20px 48px; gap: 24px; }
-  .vb__title { font-size: 40px; }
+  .vb__title { font-size: calc(40px * var(--type-scale-factor, 1)); }
   .vb__body { grid-template-columns: 1fr; }
   .vb__confirm-body { grid-template-columns: 1fr; }
   .vb__confirm-title { font-size: 36px; }
@@ -1391,7 +1392,7 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
    stack the calendar head so the legend doesn't crowd the month nav. */
 @media (max-width: 599px) {
   .vb { padding: 28px 12px 40px; }
-  .vb__title { font-size: 32px; }
+  .vb__title { font-size: calc(32px * var(--type-scale-factor, 1)); }
   .vb__cal-head {
     flex-direction: column;
     align-items: stretch;

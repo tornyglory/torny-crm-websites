@@ -251,8 +251,9 @@ function toggleMute() {
 
 .fbm__heading {
   font-family: var(--font-display);
-  /* Shared HeroHeadingSize scale — modifier class sets the stops. */
-  font-size: var(--h, 112px);
+  /* Shared HeroHeadingSize scale — modifier class sets the stops.
+   * Brief 154 — theme type-scale multiplies admin's --h pick. */
+  font-size: calc(var(--h, 112px) * var(--type-scale-factor, 1));
   font-weight: var(--weight-semibold, 600);
   color: #fff;
   letter-spacing: -0.04em;
@@ -390,11 +391,11 @@ function toggleMute() {
 
 /* Stepped heading scale — mirrors HeroBlock / VenueHireHero breakpoints
  * so every hero on the site steps at the same viewport thresholds. */
-@media (max-width: 1279px) { .fbm__heading { font-size: var(--h-md, 96px); } }
-@media (max-width: 1023px) { .fbm__heading { font-size: var(--h-sm, 72px); } }
+@media (max-width: 1279px) { .fbm__heading { font-size: calc(var(--h-md, 96px) * var(--type-scale-factor, 1)); } }
+@media (max-width: 1023px) { .fbm__heading { font-size: calc(var(--h-sm, 72px) * var(--type-scale-factor, 1)); } }
 
 @media (max-width: 768px) {
-  .fbm__heading { font-size: var(--h-xs, 48px); }
+  .fbm__heading { font-size: calc(var(--h-xs, 48px) * var(--type-scale-factor, 1)); }
   .fbm { min-height: 620px; }
   .fbm--centre { padding: 96px 20px; }
   .fbm--bottom-left { padding: 96px 20px 72px; }

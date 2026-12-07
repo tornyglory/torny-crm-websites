@@ -398,7 +398,7 @@ function initialsFor(name: string, initials?: string): string {
 /* Large tablet: keep split, tighten gap + shrink heading. */
 @media (max-width: 1279px) {
   .hero__split { gap: 32px; }
-  .hero__heading { font-size: var(--h-md, 64px); }
+  .hero__heading { font-size: calc(var(--h-md, 64px) * var(--type-scale-factor, 1)); }
 }
 
 /* Below 1024px: stack. Text is unreadable in a half-column with a big heading. */
@@ -411,7 +411,7 @@ function initialsFor(name: string, initials?: string): string {
     padding: 24px;
     border-radius: 20px;
   }
-  .hero__heading { font-size: var(--h-sm, 56px); max-width: none; }
+  .hero__heading { font-size: calc(var(--h-sm, 56px) * var(--type-scale-factor, 1)); max-width: none; }
   .hero__body { font-size: 18px; max-width: 640px; }
 }
 
@@ -421,7 +421,7 @@ function initialsFor(name: string, initials?: string): string {
   .hero__split { padding: 32px 0; gap: 20px; }
   .hero__col--media { min-height: 240px; padding: 20px; border-radius: 20px; }
   .hero__col--text { gap: 20px; }
-  .hero__heading { font-size: var(--h-xs, 40px); }
+  .hero__heading { font-size: calc(var(--h-xs, 40px) * var(--type-scale-factor, 1)); }
   .hero__body { font-size: 16px; }
   .hero__ctas { gap: 12px; }
   .hero__cta-primary,

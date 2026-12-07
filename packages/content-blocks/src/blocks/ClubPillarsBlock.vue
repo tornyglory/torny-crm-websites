@@ -426,7 +426,7 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
         >
           <!-- Events — big day number + month/dow overlay -->
           <template v-if="cell.resolved.kind === 'event'">
-            <span class="cp-card__hero-badge cp-card__hero-badge--light">
+            <span class="cp-card__hero-badge cp-card__hero-badge--dark">
               <span class="cp-card__hero-badge-dot cp-card__hero-badge-dot--accent"></span>
               {{ cell.resolved.data.event_type === 'social' ? 'Open to all' : 'Coming up' }}
             </span>
@@ -441,7 +441,7 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
 
           <!-- Tournaments — real entry-status badge (brief 139) + prize pool -->
           <template v-else-if="cell.resolved.kind === 'tournament'">
-            <span class="cp-card__hero-badge cp-card__hero-badge--light">
+            <span class="cp-card__hero-badge cp-card__hero-badge--dark">
               <span
                 class="cp-card__hero-badge-dot"
                 :class="{

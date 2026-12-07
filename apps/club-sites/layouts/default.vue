@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { SiteHeader, SiteMobileDrawer, SiteFooter, AnalyticsHead } from '@torny/content-blocks'
 import type {
   SiteChromeClub,
@@ -17,8 +17,50 @@ const { data: site } = await useSite()
 // header + drawer swap when the backend ships a new vertical.
 const { terminology } = useVariant()
 const route = useRoute()
+const router = useRouter()
 
 const drawerOpen = ref(false)
+
+// ── Global SPA nav interceptor ─────────────────────────────────────
+// The chrome components (SiteHeader, SiteFooter, SiteMobileDrawer) and
+// content blocks live in @torny/content-blocks, a shared package also
+// consumed by the CRM preview. CRM preview doesn't have `<NuxtLink>`,
+// so those components render plain `<a href="/path">` links.
+//
+// Nuxt 3 does NOT auto-intercept `<a>` tags — plain anchors trigger
+// a full-document navigation, which was the real cause of the
+// "font flash on every page change" bug: each nav was reloading the
+// whole HTML, re-fetching scripts, re-fetching the font stylesheet,
+// and re-running the webfont load race. Latching, body nodes, and
+// display=optional all helped on the margins, but the primary fix is
+// turning plain-anchor clicks into Vue Router pushes so the layout
+// (and the font <link> inside it) never tears down.
+//
+// Guard conditions: left-click only (not ctrl/meta/shift which open
+// new tabs), only intercept same-origin absolute paths starting with
+// '/', skip anchors with target="_blank" or download, respect any
+// data attribute opting out.
+onMounted(() => {
+  const handler = (e: MouseEvent) => {
+    if (e.defaultPrevented) return
+    if (e.button !== 0) return
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    const link = (e.target as HTMLElement | null)?.closest('a[href]') as HTMLAnchorElement | null
+    if (!link) return
+    if (link.target && link.target !== '' && link.target !== '_self') return
+    if (link.hasAttribute('download')) return
+    if (link.dataset.noSpa != null) return
+    const href = link.getAttribute('href') ?? ''
+    // Only intercept same-origin absolute paths. Protocol-relative
+    // (//host/...) and absolute URLs (https://...) should keep their
+    // native browser behaviour.
+    if (!href.startsWith('/') || href.startsWith('//')) return
+    e.preventDefault()
+    router.push(href).catch(() => { /* ignore nav errors (e.g. duplicate pushes) */ })
+  }
+  document.addEventListener('click', handler)
+  onBeforeUnmount(() => document.removeEventListener('click', handler))
+})
 
 // Fallback used while the backend endpoint (brief 25) is being built and
 // during the SSR-before-payload window. Once the /site payload includes

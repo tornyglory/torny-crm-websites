@@ -1378,4 +1378,41 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
   .vb__addon-price { grid-column: 2; }
   .vb__addon-qty { grid-column: 2; justify-self: start; }
 }
+
+/* ── Phone ─────────────────────────────────────────────────────
+   At 396px viewport the 7-column calendar grid can't sit at desktop
+   sizes — cells overflow the right edge and the day sub-label wraps.
+   Tighten padding + fonts + gap so every column fits on-screen, and
+   stack the calendar head so the legend doesn't crowd the month nav. */
+@media (max-width: 599px) {
+  .vb { padding: 28px 12px 40px; }
+  .vb__title { font-size: 32px; }
+  .vb__cal-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-bottom: 10px;
+  }
+  .vb__legend { font-size: 9px; gap: 10px; }
+  .vb__cal-grid { gap: 3px; }
+  .vb__cal-dow { font-size: 9px; padding: 6px 0; letter-spacing: 0.08em; }
+  .vb__cal-day {
+    aspect-ratio: 1 / 1.05;
+    padding: 4px 2px;
+    border-radius: 7px;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+  .vb__cal-day-n { font-size: 14px; line-height: 1; }
+  .vb__cal-day-sub {
+    font-size: 7px;
+    letter-spacing: 0.06em;
+    text-align: center;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 </style>

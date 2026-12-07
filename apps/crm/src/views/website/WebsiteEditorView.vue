@@ -2134,6 +2134,14 @@ const lastSavedLabel = computed(() => {
           <!-- Hero -->
           <template v-if="selectedBlock.type === 'hero'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as HeroProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock!.props as HeroProps).eyebrow" type="text" placeholder="Est. 1953 · Hutt Valley" />
               <span class="field__hint">Small label above the heading. Mono, uppercase.</span>
@@ -2265,6 +2273,14 @@ const lastSavedLabel = computed(() => {
           <!-- Rich text -->
           <template v-else-if="selectedBlock.type === 'richText'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as RichTextProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">HTML</span>
               <textarea v-model="(selectedBlock.props as RichTextProps).html" rows="8" class="field__mono" />
               <span class="field__hint">Rich text editor coming — for now, paste HTML. Basic tags only.</span>
@@ -2273,6 +2289,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Event list — "What's on" card strip -->
           <template v-else-if="selectedBlock.type === 'eventList'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as EventListProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as EventListProps).eyebrow" type="text" placeholder="Leave blank for auto This month · MONTH YYYY" />
@@ -2343,6 +2367,14 @@ const lastSavedLabel = computed(() => {
           <!-- Events calendar (Paper: "What's on the greens") -->
           <template v-else-if="selectedBlock.type === 'eventsCalendar'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as EventsCalendarProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as EventsCalendarProps).eyebrow" type="text" placeholder="Leave blank for auto Month · Week N" />
               <span class="field__hint">Overrides the auto-generated month + ISO week line.</span>
@@ -2386,6 +2418,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Honour board -->
           <template v-else-if="selectedBlock.type === 'honourBoard'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as HonourBoardProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as HonourBoardProps).eyebrow" type="text" placeholder="Honour board · Since 1953" />
@@ -2434,6 +2474,14 @@ const lastSavedLabel = computed(() => {
           <!-- Honour board — full searchable page (brief 31) -->
           <template v-else-if="selectedBlock.type === 'honourBoardSearch'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as HonourBoardSearchProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as HonourBoardSearchProps).eyebrow" type="text" placeholder="Leave blank for auto-count · year range" />
               <span class="field__hint">Overrides the auto-generated "N categories · YYYY–YYYY" line.</span>
@@ -2464,6 +2512,14 @@ const lastSavedLabel = computed(() => {
           </template>
 
           <template v-else-if="selectedBlock.type === 'tournamentSearch'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as TournamentSearchProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as TournamentSearchProps).eyebrow" type="text" placeholder="Leave blank for auto — 'Tournaments · N listed'" />
@@ -2525,6 +2581,14 @@ const lastSavedLabel = computed(() => {
 
           <template v-else-if="selectedBlock.type === 'upcomingTournamentsList'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as UpcomingTournamentsListProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as UpcomingTournamentsListProps).eyebrow" type="text" placeholder="Leave blank for auto — 'N upcoming · Taking entries'" />
             </label>
@@ -2571,6 +2635,14 @@ const lastSavedLabel = computed(() => {
 
           <template v-else-if="selectedBlock.type === 'upcomingTournamentHero'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as UpcomingTournamentHeroProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Tournament slug <span class="field__opt">optional</span></span>
               <input v-model="(selectedBlock.props as UpcomingTournamentHeroProps).tournamentSlug" type="text" placeholder="Auto-picks your next closing comp — or paste a slug to pin one" />
               <span class="field__hint">Leave blank to always feature the tournament closing entries next.</span>
@@ -2604,6 +2676,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Members — meet the club (brief 35) -->
           <template v-else-if="selectedBlock.type === 'membersSearch'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as MembersSearchProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as MembersSearchProps).eyebrow" type="text" placeholder="e.g. OUR TEAM" />
@@ -2681,6 +2761,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Membership join form -->
           <template v-else-if="selectedBlock.type === 'membershipJoinForm'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as MembershipJoinFormProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <!-- Brief 106 — primary entry point into the join-form
                  structure editor (sections visibility + custom fields
                  CRUD). The right-rail stays for copy edits. -->
@@ -2747,6 +2835,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Contact form -->
           <template v-else-if="selectedBlock.type === 'contactForm'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as ContactFormProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as ContactFormProps).eyebrow" type="text" placeholder="CONTACT" />
@@ -2824,6 +2920,14 @@ const lastSavedLabel = computed(() => {
           <!-- Membership CTA -->
           <template v-else-if="selectedBlock.type === 'membershipCta'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as MembershipCtaProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Heading</span>
               <input v-model="(selectedBlock.props as MembershipCtaProps).heading" type="text" />
             </label>
@@ -2891,6 +2995,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Gallery -->
           <template v-else-if="selectedBlock.type === 'gallery'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as GalleryProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as GalleryProps).eyebrow" type="text" placeholder="AROUND THE GREENS · THIS SEASON" />
@@ -3029,6 +3141,14 @@ const lastSavedLabel = computed(() => {
           <!-- Sponsors -->
           <template v-else-if="selectedBlock.type === 'sponsors'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as SponsorsProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as SponsorsProps).eyebrow" type="text" placeholder="SUPPORTERS · 2026" />
             </label>
@@ -3077,6 +3197,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Reviews -->
           <template v-else-if="selectedBlock.type === 'reviews'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as ReviewsProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Layout</span>
               <select v-model="(selectedBlock.props as ReviewsProps).variant">
@@ -3181,6 +3309,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- People grid -->
           <template v-else-if="selectedBlock.type === 'peopleGrid'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as PeopleGridProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as PeopleGridProps).eyebrow" type="text" placeholder="THE COMMITTEE · 2026" />
@@ -3350,6 +3486,14 @@ const lastSavedLabel = computed(() => {
           <!-- Venue spaces -->
           <template v-else-if="selectedBlock.type === 'venueSpaces'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as VenueSpacesProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as VenueSpacesProps).eyebrow" type="text" />
             </label>
@@ -3417,6 +3561,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Venue packages -->
           <template v-else-if="selectedBlock.type === 'venuePackages'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as VenuePackagesProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as VenuePackagesProps).eyebrow" type="text" />
@@ -3491,6 +3643,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Venue booking wizard -->
           <template v-else-if="selectedBlock.type === 'venueBooking'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as VenueBookingProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as VenueBookingProps).eyebrow" type="text" placeholder="VENUE HIRE" />
@@ -3711,6 +3871,14 @@ const lastSavedLabel = computed(() => {
           <!-- Section title -->
           <template v-else-if="selectedBlock.type === 'sectionTitle'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as SectionTitleProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock!.props as SectionTitleProps).eyebrow" type="text" />
             </label>
@@ -3743,6 +3911,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Pull quote -->
           <template v-else-if="selectedBlock.type === 'pullQuote'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as PullQuoteProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Quote</span>
               <textarea v-model="(selectedBlock!.props as PullQuoteProps).quote" rows="4" />
@@ -3842,6 +4018,14 @@ const lastSavedLabel = computed(() => {
           <!-- FAQ accordion -->
           <template v-else-if="selectedBlock.type === 'faqAccordion'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as FaqAccordionProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock!.props as FaqAccordionProps).eyebrow" type="text" />
             </label>
@@ -3892,6 +4076,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Full-bleed image -->
           <template v-else-if="selectedBlock.type === 'fullBleedImage'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as FullBleedImageProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <div class="field">
               <ImagePicker
                 v-model="(selectedBlock!.props as FullBleedImageProps).imageUrl"
@@ -3958,6 +4150,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Full-bleed video / image (cinematic hero) -->
           <template v-else-if="selectedBlock.type === 'fullBleedMedia'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as FullBleedMediaProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <!-- Media type picker. Video needs a URL; image reuses the usual
                  picker. Both can co-exist — the video poster falls back to
                  the image when the browser blocks autoplay. -->
@@ -4109,6 +4309,14 @@ const lastSavedLabel = computed(() => {
           <!-- Timeline -->
           <template v-else-if="selectedBlock.type === 'timeline'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as TimelineProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock!.props as TimelineProps).eyebrow" type="text" />
             </label>
@@ -4148,6 +4356,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Two-column text -->
           <template v-else-if="selectedBlock.type === 'twoColumn'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as TwoColumnProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock!.props as TwoColumnProps).eyebrow" type="text" />
@@ -4190,6 +4406,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Divider -->
           <template v-else-if="selectedBlock.type === 'divider'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as DividerProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Style</span>
               <select v-model="(selectedBlock!.props as DividerProps).variant">

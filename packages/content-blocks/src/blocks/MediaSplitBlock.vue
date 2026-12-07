@@ -264,7 +264,7 @@ const bgClass = computed(() => (props.background === 'surface' ? 'ms--bg-surface
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
-.ms__cta-primary:hover { background: var(--color-graphite); }
+.ms__cta-primary:hover { background: var(--accent-strong, var(--color-accent-strong, var(--color-graphite))); }
 .ms__cta-secondary {
   display: inline-flex;
   align-items: center;

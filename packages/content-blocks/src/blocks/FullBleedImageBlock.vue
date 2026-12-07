@@ -167,8 +167,8 @@ const overlayStyle = computed(() => ({
   align-items: center;
   gap: 8px;
   padding: 16px 26px;
-  background: var(--surface-page);
-  color: var(--text-primary);
+  background: var(--accent, var(--color-accent));
+  color: #fff;
   border-radius: var(--btn-radius);
   font-family: var(--font-body);
   font-size: 15px;
@@ -176,7 +176,9 @@ const overlayStyle = computed(() => ({
   line-height: 18px;
   text-decoration: none;
   margin-top: 8px;
+  transition: background 120ms;
 }
+.fbi__cta:hover { background: var(--accent-strong, var(--color-accent-strong, var(--color-graphite))); }
 
 @media (max-width: 1279px) { .fbi__heading { font-size: calc(var(--h-md, 80px) * var(--type-scale-factor, 1)); } }
 @media (max-width: 1023px) {

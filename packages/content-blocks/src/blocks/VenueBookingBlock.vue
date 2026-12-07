@@ -1254,7 +1254,7 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 .vb__total-sub { font-family: var(--font-body); font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 .vb__total-value { font-family: var(--font-display); font-size: 36px; font-weight: 700; letter-spacing: -0.01em; line-height: 1; }
 .vb__primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px; background: var(--color-accent, var(--surface-ink)); color: #fff; border: 0; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 14px; font-weight: 600; cursor: pointer; }
-.vb__primary:hover:not(:disabled) { background: var(--color-graphite); }
+.vb__primary:hover:not(:disabled) { background: var(--accent-strong, var(--color-accent-strong, var(--color-graphite))); }
 .vb__primary:disabled { background: var(--text-muted); cursor: not-allowed; }
 .vb__secondary { padding: 12px 18px; background: transparent; border: 1px solid var(--border); color: var(--text-primary); border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer; }
 .vb__secondary:hover { background: var(--surface-raised); }

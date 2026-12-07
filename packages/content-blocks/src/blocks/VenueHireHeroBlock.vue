@@ -173,7 +173,7 @@ function initialsFor(name: string, initials?: string): string {
 
 .vhh__actions { display: flex; flex-direction: row; align-items: center; gap: 20px; margin-top: 8px; }
 .vhh__primary { display: inline-flex; align-items: center; gap: 10px; padding: 16px 28px; background: var(--color-accent, var(--surface-ink)); color: #fff; border-radius: var(--radius-pill, 999px); font-family: var(--font-body); font-size: 15px; font-weight: 600; text-decoration: none; transition: filter 120ms; }
-.vhh__primary:hover { filter: brightness(0.92); }
+.vhh__primary:hover { background: var(--accent-strong, var(--color-accent-strong, var(--color-graphite))); }
 .vhh__secondary { font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--color-graphite); text-decoration: underline; text-underline-offset: 4px; }
 .vhh__secondary:hover { color: var(--text-primary); }
 

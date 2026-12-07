@@ -215,7 +215,7 @@ function initialsFor(name: string, initials?: string): string {
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
-.hero__cta-primary:hover { filter: brightness(0.92); }
+.hero__cta-primary:hover { background: var(--accent-strong, var(--color-accent-strong, var(--color-graphite))); }
 .hero__cta-secondary {
   display: inline-flex;
   align-items: center;

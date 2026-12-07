@@ -307,11 +307,11 @@ function toggleMute() {
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 .fbm__cta--primary {
-  background: var(--surface-page);
-  color: var(--text-primary);
+  background: var(--accent, var(--color-accent));
+  color: #fff;
 }
 .fbm__cta--primary:hover {
-  background: var(--color-surface, var(--surface-raised));
+  background: var(--accent-strong, var(--color-accent-strong, var(--color-graphite)));
   transform: translateY(-1px);
 }
 .fbm__cta--secondary {

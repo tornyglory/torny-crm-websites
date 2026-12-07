@@ -11,7 +11,7 @@ import type {
 } from '@torny/content-blocks'
 
 const club = useClub()
-const { themeCss, fontsHref } = await useTheme()
+const { themeCss, fontsHref, themeColor } = await useTheme()
 const { data: site } = await useSite()
 // Brief 105: terminology drives the "Join the club" CTA label so the
 // header + drawer swap when the backend ships a new vertical.
@@ -177,7 +177,12 @@ useSeoMeta({
   ogImageAlt: computed(() => `${clubName.value} — social card`),
   twitterCard: 'summary_large_image',
   twitterImage: ogImageUrl,
-  themeColor: () => club.value?.brand_primary ?? '#0A0A0B',
+  // iOS Safari tints the status bar + home indicator with this. Use the
+  // resolved theme's surface-page (same colour as the top of the page)
+  // instead of the legacy brand_primary — otherwise a club whose
+  // brand_primary is a stale green (from before they picked a Navy
+  // theme) ends up with a green status bar that doesn't match the site.
+  themeColor: () => themeColor.value,
 })
 
 /** Breadcrumb segments for the current route. Drives both visible nav

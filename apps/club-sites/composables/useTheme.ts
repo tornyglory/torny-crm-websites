@@ -324,5 +324,19 @@ export async function useTheme() {
     style: computed(() => [{ key: 'torny-theme', innerHTML: themeCss.value }]),
   })
 
-  return { themeCss, fontsHref }
+  /** Resolved `--surface-page` for the active theme, used by the layout
+   *  as the <meta name="theme-color"> value. iOS Safari tints the
+   *  status bar + home indicator with this — picking the rendered page
+   *  background means the status bar reads as a seamless continuation
+   *  of the page, not a leftover `brand_primary` value from a theme the
+   *  admin already changed. */
+  const themeColor = computed<string>(() => {
+    const raw = latchedTheme.value ?? { preset: null, overrides: null }
+    const resolved = resolveTheme(raw, latchedCustoms.value)
+    const preset = getThemePreset(resolved.preset ?? null)
+    const override = resolved.overrides?.surfacePage
+    return (typeof override === 'string' && override.length > 0) ? override : preset.tokens.surfacePage
+  })
+
+  return { themeCss, fontsHref, themeColor }
 }

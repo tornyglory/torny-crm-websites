@@ -400,14 +400,13 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
         class="cp-card"
         :class="{ 'cp-card--empty': cell.resolved.kind === 'empty' }"
       >
-        <div
-          class="cp-card__tag"
-          :style="isDark
-            ? { background: `rgba(${cell.meta.darkTint}, 0.14)`, color: cell.meta.darkTagColour }
-            : { color: cell.meta.tagColour }"
-        >
+        <!-- Category tag — follows the theme accent so Navy / Burgundy /
+             Forest etc. flow through to the EVENTS / TOURNAMENTS / HONOUR
+             BOARD label bar. Previously hardcoded blue / green / orange
+             per category, which fought the theme. -->
+        <div class="cp-card__tag">
           <span class="cp-card__tag-left">
-            <span class="cp-card__dot" :style="{ background: isDark ? cell.meta.darkDot : cell.meta.dotColour }"></span>
+            <span class="cp-card__dot"></span>
             <span class="cp-card__tag-label">{{ cell.meta.label }}</span>
           </span>
           <span class="cp-card__count">{{ cell.countLabel }}</span>
@@ -701,10 +700,20 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
 .cp-card__tag {
   display: flex; align-items: center; justify-content: space-between;
   padding: 14px 20px; border-bottom: 1px solid var(--cp-card-border);
+  /* Theme accent drives the category label — Navy renders amber,
+   * Burgundy renders deep red, Forest renders green, etc. All three
+   * cards get the same brand treatment instead of the hardcoded
+   * blue/green/orange per category. */
+  color: var(--accent, var(--color-accent));
 }
 .cp--dark .cp-card__tag { border-bottom-color: rgba(255,255,255,0.08); }
 .cp-card__tag-left { display: inline-flex; align-items: center; gap: 8px; }
-.cp-card__dot { width: 8px; height: 8px; border-radius: var(--radius-pill, 999px); display: inline-block; }
+.cp-card__dot {
+  width: 8px; height: 8px;
+  border-radius: var(--radius-pill, 999px);
+  display: inline-block;
+  background: var(--accent, var(--color-accent));
+}
 .cp-card__tag-label {
   font-family: var(--font-body, Inter), system-ui, sans-serif;
   font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;

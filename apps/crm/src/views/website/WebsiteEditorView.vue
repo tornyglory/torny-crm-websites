@@ -2943,6 +2943,14 @@ const lastSavedLabel = computed(() => {
           <!-- Bistro menu -->
           <template v-else-if="selectedBlock.type === 'bistroMenu'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as BistroMenuProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as BistroMenuProps).eyebrow" type="text" placeholder="BISTRO · OPEN WED–SUN" />
             </label>
@@ -3230,6 +3238,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Venue-hire hero -->
           <template v-else-if="selectedBlock.type === 'venueHireHero'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as VenueHireHeroProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as VenueHireHeroProps).eyebrow" type="text" placeholder="VENUE HIRE · 2026" />
@@ -3590,6 +3606,22 @@ const lastSavedLabel = computed(() => {
           <!-- Media split -->
           <template v-else-if="selectedBlock.type === 'mediaSplit'">
             <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as MediaSplitProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+            <label class="field">
+              <span class="field__label">Background</span>
+              <select v-model="(selectedBlock.props as MediaSplitProps).background">
+                <option value="ground">Page background</option>
+                <option value="surface">Subtle panel</option>
+              </select>
+              <span class="field__hint">Picks which light-mode surface token this block paints on. Dark tone overrides.</span>
+            </label>
+            <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock!.props as MediaSplitProps).eyebrow" type="text" />
             </label>
@@ -3741,6 +3773,14 @@ const lastSavedLabel = computed(() => {
 
           <!-- Feature grid -->
           <template v-else-if="selectedBlock.type === 'featureGrid'">
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as FeatureGridProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock!.props as FeatureGridProps).eyebrow" type="text" />

@@ -131,7 +131,10 @@ function initialsFor(name: string, initials?: string): string {
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
-  padding: 72px max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
+  /* Brief 154 — vertical padding respects the theme's section-density
+   * token (tight / standard / airy). Falls back to 72px (the previous
+   * standard-ish value). */
+  padding: var(--section-density, 72px) max(48px, calc((100vw - var(--container-content, 1280px)) / 2));
   box-sizing: border-box;
   background: var(--surface-page);
   color: var(--text-primary);

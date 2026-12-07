@@ -36,33 +36,42 @@ interface SiteCustomTheme {
 /** Brief 154 — resolve a `preset` slug. If it matches a Torny preset
  *  slug (classic / navy / ...), use that directly. Otherwise, look it
  *  up in `customThemes` and unwrap to the custom theme's own token
- *  bundle (whose `preset` points to a Torny slug). The returned object
- *  is a fully-resolved SiteTheme — preset (Torny slug), merged
- *  overrides, merged personality, merged structure. */
+ *  bundle. Recursive: if the unwrapped `tokens.preset` is itself a
+ *  custom slug (which happens when a custom was saved while another
+ *  custom was active), keep unwrapping until we hit a Torny slug. A
+ *  depth guard prevents infinite loops on self-referencing cycles. */
 function resolveTheme(theme: SiteTheme, customs: SiteCustomTheme[]): SiteTheme {
-  const slug = theme.preset ?? null
-  const custom = customs.find((t) => t.slug === slug)
-  if (!custom) return theme
+  const visited = new Set<string>()
+  let current: SiteTheme = theme
+  // Max 8 hops — far more than any admin would realistically chain.
+  for (let i = 0; i < 8; i++) {
+    const slug = current.preset ?? null
+    if (!slug || visited.has(slug)) break
+    const custom = customs.find((t) => t.slug === slug)
+    if (!custom) break
+    visited.add(slug)
 
-  // Custom theme wins at the base layer, then the live theme's own
-  // overrides / personality / structure merge on top so an admin can
-  // fine-tune a saved theme without having to re-save.
-  const mergedOverrides: Record<string, string | null | undefined> = {
-    ...(custom.tokens.overrides ?? {}),
-    ...(theme.overrides ?? {}),
+    // Child (nested) wins at the base; current layer's own overrides
+    // + personality + structure merge on top so an admin can fine-tune
+    // a saved theme without having to re-save.
+    const mergedOverrides: Record<string, string | null | undefined> = {
+      ...(custom.tokens.overrides ?? {}),
+      ...(current.overrides ?? {}),
+    }
+    const mergedPersonality: SitePersonality | null = (custom.tokens.type_personality || current.type_personality)
+      ? { ...(custom.tokens.type_personality ?? {}), ...(current.type_personality ?? {}) }
+      : null
+    const mergedStructure: SiteStructure | null = (custom.tokens.structure || current.structure)
+      ? { ...(custom.tokens.structure ?? {}), ...(current.structure ?? {}) }
+      : null
+    current = {
+      preset: custom.tokens.preset ?? null,
+      overrides: Object.keys(mergedOverrides).length ? mergedOverrides : null,
+      type_personality: mergedPersonality,
+      structure: mergedStructure,
+    }
   }
-  const mergedPersonality: SitePersonality | null = (custom.tokens.type_personality || theme.type_personality)
-    ? { ...(custom.tokens.type_personality ?? {}), ...(theme.type_personality ?? {}) }
-    : null
-  const mergedStructure: SiteStructure | null = (custom.tokens.structure || theme.structure)
-    ? { ...(custom.tokens.structure ?? {}), ...(theme.structure ?? {}) }
-    : null
-  return {
-    preset: custom.tokens.preset ?? null,
-    overrides: Object.keys(mergedOverrides).length ? mergedOverrides : null,
-    type_personality: mergedPersonality,
-    structure: mergedStructure,
-  }
+  return current
 }
 
 /** Brief 154 — scale → CSS clamp() values for heading size families.

@@ -1140,7 +1140,12 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
-  padding: 48px max(48px, calc((100vw - var(--container-content, 1200px)) / 2)) 96px;
+  /* Brief 154 — top padding respects the theme's section-density token:
+   * tight = 48px, standard = 72px, airy = 112px. Falls back to 48px for
+   * blocks on themes that don't set it. Horizontal gutter + bottom
+   * padding stay independent (horizontal is viewport-driven; bottom
+   * stays generous for comfortable scroll overrun). */
+  padding: var(--section-density, 48px) max(48px, calc((100vw - var(--container-content, 1200px)) / 2)) 96px;
   box-sizing: border-box;
   background: var(--surface-page);
   color: var(--text-primary);

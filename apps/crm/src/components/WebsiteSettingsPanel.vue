@@ -376,39 +376,57 @@ const THEME_ROLE_META: readonly ThemeRoleMeta[] = [
 const themeSaving = ref<ThemeTokenKey | 'preset' | 'personality' | 'structure' | null>(null)
 const themeAdvancedOpen = ref(false)
 
+/** Follow a theme's `preset` chain through `customThemes`. Returns
+ *  the final Torny preset slug (always a known THEME_PRESETS entry),
+ *  plus every override merged top-down along the way.
+ *
+ *  Needed because a custom theme saved while another custom was
+ *  active stores the parent custom's slug as its `tokens.preset` — a
+ *  single-level unwrap would still see a custom slug and
+ *  `getThemePreset` would fall back to Classic (blue), which was the
+ *  "my buttons went blue" bug. Max 8 hops guards against cycles. */
+function flattenThemeChain(
+  slug: string | null,
+  overrides: Record<string, string | null | undefined>,
+  customs: CustomTheme[],
+): { basePresetSlug: string | null; mergedOverrides: Record<string, string | null | undefined> } {
+  const visited = new Set<string>()
+  let currentSlug = slug
+  let mergedOverrides = { ...overrides }
+  for (let i = 0; i < 8; i++) {
+    if (!currentSlug || visited.has(currentSlug)) break
+    const custom = customs.find((t) => t.slug === currentSlug)
+    if (!custom) break
+    visited.add(currentSlug)
+    // Custom's overrides are the BASE for this hop; what was already
+    // merged (from higher in the chain) wins on top. Mirrors render.
+    mergedOverrides = { ...(custom.tokens.overrides ?? {}), ...mergedOverrides }
+    currentSlug = custom.tokens.preset ?? null
+  }
+  return { basePresetSlug: currentSlug, mergedOverrides }
+}
+
 /** When `clubTheme.preset` matches a Torny THEME_PRESETS entry → use
- *  that. When it matches a `customThemes[].slug` on the club (brief
- *  154) → unwrap the custom theme's `tokens.preset` and treat that
- *  as the effective preset. Falls back to "classic" otherwise. */
+ *  that. When it matches a `customThemes[].slug` → follow the chain
+ *  until we hit a Torny preset. Falls back to "classic" otherwise. */
 const activeThemePreset = computed(() => {
   const slug = clubStore.current?.clubTheme?.preset ?? null
   const customs = clubStore.current?.customThemes ?? []
-  const custom = customs.find((t) => t.slug === slug)
-  if (custom) return getThemePreset(custom.tokens.preset ?? null)
-  return getThemePreset(slug)
+  const { basePresetSlug } = flattenThemeChain(slug, {}, customs)
+  return getThemePreset(basePresetSlug)
 })
 
-/** Merge order mirrors render: preset tokens → custom theme's
- *  overrides (if active preset is a custom slug) → live overrides. */
+/** Merge order mirrors render: base Torny preset tokens → every
+ *  override collected along the custom-theme chain → live overrides. */
 const resolvedThemeTokens = computed<ThemeTokens>(() => {
   const preset = activeThemePreset.value
-  const out: ThemeTokens = { ...preset.tokens }
-  // Brief 154 — if the active preset is a saved custom theme, layer
-  // ITS stored overrides on top of the base preset tokens first.
   const slug = clubStore.current?.clubTheme?.preset ?? null
   const customs = clubStore.current?.customThemes ?? []
-  const custom = customs.find((t) => t.slug === slug)
-  if (custom?.tokens.overrides) {
-    for (const k of Object.keys(out) as ThemeTokenKey[]) {
-      const v = custom.tokens.overrides[k]
-      if (typeof v === 'string' && v.length > 0) out[k] = v
-    }
-  }
-  // Live overrides win over everything — admin fine-tuning on top of a
-  // custom theme.
-  const overrides = clubStore.current?.clubTheme?.overrides ?? {}
+  const liveOverrides = clubStore.current?.clubTheme?.overrides ?? {}
+  const { mergedOverrides } = flattenThemeChain(slug, liveOverrides, customs)
+  const out: ThemeTokens = { ...preset.tokens }
   for (const k of Object.keys(out) as ThemeTokenKey[]) {
-    const v = overrides[k]
+    const v = mergedOverrides[k]
     if (typeof v === 'string' && v.length > 0) out[k] = v
   }
   return out
@@ -862,13 +880,23 @@ async function saveCustomTheme() {
     return
   }
 
-  // Snapshot the current club_theme as the saved bundle. The slug used
-  // for the saved theme is the only field we re-derive; everything
-  // else comes from the live theme.
+  // Snapshot the FLATTENED current theme as the saved bundle. If the
+  // admin saves a custom while another custom is active (chain of 2+),
+  // storing the current preset slug raw would leave the new entry
+  // pointing at another custom. Rendering would then try to resolve a
+  // chain, which is why early saves came out blue. Flatten to a Torny
+  // preset + merged overrides so the new entry is always self-contained.
   const curr = clubStore.current?.clubTheme ?? null
+  const customs = clubStore.current?.customThemes ?? []
+  const liveOverrides: Record<string, string | null | undefined> = curr?.overrides ? { ...curr.overrides } : {}
+  const { basePresetSlug, mergedOverrides } = flattenThemeChain(
+    curr?.preset ?? null,
+    liveOverrides,
+    customs,
+  )
   const tokens: ClubTheme = {
-    preset: curr?.preset ?? null,
-    overrides: curr?.overrides ? { ...curr.overrides } : null,
+    preset: basePresetSlug,
+    overrides: Object.keys(mergedOverrides).length > 0 ? mergedOverrides : null,
     type_personality: curr?.type_personality ? { ...curr.type_personality } : null,
     structure: curr?.structure ? { ...curr.structure } : null,
   }

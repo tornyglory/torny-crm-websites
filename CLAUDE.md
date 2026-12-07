@@ -78,6 +78,23 @@ The Playwright `webServer` config reuses an existing dev server when it finds on
 - **Pills, not rounded rectangles.** Primary action buttons use `border-radius: 999px`. If a button in the top-bar or action row looks like a rounded square, assume it's a regression and fix it.
 - **Hero cards on dark backgrounds.** When adding a dark-surfaced tile, remember `.stat__value` et al default to `color: var(--color-ink)`. Hero overrides MUST set `color: #fff` or inherit explicitly. This bit us on the OPEN RATE card.
 
+### Content blocks — the theme contract
+
+Every block in `packages/content-blocks/src/blocks/` must honour the shared theme system so admins can pick a Site Style, Theme preset, Type personality, Section density, Card direction, and tone and see those settings reflected everywhere. A block that doesn't speak the contract looks "frozen" against the rest of the site when a setting changes.
+
+The canonical list of what a block must wire — Props shape, template hooks, role-token CSS, mobile breakpoints, BlockRenderer registration, CRM seed config, backend brief triggers — lives in `.claude/agents/block-builder.md`. **Use the `block-builder` agent any time you're creating a new block or asking why an existing block doesn't respond to a theme setting.** It knows the full checklist and the scaffold.
+
+Quick pointers for when the agent isn't in play:
+
+- **Tone** → `tone?: 'light' | 'dark'` prop + `:data-block-tone="tone"` on the root. Token swap lives in `packages/content-blocks/src/styles/tone.css` — no per-block dark CSS needed for the baseline.
+- **Heading size** → non-hero blocks use `<h2 :data-sh="headingSize">` + `SectionHeadingSize` (don't set `font-size` in scoped CSS — the shared `section-heading-size.css` wins with `!important`). Hero-pattern blocks use the `--h` ladder + `calc(var(--h, Npx) * var(--type-scale-factor, 1))`.
+- **Colours** → role tokens only (`var(--text-primary)`, `var(--surface-page)`, `var(--accent)`, etc.). Hardcoded hex is fine for feature colours (mint/violet/tangerine) but never for themeable surfaces.
+- **Radii** → `var(--radius-xs/sm/md/lg/pill)` with the current value as fallback. Buttons use `var(--btn-radius)`.
+- **Vertical rhythm** → full-bleed blocks' outer padding uses `var(--section-density, 72px)` so Compact / Standard / Airy biases the whole site.
+- **Inputs** → focus ring = `border-color: var(--accent)` + `box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent)`. Mirrors TornySelect.
+- **Native `<select>` is banned** in blocks. Use `packages/content-blocks/src/components/TornySelect.vue`.
+- **Data-hydrated blocks** → prefer `ctx.clubSubdomain` over `ctx.clubSlug` (brief 110).
+
 ### Data
 
 - **Rate values from the API are 0..1 decimals, not 0..100.** Multiply by 100 at render. The `pct()` helper in `CommunicationsView.vue` is the reference pattern.

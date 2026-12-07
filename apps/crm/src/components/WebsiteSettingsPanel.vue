@@ -2586,7 +2586,11 @@ function dnsCheckKind(key: string): string {
 </template>
 
 <style scoped>
-.ws-panel { display: flex; flex-direction: column; gap: 12px; max-width: 780px; }
+/* No max-width — the grid cell in WebsiteEditorView.vue
+   (.web__body--settings → 220px sidebar + 1fr main) controls the
+   width of this panel. Previously capped at 780px which left dead
+   space to the right of the card when the parent column was wider. */
+.ws-panel { display: flex; flex-direction: column; gap: 12px; }
 
 .ws-card { padding: 24px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; }
 .ws-card__head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 16px; }

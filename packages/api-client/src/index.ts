@@ -195,6 +195,7 @@ export type {
   BrandAssetsResponse,
   ClubPalette,
   ClubTheme,
+  CustomTheme,
   ImageStyle,
   ChangeSubdomainErrorCode,
   ChangeSubdomainResult,

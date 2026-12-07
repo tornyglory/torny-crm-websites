@@ -122,12 +122,37 @@ export interface SiteClub {
     fog?: string | null
     [key: string]: string | null | undefined
   } | null
-  /** Brief 153 — richer theme (preset + role overrides). PageRenderer
+  /** Brief 153 — richer theme (preset + role overrides). Brief 154
+   *  adds type_personality + structure sub-objects and lets `preset`
+   *  reference a `custom_themes[].slug` on the same club. PageRenderer
    *  resolves + writes role-token CSS vars. */
   club_theme?: {
     preset?: string | null
     overrides?: Record<string, string | null | undefined> | null
+    type_personality?: {
+      scale?: 'compact' | 'standard' | 'display' | null
+      case?:  'sentence' | 'upper' | null
+      [key: string]: string | null | undefined
+    } | null
+    structure?: {
+      density?:        'tight' | 'standard' | 'airy' | null
+      card_direction?: 'column' | 'row' | null
+      [key: string]: string | null | undefined
+    } | null
   } | null
+  /** Brief 154 — admin-saved theme bundles. PageRenderer uses these to
+   *  resolve a custom-slug `club_theme.preset` without a round-trip. */
+  custom_themes?: Array<{
+    slug: string
+    name: string
+    tokens: {
+      preset?: string | null
+      overrides?: Record<string, string | null | undefined> | null
+      type_personality?: { scale?: string | null; case?: string | null } | null
+      structure?: { density?: string | null; card_direction?: string | null } | null
+    }
+    created_at?: string
+  }> | null
   logo_url: string | null
   favicon_url: string | null
   /** Image treatment preset (brief 79). Added to the public hydrate

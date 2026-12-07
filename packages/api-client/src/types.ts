@@ -217,8 +217,13 @@ export interface Club {
    *  the themeing for free. */
   brandPalette?: import('./resources/clubs').ClubPalette | null
   /** Brief 153 — richer theme model (preset + role overrides).
+   *  Brief 154 adds type_personality + structure sub-objects and lets
+   *  `preset` reference a `customThemes[].slug` on the same club.
    *  Supersedes brandPalette but coexists. */
   clubTheme?: import('./resources/clubs').ClubTheme | null
+  /** Brief 154 — admin-saved theme bundles that appear in the preset
+   *  grid alongside Torny's. Null / absent = none saved. */
+  customThemes?: import('./resources/clubs').CustomTheme[] | null
   logoUrl?: string | null
   faviconUrl?: string | null
   /** Image treatment preset for the public site (brief 79). One of

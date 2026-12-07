@@ -27,6 +27,8 @@ import {
   type AnalyticsErrorCode,
   type AnalyticsSettings,
   type ChangeSubdomainErrorCode,
+  type ClubTheme,
+  type CustomTheme,
   type NavItem,
   type SubdomainCheckResult,
 } from '@torny/api-client'
@@ -371,17 +373,40 @@ const THEME_ROLE_META: readonly ThemeRoleMeta[] = [
   { key: 'accentInk',     label: 'Accent text',        hint: 'Text colour on accent-filled buttons.' },
 ] as const
 
-const themeSaving = ref<ThemeTokenKey | 'preset' | null>(null)
+const themeSaving = ref<ThemeTokenKey | 'preset' | 'personality' | 'structure' | null>(null)
 const themeAdvancedOpen = ref(false)
 
-const activeThemePreset = computed(() =>
-  getThemePreset(clubStore.current?.clubTheme?.preset ?? null),
-)
+/** When `clubTheme.preset` matches a Torny THEME_PRESETS entry → use
+ *  that. When it matches a `customThemes[].slug` on the club (brief
+ *  154) → unwrap the custom theme's `tokens.preset` and treat that
+ *  as the effective preset. Falls back to "classic" otherwise. */
+const activeThemePreset = computed(() => {
+  const slug = clubStore.current?.clubTheme?.preset ?? null
+  const customs = clubStore.current?.customThemes ?? []
+  const custom = customs.find((t) => t.slug === slug)
+  if (custom) return getThemePreset(custom.tokens.preset ?? null)
+  return getThemePreset(slug)
+})
 
+/** Merge order mirrors render: preset tokens → custom theme's
+ *  overrides (if active preset is a custom slug) → live overrides. */
 const resolvedThemeTokens = computed<ThemeTokens>(() => {
   const preset = activeThemePreset.value
-  const overrides = clubStore.current?.clubTheme?.overrides ?? {}
   const out: ThemeTokens = { ...preset.tokens }
+  // Brief 154 — if the active preset is a saved custom theme, layer
+  // ITS stored overrides on top of the base preset tokens first.
+  const slug = clubStore.current?.clubTheme?.preset ?? null
+  const customs = clubStore.current?.customThemes ?? []
+  const custom = customs.find((t) => t.slug === slug)
+  if (custom?.tokens.overrides) {
+    for (const k of Object.keys(out) as ThemeTokenKey[]) {
+      const v = custom.tokens.overrides[k]
+      if (typeof v === 'string' && v.length > 0) out[k] = v
+    }
+  }
+  // Live overrides win over everything — admin fine-tuning on top of a
+  // custom theme.
+  const overrides = clubStore.current?.clubTheme?.overrides ?? {}
   for (const k of Object.keys(out) as ThemeTokenKey[]) {
     const v = overrides[k]
     if (typeof v === 'string' && v.length > 0) out[k] = v
@@ -395,9 +420,33 @@ const themeOverrideCount = computed(() => {
 })
 const themeHasOverrides = computed(() => themeOverrideCount.value > 0)
 
+/** Shallow-merge helper for `type_personality` and `structure`.
+ *  Mirrors the backend's rule (brief 154 §2.1): absent sub-object →
+ *  unchanged; null → clear whole sub-object; nested null = reset that
+ *  key; nested value = overwrite that key, siblings preserved. */
+function shallowMergeSubObject<T extends Record<string, unknown>>(
+  current: T | null | undefined,
+  patch: Partial<T> | null | undefined,
+): T | null {
+  if (patch === undefined) return (current ?? null) as T | null
+  if (patch === null) return null
+  const out = { ...(current ?? {}) } as Record<string, unknown>
+  for (const k of Object.keys(patch)) {
+    out[k] = (patch as Record<string, unknown>)[k]
+  }
+  return out as T
+}
+
 async function persistTheme(
-  nextTheme: { preset?: string | null; overrides?: Record<string, string | null | undefined> | null },
-  flag: ThemeTokenKey | 'preset',
+  nextTheme: {
+    preset?: string | null
+    overrides?: Record<string, string | null | undefined> | null
+    // Brief 154 — shallow-merged sub-objects. Null = clear the whole
+    // sub-object; nested null = reset a single key.
+    type_personality?: Partial<ClubTheme['type_personality'] & object> | null
+    structure?: Partial<ClubTheme['structure'] & object> | null
+  },
+  flag: ThemeTokenKey | 'preset' | 'personality' | 'structure',
 ): Promise<void> {
   const clubId = clubStore.current?.id
   if (typeof clubId !== 'number') { toast.error('No active club.'); return }
@@ -407,16 +456,17 @@ async function persistTheme(
   // iframe immediately. Server echo reconciles on success; on failure
   // we roll back to the prior state so the admin sees the save didn't
   // stick.
-  const priorTheme = clubStore.current?.clubTheme
+  const curr = clubStore.current?.clubTheme
+  const priorTheme: ClubTheme | null = curr
     ? {
-        preset: clubStore.current.clubTheme.preset ?? null,
-        overrides: clubStore.current.clubTheme.overrides
-          ? { ...clubStore.current.clubTheme.overrides }
-          : null,
+        preset: curr.preset ?? null,
+        overrides: curr.overrides ? { ...curr.overrides } : null,
+        type_personality: curr.type_personality ? { ...curr.type_personality } : null,
+        structure: curr.structure ? { ...curr.structure } : null,
       }
     : null
   const mergedOverrides: Record<string, string | null> = {}
-  const currOverrides = clubStore.current?.clubTheme?.overrides ?? {}
+  const currOverrides = curr?.overrides ?? {}
   for (const k of Object.keys(currOverrides)) {
     const v = (currOverrides as Record<string, unknown>)[k]
     if (typeof v === 'string') mergedOverrides[k] = v
@@ -433,8 +483,16 @@ async function persistTheme(
     clubTheme: {
       preset: nextTheme.preset !== undefined
         ? nextTheme.preset
-        : clubStore.current?.clubTheme?.preset ?? null,
+        : curr?.preset ?? null,
       overrides: nextTheme.overrides === null ? null : mergedOverrides,
+      type_personality: shallowMergeSubObject(
+        curr?.type_personality,
+        nextTheme.type_personality as never,
+      ),
+      structure: shallowMergeSubObject(
+        curr?.structure,
+        nextTheme.structure as never,
+      ),
     },
   })
 
@@ -679,19 +737,61 @@ const imageStyleOptions: Array<{ value: ImageStyleOption; label: string; sub: st
   { value: 'archive', label: 'Archive', sub: 'Monochrome with a brand tint — unifies mixed sources.' },
 ]
 
-// ── Brief 154 — Theme personality tokens ────────────────────────
-// Local state only until backend ships the fields on `club_theme`.
-// Tile pickers below render the UX; persistence is covered in brief 154.
-// When backend lands, swap these refs for computed(() => clubStore.current?.clubTheme?.type_personality?.scale ?? 'standard') and wire the on* handlers to clubs.updateClubTheme.
+// ── Brief 154 — Theme personality tokens (live) ─────────────────
+// Backing state is the club's `clubTheme.type_personality` and
+// `clubTheme.structure` sub-objects (brief 154). Tile pickers read
+// computed; clicks PATCH via persistTheme which shallow-merges and
+// echoes the server response back into the store.
 type TypeScaleOption = 'compact' | 'standard' | 'display'
 type HeadingCaseOption = 'sentence' | 'upper'
 type SectionDensityOption = 'tight' | 'standard' | 'airy'
 type CardDirectionOption = 'column' | 'row'
 
-const typeScale = ref<TypeScaleOption>('standard')
-const headingCase = ref<HeadingCaseOption>('sentence')
-const sectionDensity = ref<SectionDensityOption>('standard')
-const cardDirection = ref<CardDirectionOption>('column')
+const typeScale = computed<TypeScaleOption>(() => {
+  const v = clubStore.current?.clubTheme?.type_personality?.scale
+  return (v === 'compact' || v === 'standard' || v === 'display') ? v : 'standard'
+})
+const headingCase = computed<HeadingCaseOption>(() => {
+  const v = clubStore.current?.clubTheme?.type_personality?.case
+  return (v === 'sentence' || v === 'upper') ? v : 'sentence'
+})
+const sectionDensity = computed<SectionDensityOption>(() => {
+  const v = clubStore.current?.clubTheme?.structure?.density
+  return (v === 'tight' || v === 'standard' || v === 'airy') ? v : 'standard'
+})
+const cardDirection = computed<CardDirectionOption>(() => {
+  const v = clubStore.current?.clubTheme?.structure?.card_direction
+  return (v === 'column' || v === 'row') ? v : 'column'
+})
+
+function onTypeScale(next: TypeScaleOption) {
+  if (next === typeScale.value || themeSaving.value) return
+  void persistTheme(
+    { type_personality: { scale: next } as never },
+    'personality',
+  )
+}
+function onHeadingCase(next: HeadingCaseOption) {
+  if (next === headingCase.value || themeSaving.value) return
+  void persistTheme(
+    { type_personality: { case: next } as never },
+    'personality',
+  )
+}
+function onSectionDensity(next: SectionDensityOption) {
+  if (next === sectionDensity.value || themeSaving.value) return
+  void persistTheme(
+    { structure: { density: next } as never },
+    'structure',
+  )
+}
+function onCardDirection(next: CardDirectionOption) {
+  if (next === cardDirection.value || themeSaving.value) return
+  void persistTheme(
+    { structure: { card_direction: next } as never },
+    'structure',
+  )
+}
 
 const typeScaleOptions: Array<{ value: TypeScaleOption; label: string; sub: string }> = [
   { value: 'compact',  label: 'Compact',  sub: 'Dense headings and body — more content per screen.' },
@@ -712,34 +812,102 @@ const cardDirectionOptions: Array<{ value: CardDirectionOption; label: string; s
   { value: 'row',    label: 'Horizontal', sub: 'Image beside text — editorial list style.' },
 ]
 
-// ── Brief 154 — Custom saved themes ──────────────────────────────
-// Local state only until backend ships. Admin names their current token
-// bundle; it appears in the preset grid alongside Torny presets.
-interface SavedCustomTheme {
-  slug: string
-  name: string
-  // Snapshot of the token bundle at save time — matches ThemeTokens shape.
-  // Serialised as JSON through the backend.
-}
-const savedCustomThemes = ref<SavedCustomTheme[]>([])
+// ── Brief 154 — Custom saved themes (live) ──────────────────────
+// `clubTheme.customThemes` is a full array on the club record (brief
+// 154 §2). Save = full-array replace via PATCH; delete = same (minus
+// one entry). Toast + optimistic update + rollback via the same
+// pattern as persistTheme.
+const savedCustomThemes = computed<CustomTheme[]>(
+  () => clubStore.current?.customThemes ?? [],
+)
 const customThemeName = ref('')
 const customThemeSaving = ref(false)
 
-function saveCustomTheme() {
+/** For a saved custom theme, resolve one role token's final colour by
+ *  layering: preset fallback → overrides. Mirrors the render-time
+ *  cascade so the swatch dots in the preset grid match what the admin
+ *  will actually see when they pick the theme. */
+function resolveCustomSwatch(
+  t: CustomTheme,
+  key: 'surfacePage' | 'surfaceRaised' | 'surfaceInk' | 'accent',
+): string {
+  const preset = getThemePreset(t.tokens.preset ?? null)
+  const override = t.tokens.overrides?.[key]
+  return (typeof override === 'string' && override.length > 0)
+    ? override
+    : preset.tokens[key]
+}
+
+async function saveCustomTheme() {
+  const clubId = clubStore.current?.id
+  if (typeof clubId !== 'number') { toast.error('No active club.'); return }
   const name = customThemeName.value.trim()
   if (!name || customThemeSaving.value) return
-  customThemeSaving.value = true
-  // Backend brief 154 — POST /api/clubs/:id/custom-themes { name, tokens }
-  // For now, synthesize a slug and push into local state so the UX is
-  // visible end-to-end.
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-  savedCustomThemes.value.push({ slug, name })
+  if (!slug) {
+    toast.error('Pick a name with at least one letter or number.')
+    return
+  }
+  // Guard against collisions with Torny presets (FE owns both lists;
+  // backend doesn't cross-check, so collisions here would mean the
+  // custom theme shadows the Torny preset).
+  const tornyPresetSlugs = THEME_PRESETS.map((p) => p.slug)
+  if (tornyPresetSlugs.includes(slug)) {
+    toast.error(`"${name}" would shadow a built-in theme — pick a different name.`)
+    return
+  }
+  // Guard against duplicate custom slugs on the same club.
+  if (savedCustomThemes.value.some((t) => t.slug === slug)) {
+    toast.error(`A theme called "${name}" is already saved.`)
+    return
+  }
+
+  // Snapshot the current club_theme as the saved bundle. The slug used
+  // for the saved theme is the only field we re-derive; everything
+  // else comes from the live theme.
+  const curr = clubStore.current?.clubTheme ?? null
+  const tokens: ClubTheme = {
+    preset: curr?.preset ?? null,
+    overrides: curr?.overrides ? { ...curr.overrides } : null,
+    type_personality: curr?.type_personality ? { ...curr.type_personality } : null,
+    structure: curr?.structure ? { ...curr.structure } : null,
+  }
+  const nextList: CustomTheme[] = [
+    ...savedCustomThemes.value,
+    { slug, name, tokens, created_at: new Date().toISOString() },
+  ]
+
+  customThemeSaving.value = true
+  const priorList = clubStore.current?.customThemes ?? null
+  // Optimistic — show the new chip immediately.
+  clubStore.setBrandAssets({ customThemes: nextList })
   customThemeName.value = ''
-  customThemeSaving.value = false
-  toast.success(`Saved theme “${name}”. Backend wiring lands with brief 154.`)
+  try {
+    const res = await clubs.updateBrandAssets(clubId, { custom_themes: nextList })
+    clubStore.setBrandAssets({ customThemes: res.custom_themes ?? [] })
+    toast.success(`Saved theme “${name}”.`)
+  } catch (err) {
+    clubStore.setBrandAssets({ customThemes: priorList })
+    toast.error(err instanceof ApiError ? err.message : 'Could not save theme.')
+  } finally {
+    customThemeSaving.value = false
+  }
 }
-function deleteCustomTheme(slug: string) {
-  savedCustomThemes.value = savedCustomThemes.value.filter((t) => t.slug !== slug)
+
+async function deleteCustomTheme(slug: string) {
+  const clubId = clubStore.current?.id
+  if (typeof clubId !== 'number') { toast.error('No active club.'); return }
+  const nextList = savedCustomThemes.value.filter((t) => t.slug !== slug)
+  const priorList = clubStore.current?.customThemes ?? null
+  // Optimistic — chip disappears immediately.
+  clubStore.setBrandAssets({ customThemes: nextList })
+  try {
+    const res = await clubs.updateBrandAssets(clubId, { custom_themes: nextList })
+    clubStore.setBrandAssets({ customThemes: res.custom_themes ?? [] })
+  } catch (err) {
+    clubStore.setBrandAssets({ customThemes: priorList })
+    toast.error(err instanceof ApiError ? err.message : 'Could not delete theme.')
+  }
 }
 const imageStyle = computed<ImageStyleOption>(() => clubStore.current?.imageStyle ?? 'soft')
 const imageStyleSaving = ref(false)
@@ -1666,14 +1834,16 @@ function dnsCheckKind(key: string): string {
           Pick a preset — your whole site themes in one click. Every block, every surface, every button. Advanced users can fine-tune individual roles below.
         </p>
 
-        <!-- Preset tiles -->
+        <!-- Preset tiles — Torny presets first, admin-saved customs
+             after (brief 154). Clicking a custom activates it the same
+             way a Torny preset does. -->
         <div class="ws-theme-presets">
           <button
             v-for="p in THEME_PRESETS"
             :key="p.slug"
             type="button"
             class="ws-theme-preset"
-            :class="{ 'ws-theme-preset--active': activeThemePreset?.slug === p.slug }"
+            :class="{ 'ws-theme-preset--active': activeThemePreset?.slug === p.slug && clubStore.current?.clubTheme?.preset === p.slug }"
             :disabled="themeSaving === 'preset'"
             @click="applyPreset(p.slug)"
           >
@@ -1684,6 +1854,25 @@ function dnsCheckKind(key: string): string {
               <span :style="{ background: p.tokens.accent }"></span>
             </span>
             <span class="ws-theme-preset__name">{{ p.name }}</span>
+          </button>
+          <button
+            v-for="t in savedCustomThemes"
+            :key="t.slug"
+            type="button"
+            class="ws-theme-preset ws-theme-preset--custom"
+            :class="{ 'ws-theme-preset--active': clubStore.current?.clubTheme?.preset === t.slug }"
+            :disabled="themeSaving === 'preset'"
+            :title="`Saved ${t.created_at ? new Date(t.created_at).toLocaleDateString() : 'theme'}`"
+            @click="applyPreset(t.slug)"
+          >
+            <span class="ws-theme-preset__swatches">
+              <span :style="{ background: resolveCustomSwatch(t, 'surfacePage') }"></span>
+              <span :style="{ background: resolveCustomSwatch(t, 'surfaceRaised') }"></span>
+              <span :style="{ background: resolveCustomSwatch(t, 'surfaceInk') }"></span>
+              <span :style="{ background: resolveCustomSwatch(t, 'accent') }"></span>
+            </span>
+            <span class="ws-theme-preset__name">{{ t.name }}</span>
+            <span class="ws-theme-preset__custom-badge">Saved</span>
           </button>
         </div>
 
@@ -1949,7 +2138,8 @@ function dnsCheckKind(key: string): string {
               type="button"
               class="ws-image-style__card"
               :class="{ 'is-active': typeScale === option.value }"
-              @click="typeScale = option.value"
+              :disabled="themeSaving != null"
+              @click="onTypeScale(option.value)"
             >
               <div class="ws-perso-preview" :data-type-scale="option.value">
                 <span class="ws-perso-preview__h">Aa</span>
@@ -1974,7 +2164,8 @@ function dnsCheckKind(key: string): string {
               type="button"
               class="ws-image-style__card"
               :class="{ 'is-active': headingCase === option.value }"
-              @click="headingCase = option.value"
+              :disabled="themeSaving != null"
+              @click="onHeadingCase(option.value)"
             >
               <div class="ws-perso-preview" :data-heading-case="option.value">
                 <span class="ws-perso-preview__h">{{ option.value === 'upper' ? 'ABOUT US' : 'About us' }}</span>
@@ -2011,7 +2202,8 @@ function dnsCheckKind(key: string): string {
               type="button"
               class="ws-image-style__card"
               :class="{ 'is-active': sectionDensity === option.value }"
-              @click="sectionDensity = option.value"
+              :disabled="themeSaving != null"
+              @click="onSectionDensity(option.value)"
             >
               <div class="ws-perso-preview ws-perso-preview--density" :data-density="option.value">
                 <span></span><span></span><span></span>
@@ -2035,7 +2227,8 @@ function dnsCheckKind(key: string): string {
               type="button"
               class="ws-image-style__card"
               :class="{ 'is-active': cardDirection === option.value }"
-              @click="cardDirection = option.value"
+              :disabled="themeSaving != null"
+              @click="onCardDirection(option.value)"
             >
               <div class="ws-perso-preview ws-perso-preview--card" :data-dir="option.value">
                 <div class="ws-perso-preview__img"></div>
@@ -2546,6 +2739,17 @@ function dnsCheckKind(key: string): string {
 .ws-theme-preset__swatches { display: flex; gap: 2px; border-radius: 8px; overflow: hidden; height: 28px; }
 .ws-theme-preset__swatches span { flex: 1; }
 .ws-theme-preset__name { font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--color-ink); text-align: left; }
+/* Brief 154 — distinguish admin-saved themes in the preset grid with a
+   small badge in the top-right and a subtle border tint. */
+.ws-theme-preset--custom { position: relative; }
+.ws-theme-preset__custom-badge {
+  position: absolute; top: 6px; right: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--color-accent-strong, var(--color-ink));
+  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+  padding: 2px 6px; border-radius: 999px; font-weight: 700;
+}
 
 .ws-theme-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
 .ws-theme-preview__panel { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; min-height: 140px; border: 1px solid transparent; border-radius: 14px; }

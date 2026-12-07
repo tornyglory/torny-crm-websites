@@ -9,14 +9,20 @@ import { authedFetch, publicFetch } from '../http'
 export type ImageStyle = 'soft' | 'studio' | 'archive'
 
 /** Brief 153 — a club's full theme = a preset slug + optional
- *  per-role overrides. Supersedes brief 152's ClubPalette but
- *  coexists with it (ClubPalette stays for backwards compat; new UI
- *  writes ClubTheme). PageRenderer resolves the preset to concrete
- *  hex, applies overrides on top, and writes role tokens onto
- *  `.page-blocks` as CSS variables. */
+ *  per-role overrides. Brief 154 extends this with `type_personality`
+ *  and `structure` sub-objects + lets `preset` reference a
+ *  `custom_themes[].slug` on the same club.
+ *
+ *  Supersedes brief 152's ClubPalette but coexists with it
+ *  (ClubPalette stays for backwards compat; new UI writes ClubTheme).
+ *  PageRenderer resolves the preset to concrete hex, applies
+ *  overrides on top, and writes role tokens onto `.page-blocks` as
+ *  CSS variables. */
 export interface ClubTheme {
-  /** Slug of a THEME_PRESETS entry in `@torny/design-tokens`. Null or
-   *  unknown slug = fall back to the "classic" preset. */
+  /** Either a THEME_PRESETS slug in `@torny/design-tokens` OR a
+   *  `custom_themes[].slug` on the same club (brief 154). FE
+   *  resolves — server stores the string as-is. Null / unknown slug
+   *  = fall back to the "classic" preset. */
   preset?: string | null
   /** Per-role hex overrides layered on top of the preset. Any key
    *  absent / null = use the preset's value. */
@@ -32,6 +38,39 @@ export interface ClubTheme {
     accentInk?:     string | null
     [key: string]: string | null | undefined
   } | null
+  /** Brief 154 — type scale + heading case. Shallow-merge semantics:
+   *  absent sub-object = unchanged, null = clear whole sub-object,
+   *  nested null = reset that key, nested value = overwrite. Null
+   *  values stay in storage (not stripped). */
+  type_personality?: {
+    scale?: 'compact' | 'standard' | 'display' | null
+    case?:  'sentence' | 'upper' | null
+    [key: string]: string | null | undefined
+  } | null
+  /** Brief 154 — section density + card direction. Same shallow-merge
+   *  rules as `type_personality`. */
+  structure?: {
+    density?:        'tight' | 'standard' | 'airy' | null
+    card_direction?: 'column' | 'row' | null
+    [key: string]: string | null | undefined
+  } | null
+}
+
+/** Brief 154 — a saved theme bundle that appears in the admin's
+ *  preset grid alongside Torny's. Slug is referenced by
+ *  `ClubTheme.preset`; tokens snapshot the full theme state at save
+ *  time. */
+export interface CustomTheme {
+  /** Kebab-case, ≤ 48 chars, matches `^[a-z0-9]+(?:-[a-z0-9]+)*$`. */
+  slug: string
+  /** Non-empty after trim, ≤ 60 chars. Shown in the CRM preset grid
+   *  and nowhere else — safe for admin-authored text. */
+  name: string
+  /** Snapshot of the theme state at save time. Same validator as a
+   *  live `club_theme` PATCH. */
+  tokens: ClubTheme
+  /** ISO 8601 UTC. Server stamps on save if absent/invalid. */
+  created_at?: string
 }
 
 /** Brief 152 — full site palette. Any key absent or null = fall back
@@ -75,8 +114,13 @@ export interface BrandAssetsPatch {
   brand_palette?: ClubPalette | null
   /** Brief 153 — the richer theme model. `preset` picks from the
    *  THEME_PRESETS palette set; `overrides` fine-tunes individual
-   *  role tokens on top. Partial: absent = unchanged, null = reset. */
+   *  role tokens on top. Partial: absent = unchanged, null = reset.
+   *  Brief 154 adds `type_personality` and `structure` sub-objects
+   *  with shallow-merge semantics. */
   club_theme?: ClubTheme | null
+  /** Brief 154 — named theme bundles. Full-array replace: send the
+   *  whole set every save (no per-item POST/DELETE). Max 24 entries. */
+  custom_themes?: CustomTheme[] | null
 }
 
 export interface BrandAssetsResponse {
@@ -94,8 +138,12 @@ export interface BrandAssetsResponse {
    *  backend; FE treats same as all-null. */
   brand_palette?: ClubPalette | null
   /** Brief 153 — full theme echoed on PATCH. Null = no theme set
-   *  (FE falls back to 'classic' preset). */
+   *  (FE falls back to 'classic' preset). Brief 154 adds
+   *  `type_personality` + `structure` sub-objects on the echo. */
   club_theme?: ClubTheme | null
+  /** Brief 154 — full named-theme list echoed on every PATCH response.
+   *  Null / absent = none saved. */
+  custom_themes?: CustomTheme[] | null
 }
 
 interface Envelope<T> {

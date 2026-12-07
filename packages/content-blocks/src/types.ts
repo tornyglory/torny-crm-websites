@@ -1,6 +1,6 @@
-import type { ClubPalette, ClubTheme, PublicTournamentCard } from '@torny/api-client'
+import type { ClubPalette, ClubTheme, CustomTheme, PublicTournamentCard } from '@torny/api-client'
 
-export type { ClubPalette, ClubTheme }
+export type { ClubPalette, ClubTheme, CustomTheme }
 
 export type BlockType =
   | 'hero'
@@ -1054,11 +1054,18 @@ export interface BlockContext {
    *  `var(--color-ink)`, `var(--color-ground)`, etc. */
   palette?: ClubPalette | null
   /** Brief 153 — richer theme model: preset slug + per-role overrides.
-   *  Same host-emits-CSS-vars pattern as `palette` — blocks don't read
-   *  this directly, they just consume the role tokens (`--surface-page`,
+   *  Brief 154 extends with `type_personality` + `structure` sub-objects
+   *  and lets `preset` reference a `customThemes[].slug` on the same
+   *  club. Same host-emits-CSS-vars pattern as `palette` — blocks don't
+   *  read this directly, they just consume role tokens (`--surface-page`,
    *  `--text-primary`, `--accent`, etc.) which `PageRenderer` resolves
    *  and writes at the page-blocks root. */
   theme?: ClubTheme | null
+  /** Brief 154 — admin-saved theme bundles. Used by `PageRenderer` to
+   *  resolve a custom-slug `theme.preset` without an extra round-trip:
+   *  if the preset slug doesn't match a THEME_PRESETS entry, look it
+   *  up here and render from `tokens`. */
+  customThemes?: CustomTheme[] | null
   /** Tenant club id. Prefer this over slug/subdomain when filtering
    *  response data by club — it survives brief-110 slug drift and
    *  is stable across every endpoint that returns a `club` object. */

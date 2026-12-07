@@ -124,25 +124,56 @@ function darkenOklch(hex: string, deltaL = 0.12): string {
   return `#${toHex(rC)}${toHex(gC)}${toHex(bC)}`.toUpperCase()
 }
 
-// Brief 153 — resolve the club's theme (preset + overrides). Each
-// key is a role token; the resolved value is what we emit as a CSS
-// variable at the page-blocks root. Preset tokens come first, then
-// per-role overrides win.
+// Brief 153 — resolve the club's theme (preset + overrides).
+// Brief 154 — handle custom-theme chains (preset slug can reference a
+// customThemes[].slug on the same club, which itself references another
+// custom or a Torny preset). resolveThemeChain walks until it hits a
+// Torny slug or runs out of hops.
+//
+// Each key is a role token; the resolved value is what we emit as a
+// CSS variable INLINE on .page-blocks (higher specificity than
+// useTheme's :root style tag, so blocks inside page-blocks always read
+// the fully-resolved value — not whatever :root happens to say).
 interface SiteTheme {
   preset?: string | null
   overrides?: Record<string, string | null | undefined> | null
+}
+interface SiteCustomTheme {
+  slug: string
+  name: string
+  tokens: SiteTheme
 }
 const theme = computed<SiteTheme>(() => {
   const siteT = (site.value?.club as { club_theme?: SiteTheme | null } | undefined)?.club_theme
   const clubT = (club.value as { club_theme?: SiteTheme | null } | undefined)?.club_theme
   return siteT ?? clubT ?? {}
 })
+const customs = computed<SiteCustomTheme[]>(() => {
+  const siteC = (site.value?.club as { custom_themes?: SiteCustomTheme[] | null } | undefined)?.custom_themes
+  const clubC = (club.value as { custom_themes?: SiteCustomTheme[] | null } | undefined)?.custom_themes
+  return siteC ?? clubC ?? []
+})
 const resolvedTheme = computed<ThemeTokens>(() => {
-  const preset = getThemePreset(theme.value.preset ?? null)
-  const overrides = theme.value.overrides ?? {}
+  // Walk the chain up to 8 hops with a visited-set cycle guard —
+  // identical to useTheme.ts so chrome + blocks always agree.
+  let currentSlug = theme.value.preset ?? null
+  let mergedOverrides: Record<string, string | null | undefined> = { ...(theme.value.overrides ?? {}) }
+  const visited = new Set<string>()
+  const list = customs.value
+  for (let i = 0; i < 8; i++) {
+    if (!currentSlug || visited.has(currentSlug)) break
+    const custom = list.find((t) => t.slug === currentSlug)
+    if (!custom) break
+    visited.add(currentSlug)
+    // Parent overrides are the base; live/higher layers already in
+    // mergedOverrides win on top. Mirrors useTheme's render cascade.
+    mergedOverrides = { ...(custom.tokens.overrides ?? {}), ...mergedOverrides }
+    currentSlug = custom.tokens.preset ?? null
+  }
+  const preset = getThemePreset(currentSlug)
   const out: ThemeTokens = { ...preset.tokens }
   for (const k of Object.keys(out) as (keyof ThemeTokens)[]) {
-    const v = overrides[k]
+    const v = mergedOverrides[k]
     if (typeof v === 'string' && v.length > 0) out[k] = v
   }
   return out

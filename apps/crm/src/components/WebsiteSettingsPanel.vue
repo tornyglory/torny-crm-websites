@@ -38,6 +38,7 @@ import { usePermissions } from '@/composables/usePermissions'
 export type WebsiteSettingsSection =
   | 'navigation'
   | 'brand'
+  | 'themes'
   | 'seo'
   | 'domain'
   | 'forms'
@@ -677,6 +678,69 @@ const imageStyleOptions: Array<{ value: ImageStyleOption; label: string; sub: st
   { value: 'studio',  label: 'Studio',  sub: 'Crisp, punchy, editorial — glossy brochure look.' },
   { value: 'archive', label: 'Archive', sub: 'Monochrome with a brand tint — unifies mixed sources.' },
 ]
+
+// ── Brief 154 — Theme personality tokens ────────────────────────
+// Local state only until backend ships the fields on `club_theme`.
+// Tile pickers below render the UX; persistence is covered in brief 154.
+// When backend lands, swap these refs for computed(() => clubStore.current?.clubTheme?.type_personality?.scale ?? 'standard') and wire the on* handlers to clubs.updateClubTheme.
+type TypeScaleOption = 'compact' | 'standard' | 'display'
+type HeadingCaseOption = 'sentence' | 'upper'
+type SectionDensityOption = 'tight' | 'standard' | 'airy'
+type CardDirectionOption = 'column' | 'row'
+
+const typeScale = ref<TypeScaleOption>('standard')
+const headingCase = ref<HeadingCaseOption>('sentence')
+const sectionDensity = ref<SectionDensityOption>('standard')
+const cardDirection = ref<CardDirectionOption>('column')
+
+const typeScaleOptions: Array<{ value: TypeScaleOption; label: string; sub: string }> = [
+  { value: 'compact',  label: 'Compact',  sub: 'Dense headings and body — more content per screen.' },
+  { value: 'standard', label: 'Standard', sub: 'Balanced sizes — safe default for most clubs.' },
+  { value: 'display',  label: 'Display',  sub: 'Big, confident headings — magazine feel.' },
+]
+const headingCaseOptions: Array<{ value: HeadingCaseOption; label: string; sub: string }> = [
+  { value: 'sentence', label: 'Sentence case', sub: 'Normal capitalisation — approachable, modern.' },
+  { value: 'upper',    label: 'All caps',      sub: 'Display headings UPPERCASE — editorial, bold.' },
+]
+const sectionDensityOptions: Array<{ value: SectionDensityOption; label: string; sub: string }> = [
+  { value: 'tight',    label: 'Tight',    sub: 'Sections sit close together — information-dense.' },
+  { value: 'standard', label: 'Standard', sub: 'Balanced breathing room between sections.' },
+  { value: 'airy',     label: 'Airy',     sub: 'Generous spacing — calm, premium pacing.' },
+]
+const cardDirectionOptions: Array<{ value: CardDirectionOption; label: string; sub: string }> = [
+  { value: 'column', label: 'Stacked',    sub: 'Image above text — classic card layout.' },
+  { value: 'row',    label: 'Horizontal', sub: 'Image beside text — editorial list style.' },
+]
+
+// ── Brief 154 — Custom saved themes ──────────────────────────────
+// Local state only until backend ships. Admin names their current token
+// bundle; it appears in the preset grid alongside Torny presets.
+interface SavedCustomTheme {
+  slug: string
+  name: string
+  // Snapshot of the token bundle at save time — matches ThemeTokens shape.
+  // Serialised as JSON through the backend.
+}
+const savedCustomThemes = ref<SavedCustomTheme[]>([])
+const customThemeName = ref('')
+const customThemeSaving = ref(false)
+
+function saveCustomTheme() {
+  const name = customThemeName.value.trim()
+  if (!name || customThemeSaving.value) return
+  customThemeSaving.value = true
+  // Backend brief 154 — POST /api/clubs/:id/custom-themes { name, tokens }
+  // For now, synthesize a slug and push into local state so the UX is
+  // visible end-to-end.
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+  savedCustomThemes.value.push({ slug, name })
+  customThemeName.value = ''
+  customThemeSaving.value = false
+  toast.success(`Saved theme “${name}”. Backend wiring lands with brief 154.`)
+}
+function deleteCustomTheme(slug: string) {
+  savedCustomThemes.value = savedCustomThemes.value.filter((t) => t.slug !== slug)
+}
 const imageStyle = computed<ImageStyleOption>(() => clubStore.current?.imageStyle ?? 'soft')
 const imageStyleSaving = ref(false)
 
@@ -1585,6 +1649,13 @@ function dnsCheckKind(key: string): string {
           </div>
         </div>
       </div>
+    </template>
+
+    <!-- Themes (brief 154) — unified home for colour palette, typography,
+         image treatment, and layout personality. Split out of Brand so
+         the Brand tab focuses on identity (logo, favicon, header) and
+         Themes focuses on the designed look of the site. -->
+    <template v-else-if="props.section === 'themes'">
       <!-- Theme (brief 153) — unified replacement for the legacy
            Brand colour + Site palette cards. Pick a preset or
            override individual role tokens; the whole site retints
@@ -1857,6 +1928,175 @@ function dnsCheckKind(key: string): string {
               <div class="ws-image-style__sub">{{ option.sub }}</div>
             </div>
           </button>
+        </div>
+      </div>
+
+      <!-- ── Brief 154: Type personality ────────────────────────────
+           Tile pickers for type scale + heading case. Local state only
+           until backend ships the fields on club_theme (see
+           docs/backend-briefs/154-theme-personality-tokens.md). -->
+      <div class="ws-card">
+        <div class="ws-card__eyebrow">Type personality</div>
+        <p class="ws-image-style__lede">
+          How your type reads at a glance. Scale ramps every heading size at once; case flips display headings between sentence and all-caps.
+        </p>
+        <div class="ws-perso-block">
+          <div class="ws-perso-block__title">Scale</div>
+          <div class="ws-image-style__grid">
+            <button
+              v-for="option in typeScaleOptions"
+              :key="option.value"
+              type="button"
+              class="ws-image-style__card"
+              :class="{ 'is-active': typeScale === option.value }"
+              @click="typeScale = option.value"
+            >
+              <div class="ws-perso-preview" :data-type-scale="option.value">
+                <span class="ws-perso-preview__h">Aa</span>
+                <span class="ws-perso-preview__b">Body copy</span>
+              </div>
+              <div class="ws-image-style__meta">
+                <div class="ws-image-style__name">
+                  {{ option.label }}
+                  <span v-if="typeScale === option.value" class="ws-image-style__pill">Selected</span>
+                </div>
+                <div class="ws-image-style__sub">{{ option.sub }}</div>
+              </div>
+            </button>
+          </div>
+        </div>
+        <div class="ws-perso-block">
+          <div class="ws-perso-block__title">Heading case</div>
+          <div class="ws-image-style__grid">
+            <button
+              v-for="option in headingCaseOptions"
+              :key="option.value"
+              type="button"
+              class="ws-image-style__card"
+              :class="{ 'is-active': headingCase === option.value }"
+              @click="headingCase = option.value"
+            >
+              <div class="ws-perso-preview" :data-heading-case="option.value">
+                <span class="ws-perso-preview__h">{{ option.value === 'upper' ? 'ABOUT US' : 'About us' }}</span>
+              </div>
+              <div class="ws-image-style__meta">
+                <div class="ws-image-style__name">
+                  {{ option.label }}
+                  <span v-if="headingCase === option.value" class="ws-image-style__pill">Selected</span>
+                </div>
+                <div class="ws-image-style__sub">{{ option.sub }}</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Brief 154: Layout personality ──────────────────────────
+           Section density + card direction. Structural tokens — need
+           blocks to consume them (brief 154 §4). Tile pickers here are
+           wired to local state; backend persistence covers the data
+           model and PageRenderer will emit --section-density /
+           --card-direction once blocks are swept. -->
+      <div class="ws-card">
+        <div class="ws-card__eyebrow">Layout personality</div>
+        <p class="ws-image-style__lede">
+          How sections breathe and how cards arrange themselves. These tokens change the structural feel of the site, not just the colour.
+        </p>
+        <div class="ws-perso-block">
+          <div class="ws-perso-block__title">Section density</div>
+          <div class="ws-image-style__grid">
+            <button
+              v-for="option in sectionDensityOptions"
+              :key="option.value"
+              type="button"
+              class="ws-image-style__card"
+              :class="{ 'is-active': sectionDensity === option.value }"
+              @click="sectionDensity = option.value"
+            >
+              <div class="ws-perso-preview ws-perso-preview--density" :data-density="option.value">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="ws-image-style__meta">
+                <div class="ws-image-style__name">
+                  {{ option.label }}
+                  <span v-if="sectionDensity === option.value" class="ws-image-style__pill">Selected</span>
+                </div>
+                <div class="ws-image-style__sub">{{ option.sub }}</div>
+              </div>
+            </button>
+          </div>
+        </div>
+        <div class="ws-perso-block">
+          <div class="ws-perso-block__title">Card direction</div>
+          <div class="ws-image-style__grid">
+            <button
+              v-for="option in cardDirectionOptions"
+              :key="option.value"
+              type="button"
+              class="ws-image-style__card"
+              :class="{ 'is-active': cardDirection === option.value }"
+              @click="cardDirection = option.value"
+            >
+              <div class="ws-perso-preview ws-perso-preview--card" :data-dir="option.value">
+                <div class="ws-perso-preview__img"></div>
+                <div class="ws-perso-preview__txt">
+                  <span></span><span></span>
+                </div>
+              </div>
+              <div class="ws-image-style__meta">
+                <div class="ws-image-style__name">
+                  {{ option.label }}
+                  <span v-if="cardDirection === option.value" class="ws-image-style__pill">Selected</span>
+                </div>
+                <div class="ws-image-style__sub">{{ option.sub }}</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Brief 154: Save as custom theme ─────────────────────────
+           Current token bundle becomes a named preset that appears in
+           the preset grid alongside Torny's. Local state until backend
+           ships the custom-themes list (brief 154 §3). -->
+      <div class="ws-card">
+        <div class="ws-card__eyebrow">Save as custom theme</div>
+        <p class="ws-image-style__lede">
+          Lock the current colours, typography, and layout as your own named theme. It'll appear in the preset grid above so you can switch back any time — or build another look on top.
+        </p>
+        <div class="ws-custom-theme__row">
+          <input
+            v-model="customThemeName"
+            type="text"
+            placeholder="e.g. Our 1945 Classic"
+            maxlength="60"
+            class="ws-custom-theme__name"
+            @keyup.enter="saveCustomTheme"
+          />
+          <button
+            type="button"
+            class="ws-btn ws-btn--primary"
+            :disabled="!customThemeName.trim() || customThemeSaving"
+            @click="saveCustomTheme"
+          >
+            <CrmSpinner v-if="customThemeSaving" size="sm" label="Saving" />
+            <span>{{ customThemeSaving ? 'Saving…' : 'Save theme' }}</span>
+          </button>
+        </div>
+        <div v-if="savedCustomThemes.length > 0" class="ws-custom-theme__list">
+          <div
+            v-for="t in savedCustomThemes"
+            :key="t.slug"
+            class="ws-custom-theme__chip"
+          >
+            <span class="ws-custom-theme__chip-name">{{ t.name }}</span>
+            <button
+              type="button"
+              class="ws-custom-theme__chip-remove"
+              :aria-label="`Delete ${t.name}`"
+              @click="deleteCustomTheme(t.slug)"
+            >×</button>
+          </div>
         </div>
       </div>
     </template>
@@ -2475,6 +2715,119 @@ function dnsCheckKind(key: string): string {
 .ws-image-style__sub { font-family: var(--font-body); font-size: 11.5px; color: var(--color-fog); line-height: 1.5; }
 @media (max-width: 720px) {
   .ws-image-style__grid { grid-template-columns: 1fr; }
+}
+
+/* ── Brief 154: personality tile pickers + preview previews ───── */
+.ws-perso-block { margin-top: 14px; }
+.ws-perso-block:first-of-type { margin-top: 0; }
+.ws-perso-block__title { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-fog); font-weight: 700; margin-bottom: 8px; }
+
+.ws-perso-preview {
+  display: flex; align-items: center; justify-content: center;
+  gap: 6px; padding: 18px 14px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-hairline);
+  min-height: 92px;
+  color: var(--color-ink);
+}
+.ws-perso-preview__h {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+.ws-perso-preview__b {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--color-fog);
+}
+.ws-perso-preview[data-type-scale="compact"]  .ws-perso-preview__h { font-size: 28px; }
+.ws-perso-preview[data-type-scale="standard"] .ws-perso-preview__h { font-size: 36px; }
+.ws-perso-preview[data-type-scale="display"]  .ws-perso-preview__h { font-size: 48px; letter-spacing: -0.02em; }
+
+.ws-perso-preview[data-heading-case="upper"]    .ws-perso-preview__h { font-size: 20px; letter-spacing: 0.12em; }
+.ws-perso-preview[data-heading-case="sentence"] .ws-perso-preview__h { font-size: 22px; letter-spacing: -0.01em; }
+
+.ws-perso-preview--density { flex-direction: column; align-items: stretch; gap: 0; padding: 14px; }
+.ws-perso-preview--density span {
+  display: block;
+  background: var(--color-mute);
+  border-radius: 3px;
+  height: 10px;
+}
+.ws-perso-preview--density[data-density="tight"]    span + span { margin-top: 6px; }
+.ws-perso-preview--density[data-density="standard"] span + span { margin-top: 12px; }
+.ws-perso-preview--density[data-density="airy"]     span + span { margin-top: 20px; }
+
+.ws-perso-preview--card { display: flex; padding: 14px; gap: 10px; min-height: 96px; }
+.ws-perso-preview--card[data-dir="column"] { flex-direction: column; align-items: stretch; }
+.ws-perso-preview--card[data-dir="row"] { flex-direction: row; align-items: center; }
+.ws-perso-preview__img {
+  flex: 0 0 auto;
+  background: var(--color-mute);
+  border-radius: 6px;
+}
+.ws-perso-preview--card[data-dir="column"] .ws-perso-preview__img { height: 32px; }
+.ws-perso-preview--card[data-dir="row"] .ws-perso-preview__img { width: 44px; height: 44px; }
+.ws-perso-preview__txt { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.ws-perso-preview__txt span {
+  display: block;
+  background: var(--color-mute);
+  border-radius: 3px;
+  height: 6px;
+}
+.ws-perso-preview__txt span:first-child { width: 72%; }
+.ws-perso-preview__txt span:last-child { width: 45%; }
+
+/* ── Brief 154: save-as-custom-theme card ───────────────────── */
+.ws-custom-theme__row {
+  display: flex; gap: 10px; align-items: stretch;
+  margin-bottom: 10px;
+}
+.ws-custom-theme__name {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-ink);
+  background: #fff;
+}
+.ws-custom-theme__name:focus {
+  outline: none;
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 20%, transparent);
+}
+.ws-custom-theme__list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.ws-custom-theme__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-ink);
+}
+.ws-custom-theme__chip-name { font-weight: 600; }
+.ws-custom-theme__chip-remove {
+  background: transparent;
+  border: 0;
+  width: 22px; height: 22px;
+  border-radius: 999px;
+  color: var(--color-fog);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ws-custom-theme__chip-remove:hover {
+  background: rgba(220, 47, 59, 0.10);
+  color: var(--color-danger, #DC2F3B);
 }
 
 .ws-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }

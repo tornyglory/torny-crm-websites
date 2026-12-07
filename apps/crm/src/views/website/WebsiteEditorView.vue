@@ -107,7 +107,7 @@ const onboarding = useOnboardingStore()
 type PageSlug = string
 type SystemPageSlug = 'home' | 'about' | 'membership' | 'events' | 'honour-board' | 'contact'
 const SYSTEM_PAGE_SLUGS: SystemPageSlug[] = ['home', 'about', 'membership', 'events', 'honour-board', 'contact']
-const SETTINGS_SLUGS: WebsiteSettingsSection[] = ['navigation', 'brand', 'seo', 'domain', 'forms', 'analytics']
+const SETTINGS_SLUGS: WebsiteSettingsSection[] = ['navigation', 'brand', 'themes', 'seo', 'domain', 'forms', 'analytics']
 type Section = PageSlug | WebsiteSettingsSection
 
 const pagesStore = usePagesStore()
@@ -145,6 +145,7 @@ function pageSubtitle(slug: PageSlug): string {
 const SETTINGS_LABELS: Record<WebsiteSettingsSection, string> = {
   navigation: 'Navigation',
   brand: 'Brand',
+  themes: 'Themes',
   seo: 'SEO',
   domain: 'Domain',
   forms: 'Forms',
@@ -152,7 +153,8 @@ const SETTINGS_LABELS: Record<WebsiteSettingsSection, string> = {
 }
 const SETTINGS_SUBTITLES: Record<WebsiteSettingsSection, string> = {
   navigation: 'Header + footer layout and links. Same on every page.',
-  brand: 'Logo, favicon, colours, and typography.',
+  brand: 'Logo, favicon, and header display — your club identity.',
+  themes: 'Colours, typography, layout personality — the look of your site.',
   seo: 'Meta title, description, share card, search visibility.',
   domain: 'Custom domain, DNS records, fallback subdomain.',
   forms: 'Contact form, membership application, RSVPs.',

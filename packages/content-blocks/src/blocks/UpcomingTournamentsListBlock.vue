@@ -66,14 +66,41 @@ async function load() {
   }
   loading.value = true
   try {
-    const res: PublicTournamentsListResponse = await tournaments.publicList({
+    // Two-tier fetch to avoid the "No open tournaments" dead-end state
+    // when a club has tournaments on the calendar but none are actively
+    // taking entries right now (common for clubs with annual flagship
+    // events, pennant seasons, etc.).
+    //
+    //   1. Prefer tournaments with open entries, sorted by soonest to
+    //      close — these are the most actionable ("enter before X").
+    //   2. If that returns zero (for this club if scoped, or globally
+    //      if network), widen to any status and sort by nearest start.
+    //      Still better than an empty state; cards can show "Entries
+    //      coming soon" / "Starts in N days" status copy.
+    let list: PublicTournamentsListResponse['tournaments'] = []
+    const openRes = await tournaments.publicList({
       open_only: true,
       limit: 20,
       sort: 'entries_close_asc',
     })
-    let list = res.tournaments
+    list = openRes.tournaments
     if (props.scope === 'club' && clubSlug.value) {
       list = list.filter((t) => t.club.slug === clubSlug.value)
+    }
+    if (list.length === 0) {
+      const widenedRes = await tournaments.publicList({
+        open_only: false,
+        limit: 20,
+        sort: 'starts_asc',
+      })
+      list = widenedRes.tournaments
+      if (props.scope === 'club' && clubSlug.value) {
+        list = list.filter((t) => t.club.slug === clubSlug.value)
+      }
+      // Drop tournaments that have already started — "upcoming" shouldn't
+      // feature anything running or finished.
+      const nowIso = new Date().toISOString()
+      list = list.filter((t) => !t.starts_at || t.starts_at >= nowIso)
     }
     results.value = list.slice(0, props.limit)
   } catch {

@@ -4391,16 +4391,37 @@ const lastSavedLabel = computed(() => {
             </label>
             <div v-for="(col, ci) in (selectedBlock!.props as TwoColumnProps).columns" :key="ci" class="field__group">
               <div class="field__group-title">Column {{ ci + 1 }}</div>
-              <input v-model="col.eyebrow" placeholder="Eyebrow" type="text" />
-              <input v-model="col.heading" placeholder="Heading" type="text" />
-              <textarea
+              <label class="field">
+                <span class="field__label">Eyebrow</span>
+                <input v-model="col.eyebrow" type="text" placeholder="e.g. All-weather stadium" />
+              </label>
+              <label class="field">
+                <span class="field__label">Heading</span>
+                <input v-model="col.heading" type="text" placeholder="e.g. Indoor Arena" />
+              </label>
+              <label
                 v-for="(_, pi) in col.bodyParagraphs ?? []"
                 :key="pi"
-                v-model="col.bodyParagraphs![pi]"
-                placeholder="Paragraph"
-                rows="3"
-              />
-              <button type="button" class="gallery-add" @click="(col.bodyParagraphs ??= []).push('')">+ Paragraph</button>
+                class="field"
+              >
+                <span class="field__label">Paragraph {{ pi + 1 }}</span>
+                <textarea
+                  v-model="col.bodyParagraphs![pi]"
+                  placeholder="Write a short paragraph."
+                  rows="3"
+                />
+                <button
+                  v-if="(col.bodyParagraphs?.length ?? 0) > 1"
+                  type="button"
+                  class="gallery-item__remove"
+                  @click="col.bodyParagraphs!.splice(pi, 1)"
+                >Remove</button>
+              </label>
+              <button
+                type="button"
+                class="gallery-add"
+                @click="(col.bodyParagraphs ??= []).push('')"
+              >+ Add paragraph</button>
             </div>
           </template>
 

@@ -183,10 +183,47 @@ const venueDisabled = computed<boolean>(() =>
   props.bookingsPaused === true || fetched.value?.isActive === false,
 )
 const pausedTitle = computed<string>(() => (props.pausedTitle?.trim() || 'Temporarily unavailable'))
+/** Prefer the admin-configured hostPhone for this block; fall back to
+ *  the club's canonical contact phone from /site.contact. Lets the
+ *  paused message show a real number even when a block doesn't have
+ *  a host configured. */
+const pausedPhone = computed<string>(() => {
+  const host = (props.hostPhone ?? '').trim()
+  if (host) return host
+  return (ctx.value?.contact?.phone ?? '').trim()
+})
+const pausedEmail = computed<string>(() => (ctx.value?.contact?.email ?? '').trim())
+/** Phone/email bodies rendered in the paused card. `pausedPhoneHref`
+ *  strips non-digit/plus characters so "+64 4 555 1234" becomes a
+ *  dialable `tel:+6445551234`. */
+const pausedPhoneHref = computed<string>(() => {
+  const s = pausedPhone.value.replace(/[^\d+]/g, '')
+  return s ? `tel:${s}` : ''
+})
+const pausedEmailHref = computed<string>(() => (pausedEmail.value ? `mailto:${pausedEmail.value}` : ''))
+
+/** Default paused copy when the admin hasn't authored their own. Uses
+ *  phone + email from /site.contact so clubs get a sensible default
+ *  without per-block configuration. */
 const pausedBody = computed<string>(() => {
-  const raw = props.pausedMessage?.trim() || "We've paused new venue bookings for now. Check back soon."
-  const phone = (props.hostPhone ?? '').trim()
-  return phone ? raw.replace('{phone}', phone) : raw.replace('{phone}', '').trim()
+  const phone = pausedPhone.value
+  const email = pausedEmail.value
+  if (props.pausedMessage?.trim()) {
+    // Admin override — substitute both tokens and clean up dangling
+    // punctuation when either side is missing.
+    return props.pausedMessage
+      .trim()
+      .replace('{phone}', phone)
+      .replace('{email}', email)
+      .replace(/\s+\./g, '.')
+      .trim()
+  }
+  // Default: friendly, action-oriented. Degrades gracefully when the
+  // club has set one, none, or both contact fields.
+  if (phone && email) return `We're not taking bookings via the website at the moment. Please call the club on ${phone} or email ${email}.`
+  if (phone) return `We're not taking bookings via the website at the moment. Please call the club on ${phone}.`
+  if (email) return `We're not taking bookings via the website at the moment. Please email ${email}.`
+  return "We're not taking bookings via the website at the moment. Check back soon."
 })
 
 // ── Package / step state ──────────────────────────────────────
@@ -752,6 +789,10 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
       <div class="vb__disabled-eyebrow">Venue hire</div>
       <h1 class="vb__disabled-title">{{ pausedTitle }}</h1>
       <p class="vb__disabled-sub">{{ pausedBody }}</p>
+      <div v-if="pausedPhoneHref || pausedEmailHref" class="vb__disabled-actions">
+        <a v-if="pausedPhoneHref" :href="pausedPhoneHref" class="vb__disabled-action">Call {{ pausedPhone }}</a>
+        <a v-if="pausedEmailHref" :href="pausedEmailHref" class="vb__disabled-action vb__disabled-action--ghost">Email {{ pausedEmail }}</a>
+      </div>
     </div>
 
     <template v-else>
@@ -1173,6 +1214,24 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 .vb__disabled-eyebrow { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(0,0,0,0.5); margin-bottom: 10px; }
 .vb__disabled-title { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 10px; color: #1C1C19; }
 .vb__disabled-sub { font-family: var(--font-body); font-size: 15px; color: rgba(0,0,0,0.6); margin: 0; max-width: 480px; margin-left: auto; margin-right: auto; line-height: 1.5; }
+.vb__disabled-actions { display: inline-flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; justify-content: center; }
+.vb__disabled-action {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 20px;
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+  border-radius: var(--btn-radius, var(--radius-pill, 999px));
+  font-family: var(--font-body); font-size: 14px; font-weight: 600;
+  text-decoration: none;
+  transition: filter 150ms ease, transform 150ms ease;
+}
+.vb__disabled-action:hover { filter: brightness(0.95); transform: translateY(-1px); }
+.vb__disabled-action--ghost {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+.vb__disabled-action--ghost:hover { background: var(--surface-raised); filter: none; }
 .vb__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: row; align-items: center; gap: 12px; }
 .vb__step { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-body); font-size: 14px; color: var(--text-muted); }
 .vb__step--active { color: var(--text-primary); font-weight: 600; }

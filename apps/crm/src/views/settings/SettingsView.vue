@@ -976,7 +976,7 @@ function currentProfileSnapshot(): ClubProfilePatch {
     year_founded:         parseYearFounded(onboarding.data.yearFounded),
     legal_name:           clubExtra.value.legalName.trim() || null,
     incorporation_number: clubExtra.value.incorporationNumber.trim() || null,
-    time_zone:            clubExtra.value.timeZone.trim() || null,
+    timezone:             clubExtra.value.timeZone.trim() || null,
     email:                (onboarding.data.email ?? '').trim() || null,
     phone:                (onboarding.data.phone ?? '').trim() || null,
     address:              (onboarding.data.address ?? '').trim() || null,
@@ -1009,7 +1009,7 @@ function buildProfilePatch(): ClubProfilePatch {
   const patch: ClubProfilePatch = {}
   const keys: (keyof ClubProfilePatch)[] = [
     'name', 'tagline', 'short_description', 'year_founded',
-    'legal_name', 'incorporation_number', 'time_zone',
+    'legal_name', 'incorporation_number', 'timezone',
     'email', 'phone', 'address', 'google_maps_url',
     'latitude', 'longitude',
   ]
@@ -1037,7 +1037,7 @@ function clubProfileErrorCopy(code: ClubProfileErrorCode | string): string {
     case 'year_founded_out_of_range':    return 'Founding year must be between 1800 and now.'
     case 'legal_name_too_long':          return 'Legal name is too long.'
     case 'incorporation_number_too_long': return 'Incorporation number is too long.'
-    case 'time_zone_invalid':            return 'That isn\'t a valid time zone (try "Pacific/Auckland").'
+    case 'timezone_invalid':             return 'That isn\'t a valid timezone (try "Pacific/Auckland").'
     case 'email_invalid':                return 'That doesn\'t look like a valid email address.'
     case 'phone_too_long':               return 'Phone number is too long.'
     case 'address_too_long':             return 'Address is too long.'
@@ -1083,7 +1083,7 @@ async function saveClubProfile() {
       year_founded: res.year_founded,
       legal_name: res.legal_name,
       incorporation_number: res.incorporation_number,
-      time_zone: res.time_zone,
+      timezone: res.timezone,
       email: res.email,
       phone: res.phone,
       address: res.address,

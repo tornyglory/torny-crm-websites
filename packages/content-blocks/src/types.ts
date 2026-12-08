@@ -38,6 +38,7 @@ export type BlockType =
   | 'customAi'
   | 'reviews'
   | 'clubPillars'
+  | 'openingHours'
 
 export interface BlockBase<T extends BlockType, P> {
   id: string
@@ -630,6 +631,20 @@ export interface VenueBookingProps {
   /** Copy under the confirmation hero. `{host}` is substituted for the
    *  configured hostName. */
   confirmationSubtitle?: string
+  /** Per-block pause switch — when true, the wizard renders the
+   *  "bookings paused" card instead of the 3-step flow. OR'd with the
+   *  server-side `venue_packages_settings.is_active` flag (Venue
+   *  packages → Settings), so turning off either one pauses this
+   *  block. Lets admins pause one page (e.g. a function-hire page
+   *  during renovation) without affecting the rest of the site.
+   *  Default false. */
+  bookingsPaused?: boolean
+  /** Title shown on the paused card. Defaults to "Temporarily unavailable". */
+  pausedTitle?: string
+  /** Body copy on the paused card. Defaults to "We've paused new venue
+   *  bookings for now. Check back soon." A `{phone}` token (if present)
+   *  is replaced with `hostPhone`. */
+  pausedMessage?: string
 }
 
 export interface GalleryImage {
@@ -865,6 +880,66 @@ export interface ContactFormProps {
   messageMaxLength?: number
   /** URL of the privacy document. Empty = no link rendered next to the consent copy. */
   privacyHref?: string
+}
+
+/** A single day row admins can override. Omitted days fall back to
+ *  `BlockContext.hours`. Shape mirrors `/site.hours` 1:1 so the merge
+ *  is trivial (non-null override row wins, else club row). `open` /
+ *  `close` are `HH:MM` strings; `"00:00"` on `close` normalises to
+ *  end-of-day (midnight rollover) in the renderer. */
+export interface OpeningHoursOverrideRow {
+  day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
+  is_open: boolean
+  open: string | null
+  close: string | null
+}
+
+/** Opening-hours + contact editorial block — paired display of the club's
+ *  trading hours and street address. Reads `ctx.contact` and `ctx.hours`
+ *  by default (no backend work required — brief 41 contact + brief 44 hours
+ *  already expose them). Admin overrides are additive: every content string
+ *  is independently overrideable so a club can brand the CTA ("Call the
+ *  pro shop") without rewriting every row. See Paper · "Trading Hours +
+ *  Contact · Desktop" for the layout. */
+export interface OpeningHoursProps {
+  /** Brief 154 — per-block light/dark mode. 'dark' flips the block's
+   *  surface tokens so the whole subtree renders on an ink panel. */
+  tone?: 'light' | 'dark'
+  /** Which light-mode surface token the block paints on. Orthogonal to
+   *  tone — tone flips light↔dark; background picks page white vs. raised
+   *  off-white. */
+  background?: 'ground' | 'surface'
+  /** Shared section-heading scale. */
+  headingSize?: SectionHeadingSize
+  eyebrow?: string
+  heading?: string
+  description?: string
+  /** Label for the primary CTA — defaults to formatted ctx.contact.phone. */
+  phoneLabel?: string
+  /** CTA href — defaults to `tel:` of ctx.contact.phone. Admin can
+   *  override to a bookings URL. */
+  phoneHref?: string
+  /** Hour-of-day format for the hours table + "open now" copy. Default
+   *  `'12h'` (e.g. "10 PM", "5:30 PM"); `'24h'` renders "22:00". */
+  hourFormat?: '12h' | '24h'
+  /** Hide the "Open now / Closed" live chip even when hours data is
+   *  available. Default false. */
+  hideStatus?: boolean
+  /** Hide the Email contact card. Default false. */
+  hideEmail?: boolean
+  /** Hide the Find us address card. Default false. */
+  hideAddress?: boolean
+  /** Admin-provided overrides for the 7-day rows. Omit a day = fall
+   *  back to ctx.hours. Shape mirrors `/site.hours` 1:1. */
+  hoursOverride?: OpeningHoursOverrideRow[]
+  /** Admin override for the find-us address card. Omit = fall back to
+   *  ctx.contact.address (split by \n). */
+  addressLines?: string[]
+  /** Admin override for the email card. Defaults to ctx.contact.email. */
+  emailLabel?: string
+  emailHref?: string
+  /** Small line under the email — e.g. "Replies within one business day." */
+  emailFootnote?: string
 }
 
 export interface MembershipCtaProps {
@@ -1148,6 +1223,7 @@ export type Block =
   | BlockBase<'customAi', CustomAiProps>
   | BlockBase<'reviews', ReviewsProps>
   | BlockBase<'clubPillars', ClubPillarsProps>
+  | BlockBase<'openingHours', OpeningHoursProps>
 
 /**
  * Shape data-hydrated blocks (eventList, honourBoard) inject at render time.
@@ -1248,6 +1324,12 @@ export interface BlockContext {
     open: string | null
     close: string | null
   }>
+  /** Brief 155 §3 — club wall-clock timezone (IANA identifier, e.g.
+   *  `"Pacific/Auckland"`). Always a string on live sites; may be null
+   *  in CRM-preview contexts. Blocks that need wall-clock awareness
+   *  (OpeningHoursBlock's live chip) pass this to
+   *  `Intl.DateTimeFormat` with a try/catch fallback to local tz. */
+  timezone?: string | null
   honourEntries?: Array<{
     category_slug: string
     category_name: string

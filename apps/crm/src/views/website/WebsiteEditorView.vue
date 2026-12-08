@@ -92,6 +92,7 @@ import type {
   DividerProps,
   CustomAiProps,
   ClubPillarsProps,
+  OpeningHoursProps,
 } from '@torny/content-blocks'
 
 const route = useRoute()
@@ -382,6 +383,18 @@ const EDITORIAL_PALETTE = [
     defaults: () => featureGridDefault() },
   { type: 'faqAccordion' as const, label: 'FAQ', hint: 'Expandable question rows', icon: '?',
     defaults: () => faqAccordionDefault() },
+  { type: 'openingHours' as const, label: 'Opening hours + contact', hint: 'Trading hours table, address, email, phone CTA — reads live hours + contact', icon: '◷',
+    defaults: (): OpeningHoursProps => ({
+      eyebrow: 'VISIT THE CLUB',
+      heading: "We're open — come on down.",
+      description:
+        "Trading hours below, address next door, and a phone that a human actually answers. Whatever you need — a visit, a booking, a question — this is where to start.",
+      hourFormat: '12h',
+      hideStatus: false,
+      hideEmail: false,
+      hideAddress: false,
+      emailFootnote: 'Replies within one business day.',
+    }) },
   { type: 'bistroMenu' as const, label: 'Bistro menu', hint: 'Downloadable PDFs with hours + booking CTA', icon: '◫',
     defaults: (): BistroMenuProps => ({
       eyebrow: 'BISTRO · OPEN WED–SUN',
@@ -915,6 +928,7 @@ const BLOCK_LABEL: Record<BlockType, string> = {
   customAi: 'Custom · AI',
   reviews: 'Reviews',
   clubPillars: 'Club pillars',
+  openingHours: 'Opening hours + contact',
 }
 
 // ── Seed layouts (per page) ───────────────────────────────
@@ -1754,6 +1768,7 @@ function blockSummary(block: Block): string {
     case 'twoColumn':     return (block.props as TwoColumnProps).heading || 'Two-column text'
     case 'divider':       return `Divider · ${(block.props as DividerProps).variant ?? 'hairline'}`
     case 'reviews':       return (block.props as ReviewsProps).heading || `${(block.props as ReviewsProps).reviews.length} reviews`
+    case 'openingHours':  return (block.props as OpeningHoursProps).heading || 'Opening hours + contact'
     default:              return ''
   }
 }
@@ -3679,6 +3694,32 @@ const lastSavedLabel = computed(() => {
               </select>
               <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
             </label>
+
+            <div class="field__group">
+              <div class="field__group-title">Booking status</div>
+              <label class="switch-row">
+                <div>
+                  <div class="switch-row__label">Pause bookings on this block</div>
+                  <div class="switch-row__hint">Replaces the 3-step wizard with a "temporarily unavailable" card. Only affects <strong>this block</strong> — the global switch lives in <RouterLink to="/crm/venue-packages/settings">Venue packages → Settings</RouterLink>. Either one being off pauses this block.</div>
+                </div>
+                <button
+                  type="button"
+                  class="switch"
+                  :class="{ 'is-on': (selectedBlock.props as VenueBookingProps).bookingsPaused === true }"
+                  @click="(selectedBlock.props as VenueBookingProps).bookingsPaused = !((selectedBlock.props as VenueBookingProps).bookingsPaused === true)"
+                ><span class="switch__knob" /></button>
+              </label>
+              <label class="field" v-if="(selectedBlock.props as VenueBookingProps).bookingsPaused === true">
+                <span class="field__label">Paused title</span>
+                <input v-model="(selectedBlock.props as VenueBookingProps).pausedTitle" type="text" placeholder="Temporarily unavailable" />
+              </label>
+              <label class="field" v-if="(selectedBlock.props as VenueBookingProps).bookingsPaused === true">
+                <span class="field__label">Paused message</span>
+                <textarea v-model="(selectedBlock.props as VenueBookingProps).pausedMessage" rows="3" placeholder="We've paused new venue bookings for now. Check back soon." />
+                <span class="field__hint">Use <code>{phone}</code> to insert your host phone (set below).</span>
+              </label>
+            </div>
+
             <label class="field">
               <span class="field__label">Eyebrow</span>
               <input v-model="(selectedBlock.props as VenueBookingProps).eyebrow" type="text" placeholder="VENUE HIRE" />
@@ -4813,6 +4854,210 @@ const lastSavedLabel = computed(() => {
                   </label>
                 </div>
               </div>
+            </div>
+          </template>
+
+          <!-- Opening hours + contact -->
+          <template v-else-if="selectedBlock.type === 'openingHours'">
+            <p class="field__group-title" style="margin-top:0">Opening hours + contact</p>
+            <p class="field__hint" style="margin: 0 0 12px">
+              Shows your trading hours table, address, email, and phone CTA. Reads live data from <strong>Settings → Opening hours</strong> and <strong>Settings → Contact</strong> — the overrides below only kick in when you fill them.
+            </p>
+
+            <label class="field">
+              <span class="field__label">Tone</span>
+              <select v-model="(selectedBlock.props as OpeningHoursProps).tone">
+                <option value="light">Light panel</option>
+                <option value="dark">Dark panel</option>
+              </select>
+              <span class="field__hint">Flips the block's surface colours. Accent + typography stay the same.</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Background</span>
+              <select v-model="(selectedBlock.props as OpeningHoursProps).background">
+                <option value="ground">Page background</option>
+                <option value="surface">Subtle panel</option>
+              </select>
+              <span class="field__hint">Picks which light-mode surface token this block paints on. Dark tone overrides.</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Heading size</span>
+              <select v-model="(selectedBlock.props as OpeningHoursProps).headingSize">
+                <option :value="undefined">Default (medium)</option>
+                <option value="sm">Small — 48 → 32</option>
+                <option value="md">Medium — 72 → 40</option>
+                <option value="lg">Large — 88 → 44</option>
+                <option value="xl">Extra large — 112 → 48</option>
+              </select>
+              <span class="field__hint">Scales down smoothly on tablet &amp; mobile. Theme type-scale biases on top.</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Eyebrow</span>
+              <input v-model="(selectedBlock.props as OpeningHoursProps).eyebrow" type="text" placeholder="VISIT THE CLUB" />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Heading</span>
+              <input v-model="(selectedBlock.props as OpeningHoursProps).heading" type="text" placeholder="We're open — come on down." />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Description</span>
+              <textarea v-model="(selectedBlock.props as OpeningHoursProps).description" rows="3" placeholder="One short paragraph under the heading." />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Hour format</span>
+              <select v-model="(selectedBlock.props as OpeningHoursProps).hourFormat">
+                <option value="12h">12-hour — e.g. "10 PM", "5:30 PM"</option>
+                <option value="24h">24-hour — e.g. "22:00", "17:30"</option>
+              </select>
+              <span class="field__hint">Applies to the hours table AND the "Open now" chip.</span>
+            </label>
+
+            <label class="switch-row">
+              <div>
+                <div class="switch-row__label">Hide "Open now" status chip</div>
+                <div class="switch-row__hint">Live status computed from your hours. Hide it if you'd rather the block stay quiet.</div>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                :class="{ 'is-on': (selectedBlock.props as OpeningHoursProps).hideStatus === true }"
+                @click="(selectedBlock.props as OpeningHoursProps).hideStatus = !((selectedBlock.props as OpeningHoursProps).hideStatus === true)"
+              ><span class="switch__knob" /></button>
+            </label>
+
+            <label class="switch-row">
+              <div>
+                <div class="switch-row__label">Hide email card</div>
+                <div class="switch-row__hint">The right-column Email contact tile.</div>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                :class="{ 'is-on': (selectedBlock.props as OpeningHoursProps).hideEmail === true }"
+                @click="(selectedBlock.props as OpeningHoursProps).hideEmail = !((selectedBlock.props as OpeningHoursProps).hideEmail === true)"
+              ><span class="switch__knob" /></button>
+            </label>
+
+            <label class="switch-row">
+              <div>
+                <div class="switch-row__label">Hide find-us card</div>
+                <div class="switch-row__hint">The right-column address tile.</div>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                :class="{ 'is-on': (selectedBlock.props as OpeningHoursProps).hideAddress === true }"
+                @click="(selectedBlock.props as OpeningHoursProps).hideAddress = !((selectedBlock.props as OpeningHoursProps).hideAddress === true)"
+              ><span class="switch__knob" /></button>
+            </label>
+
+            <div class="field__group-title" style="margin-top: 20px">Phone CTA</div>
+            <label class="field">
+              <span class="field__label">Phone label</span>
+              <input v-model="(selectedBlock.props as OpeningHoursProps).phoneLabel" type="text" placeholder="Defaults to your Settings phone number" />
+              <span class="field__hint">Leave blank to use the number from Settings → Contact.</span>
+            </label>
+            <label class="field">
+              <span class="field__label">Phone link</span>
+              <input v-model="(selectedBlock.props as OpeningHoursProps).phoneHref" type="text" placeholder="tel:+6445551234 — or a bookings URL" />
+              <span class="field__hint">Leave blank to auto-build a <code>tel:</code> link from the Settings phone.</span>
+            </label>
+
+            <div class="field__group-title" style="margin-top: 20px">Email card</div>
+            <label class="field">
+              <span class="field__label">Email label</span>
+              <input v-model="(selectedBlock.props as OpeningHoursProps).emailLabel" type="text" placeholder="Defaults to your Settings email" />
+            </label>
+            <label class="field">
+              <span class="field__label">Email link</span>
+              <input v-model="(selectedBlock.props as OpeningHoursProps).emailHref" type="text" placeholder="Auto mailto: from your Settings email" />
+            </label>
+            <label class="field">
+              <span class="field__label">Email footnote</span>
+              <input v-model="(selectedBlock.props as OpeningHoursProps).emailFootnote" type="text" placeholder="Replies within one business day." />
+              <span class="field__hint">Small line under the email. Leave blank to hide.</span>
+            </label>
+
+            <div class="field__group-title" style="margin-top: 20px">Find us — address override</div>
+            <label class="field">
+              <span class="field__label">Address lines (one per line)</span>
+              <textarea
+                :value="((selectedBlock.props as OpeningHoursProps).addressLines ?? []).join('\n')"
+                @input="(selectedBlock!.props as OpeningHoursProps).addressLines = ($event.target as HTMLTextAreaElement).value.split('\n').map((l) => l.trim()).filter(Boolean)"
+                rows="4"
+                placeholder="Leave empty to use your Settings address."
+              />
+              <span class="field__hint">Each new line becomes one row in the card. Blank falls back to Settings.</span>
+            </label>
+
+            <div class="field__group-title" style="margin-top: 20px">Trading hours override</div>
+            <span class="field__hint" style="display:block; margin-bottom: 10px">
+              By default the block reads your Settings → Opening hours. Add rows here to override specific days — e.g. "Closed for Waitangi Day" during a holiday week. These overrides apply <strong>only to this block</strong> — the canonical hours stay in Settings → Contact. Clear this list to go back to live data.
+            </span>
+            <div class="field">
+              <div v-for="(row, ri) in ((selectedBlock.props as OpeningHoursProps).hoursOverride ?? [])" :key="ri" class="gallery-item">
+                <div class="gallery-item__row">
+                  <select
+                    :value="row.day"
+                    @change="row.day = ($event.target as HTMLSelectElement).value as 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'"
+                    style="flex: 1.3;"
+                  >
+                    <option value="mon">Monday</option>
+                    <option value="tue">Tuesday</option>
+                    <option value="wed">Wednesday</option>
+                    <option value="thu">Thursday</option>
+                    <option value="fri">Friday</option>
+                    <option value="sat">Saturday</option>
+                    <option value="sun">Sunday</option>
+                  </select>
+                  <label class="switch-row" style="flex: 1; margin: 0; padding: 0; border: 0;">
+                    <div>
+                      <div class="switch-row__label" style="font-size: 12px;">Open</div>
+                    </div>
+                    <button
+                      type="button"
+                      class="switch"
+                      :class="{ 'is-on': row.is_open === true }"
+                      @click="row.is_open = !row.is_open"
+                    ><span class="switch__knob" /></button>
+                  </label>
+                </div>
+                <div class="gallery-item__row">
+                  <input
+                    :value="row.open ?? ''"
+                    @input="row.open = ($event.target as HTMLInputElement).value || null"
+                    placeholder="Open HH:MM (e.g. 11:00)"
+                    type="text"
+                    class="gallery-item__alt"
+                    :disabled="row.is_open === false"
+                    style="flex: 1;"
+                  />
+                  <input
+                    :value="row.close ?? ''"
+                    @input="row.close = ($event.target as HTMLInputElement).value || null"
+                    placeholder="Close HH:MM (e.g. 22:00)"
+                    type="text"
+                    class="gallery-item__alt"
+                    :disabled="row.is_open === false"
+                    style="flex: 1;"
+                  />
+                </div>
+                <button type="button" class="gallery-item__remove" @click="(selectedBlock!.props as OpeningHoursProps).hoursOverride?.splice(ri, 1)">Remove</button>
+              </div>
+              <button
+                type="button"
+                class="gallery-add"
+                @click="((selectedBlock!.props as OpeningHoursProps).hoursOverride = [
+                  ...((selectedBlock!.props as OpeningHoursProps).hoursOverride ?? []),
+                  { day: 'mon', is_open: true, open: '11:00', close: '22:00' },
+                ])"
+              >+ Add day override</button>
             </div>
           </template>
         </template>

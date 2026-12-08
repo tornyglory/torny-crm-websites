@@ -46,6 +46,7 @@ export { default as DividerBlock } from './blocks/DividerBlock.vue'
 export { default as CustomAiBlock } from './blocks/CustomAiBlock.vue'
 export { default as ReviewsBlock } from './blocks/ReviewsBlock.vue'
 export { default as ClubPillarsBlock } from './blocks/ClubPillarsBlock.vue'
+export { default as OpeningHoursBlock } from './blocks/OpeningHoursBlock.vue'
 
 // Site chrome — same shell on every club site, tenant data (name, logo,
 // --color-accent) plumbed via props. Clubs vary content, not chrome.

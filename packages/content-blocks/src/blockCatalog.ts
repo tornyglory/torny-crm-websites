@@ -131,6 +131,10 @@ export const BLOCK_CATALOG: Record<BlockType, BlockCatalogEntry> = {
   bistroMenu:               { type: 'bistroMenu',               category: 'commerce',    tier: 'core' },
   contactForm:              { type: 'contactForm',              category: 'commerce',    tier: 'core' },
   reviews:                  { type: 'reviews',                  category: 'commerce',    tier: 'core' },
+  // Trading hours + contact — reads ctx.contact + ctx.hours by default,
+  // so clubs get live data without admin work. Core so every club can
+  // ship a contact / visit page.
+  openingHours:             { type: 'openingHours',             category: 'commerce',    tier: 'core' },
 
   // ── Composite · Club Pillars (events + tournaments + honour board in one)
   // Core so Starter clubs can surface the cross-category homepage

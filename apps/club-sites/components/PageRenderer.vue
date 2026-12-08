@@ -272,6 +272,10 @@ provide(BLOCK_CONTEXT_KEY, computed<BlockContext>(() => ({
   firstYearDiscount: site.value?.first_year_discount ?? false,
   contact: site.value?.contact ?? undefined,
   hours: site.value?.hours ?? [],
+  // Brief 155 §3 — clubhouse wall-clock tz. Always a string on live
+  // sites (NOT NULL DEFAULT 'Pacific/Auckland' on clubs_data); keep
+  // the ?? null on the FE so pre-migration payloads still parse.
+  timezone: (site.value as { timezone?: string | null } | null)?.timezone ?? null,
   customFacets: publicFacets.value ?? [],
   joinFormSections: publicVariant.value?.join_form_sections ?? [],
   venuePackages: publicVenuePackages.value ?? [],

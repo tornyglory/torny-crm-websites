@@ -39,6 +39,7 @@ import DividerBlock from './blocks/DividerBlock.vue'
 import CustomAiBlock from './blocks/CustomAiBlock.vue'
 import ReviewsBlock from './blocks/ReviewsBlock.vue'
 import ClubPillarsBlock from './blocks/ClubPillarsBlock.vue'
+import OpeningHoursBlock from './blocks/OpeningHoursBlock.vue'
 
 defineProps<{ block: Block }>()
 </script>
@@ -79,4 +80,5 @@ defineProps<{ block: Block }>()
   <CustomAiBlock v-else-if="block.type === 'customAi'" v-bind="block.props" :block-id="block.id" />
   <ReviewsBlock v-else-if="block.type === 'reviews'" v-bind="block.props" />
   <ClubPillarsBlock v-else-if="block.type === 'clubPillars'" v-bind="block.props" />
+  <OpeningHoursBlock v-else-if="block.type === 'openingHours'" v-bind="block.props" />
 </template>

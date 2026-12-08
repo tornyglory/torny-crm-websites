@@ -271,7 +271,7 @@ export interface ClubProfile {
   year_founded: number | null
   legal_name: string | null
   incorporation_number: string | null
-  time_zone: string | null
+  timezone: string | null
   email: string | null
   phone: string | null
   address: string | null
@@ -297,7 +297,7 @@ export type ClubProfileErrorCode =
   | 'year_founded_out_of_range'
   | 'legal_name_too_long'
   | 'incorporation_number_too_long'
-  | 'time_zone_invalid'
+  | 'timezone_invalid'
   | 'email_invalid'
   | 'phone_too_long'
   | 'address_too_long'

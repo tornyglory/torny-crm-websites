@@ -169,9 +169,21 @@ const effectiveDepositPercent = computed<number>(() =>
   fetched.value?.depositPercent ?? props.depositPercent ?? 25,
 )
 
-/** When fetch succeeded and venue hire is disabled at the club level,
- *  render a "temporarily unavailable" state instead of the wizard. */
-const venueDisabled = computed<boolean>(() => fetched.value?.isActive === false)
+/** Render the "temporarily unavailable" state when EITHER the admin
+ *  has explicitly paused this block (`props.bookingsPaused`) OR the
+ *  server's global venue setting is off (`settings.is_active`). The
+ *  per-block switch lets admins pause one booking surface (e.g. a
+ *  function-hire page during renovation) without touching the global
+ *  flag in Venue packages → Settings. */
+const venueDisabled = computed<boolean>(() =>
+  props.bookingsPaused === true || fetched.value?.isActive === false,
+)
+const pausedTitle = computed<string>(() => (props.pausedTitle?.trim() || 'Temporarily unavailable'))
+const pausedBody = computed<string>(() => {
+  const raw = props.pausedMessage?.trim() || "We've paused new venue bookings for now. Check back soon."
+  const phone = (props.hostPhone ?? '').trim()
+  return phone ? raw.replace('{phone}', phone) : raw.replace('{phone}', '').trim()
+})
 
 // ── Package / step state ──────────────────────────────────────
 const currentStep = ref<1 | 2 | 3>(1)
@@ -729,18 +741,13 @@ const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 <template>
   <section class="vb" :data-block-tone="tone">
-    <!-- Venue hire paused — fetched settings say `is_active = false`.
+    <!-- Venue hire paused — either the per-block `bookingsPaused` prop
+         is on OR the server's global `settings.is_active` is false.
          Shown instead of the wizard. -->
     <div v-if="venueDisabled" class="vb__disabled">
       <div class="vb__disabled-eyebrow">Venue hire</div>
-      <h1 class="vb__disabled-title">Temporarily unavailable</h1>
-      <p class="vb__disabled-sub">
-        We've paused new venue bookings for now.
-        <template v-if="props.hostPhone">
-          Call {{ props.hostPhone }} to enquire about dates.
-        </template>
-        <template v-else>Check back soon.</template>
-      </p>
+      <h1 class="vb__disabled-title">{{ pausedTitle }}</h1>
+      <p class="vb__disabled-sub">{{ pausedBody }}</p>
     </div>
 
     <template v-else>

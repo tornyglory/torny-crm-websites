@@ -2239,6 +2239,34 @@ const lastSavedLabel = computed(() => {
               </label>
             </div>
             <div class="field__group">
+              <div class="field__group-title">
+                Stats ({{ (selectedBlock!.props as HeroProps).stats?.length ?? 0 }})
+              </div>
+              <p class="field__hint" style="margin: -4px 0 10px">
+                Short figures shown under the heading — e.g. "142 members", "4 events this week". Value on the left, label on the right.
+              </p>
+              <div
+                v-for="(s, si) in ((selectedBlock.props as HeroProps).stats ?? [])"
+                :key="si"
+                class="gallery-item"
+              >
+                <div class="gallery-item__row">
+                  <input v-model="s.value" placeholder="Value (e.g. 142)" type="text" class="gallery-item__alt" style="flex: 1;" />
+                  <input v-model="s.label" placeholder="Label (e.g. Members)" type="text" class="gallery-item__alt" style="flex: 2;" />
+                </div>
+                <button
+                  type="button"
+                  class="gallery-item__remove"
+                  @click="((selectedBlock!.props as HeroProps).stats ??= []).splice(si, 1)"
+                >Remove</button>
+              </div>
+              <button
+                type="button"
+                class="gallery-add"
+                @click="((selectedBlock!.props as HeroProps).stats ??= []).push({ value: '', label: '' })"
+              >+ Add stat</button>
+            </div>
+            <div class="field__group">
               <div class="field__group-title">Primary CTA</div>
               <label class="field">
                 <span class="field__label">Label</span>

@@ -1016,6 +1016,40 @@ const BlockPreview = defineComponent({
           rect(70, 102, 60, 3, { fill: '#fff', opacity: 0.2 }),
         ])
 
+      case 'openingHours':
+        return shell([
+          rect(0, 0, 200, 120, { fill: '#fff' }),
+          // Left column — eyebrow + display heading + phone CTA
+          circle(16, 15, 1.5, { fill: accent }),
+          rect(20, 13, 30, 3, { fill: graphite, opacity: 0.6 }),
+          rect(14, 24, 72, 7, { fill: ink }),
+          rect(14, 34, 50, 7, { fill: ink }),
+          rect(14, 50, 68, 3, { fill: graphite, opacity: 0.5 }),
+          rect(14, 56, 60, 3, { fill: graphite, opacity: 0.5 }),
+          // Phone pill CTA
+          rect(14, 70, 50, 12, { fill: accent, rx: 6 }),
+          circle(22, 76, 2, { fill: '#fff' }),
+          rect(28, 74, 30, 4, { fill: '#fff' }),
+          // Right column — status chip
+          rect(100, 10, 50, 9, { fill: '#D1FAE5', rx: 4 }),
+          circle(106, 14.5, 1.8, { fill: '#16A34A' }),
+          rect(110, 13, 34, 3, { fill: ink }),
+          // Hairline divider
+          line(100, 24, 190, 24, { stroke: hairline, 'stroke-width': 1 }),
+          // 7-day hours table — mono day label + time
+          ...[30, 40, 50, 60, 70, 80, 90].map((y, i) => [
+            rect(100, y, 18, 3, { fill: ink, opacity: 0.85, rx: 1 }),
+            rect(150, y, 40, 3, { fill: i === 2 ? graphite : ink, opacity: i === 2 ? 0.4 : 0.85, rx: 1 }),
+            line(100, y + 6, 190, y + 6, { stroke: hairline, 'stroke-width': 0.6, opacity: 0.6 }),
+          ]).flat(),
+          // Contact rail — Find us + Email cells
+          rect(100, 102, 14, 2, { fill: graphite, opacity: 0.6 }),
+          rect(100, 107, 36, 3, { fill: ink }),
+          rect(100, 112, 30, 3, { fill: ink, opacity: 0.7 }),
+          rect(145, 102, 14, 2, { fill: graphite, opacity: 0.6 }),
+          rect(145, 107, 40, 3, { fill: accent }),
+        ])
+
       default:
         return shell([surface])
     }

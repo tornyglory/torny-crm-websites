@@ -39,7 +39,7 @@ import JoinFormEditorModal from '@/components/modals/JoinFormEditorModal.vue'
 import CustomAiBlockModal from '@/components/modals/CustomAiBlockModal.vue'
 import CrmModal from '@/components/modals/CrmModal.vue'
 import type { AiNearbyBlock } from '@torny/api-client'
-import { ApiError, pages, blockImages, isValidPageSlug, RESERVED_PAGE_SLUGS, slugifyTitle, type PageBlock } from '@torny/api-client'
+import { ApiError, pages, blockImages, venuePackages as venuePackagesApi, isValidPageSlug, RESERVED_PAGE_SLUGS, slugifyTitle, type PageBlock } from '@torny/api-client'
 import { usePagesStore } from '@/stores/pages'
 import type {
   Block,
@@ -100,6 +100,43 @@ const router = useRouter()
 const toast = useToast()
 const clubStore = useClubStore()
 const onboarding = useOnboardingStore()
+
+// ── Global venue-bookings toggle ──────────────────────────────
+/** Mirrors `venue_packages_settings.is_active` so the inspector toggle on
+ *  the VenueBookingBlock can pause bookings site-wide (every booking
+ *  surface reads this flag — the dedicated /venue-hire/book page and
+ *  any embedded wizard block). Separate from the per-block
+ *  `props.bookingsPaused` which only mutes that one block. Lazy-loads
+ *  when the first venueBooking block is selected (not on mount) because
+ *  the vast majority of edit sessions never touch booking blocks. */
+const venueBookingsOpen = ref<boolean | null>(null)
+const venueBookingsSaving = ref(false)
+async function loadVenueBookingsFlag(): Promise<void> {
+  const cid = clubStore.current?.id
+  if (typeof cid !== 'number' || venueBookingsOpen.value !== null) return
+  try {
+    const res = await venuePackagesApi.getSettings(cid)
+    venueBookingsOpen.value = res.is_active
+  } catch {
+    venueBookingsOpen.value = true // Safe default — don't flip the chip to OFF on a hiccup.
+  }
+}
+async function toggleVenueBookingsOpen(): Promise<void> {
+  const cid = clubStore.current?.id
+  if (typeof cid !== 'number' || venueBookingsOpen.value === null || venueBookingsSaving.value) return
+  const next = !venueBookingsOpen.value
+  venueBookingsSaving.value = true
+  venueBookingsOpen.value = next // Optimistic.
+  try {
+    await venuePackagesApi.updateSettings(cid, { is_active: next })
+    toast.success(next ? 'Accepting new venue bookings.' : 'Venue bookings paused.')
+  } catch (err) {
+    venueBookingsOpen.value = !next // Rollback.
+    toast.error(err instanceof ApiError ? err.message : 'Could not update venue bookings.')
+  } finally {
+    venueBookingsSaving.value = false
+  }
+}
 
 // ── Sections (pages + settings) ──────────────────────────────
 /** Now widened to any kebab-case slug — clubs mint custom pages via the
@@ -1372,6 +1409,12 @@ async function submitDelete(): Promise<void> {
 }
 
 const selectedBlock = computed<Block | null>(() => state.blocks.find((b) => b.id === selectedId.value) ?? null)
+
+/** Lazy-load the global venue-bookings flag the first time a venueBooking
+ *  block is selected. No-ops after the first load (the loader already
+ *  guards on `venueBookingsOpen !== null`). Keeps the GET off the hot
+ *  path for edit sessions that never touch booking blocks. */
+watch(selectedBlock, (b) => { if (b?.type === 'venueBooking') void loadVenueBookingsFlag() }, { immediate: true })
 
 // Brief 106 — Join form editor modal. Owner clicks "Edit sections &
 // fields" on the Join form block's right rail to open.
@@ -3697,10 +3740,25 @@ const lastSavedLabel = computed(() => {
 
             <div class="field__group">
               <div class="field__group-title">Booking status</div>
+
               <label class="switch-row">
                 <div>
-                  <div class="switch-row__label">Pause bookings on this block</div>
-                  <div class="switch-row__hint">Replaces the 3-step wizard with a "temporarily unavailable" card. Only affects <strong>this block</strong> — the global switch lives in <RouterLink to="/crm/venue-packages/settings">Venue packages → Settings</RouterLink>. Either one being off pauses this block.</div>
+                  <div class="switch-row__label">Accept venue bookings (site-wide)</div>
+                  <div class="switch-row__hint">Turns off public bookings on <strong>every page</strong> — including <code>/venue-hire/book</code>. Existing bookings aren't affected. Also toggleable from Venue packages → Settings.</div>
+                </div>
+                <button
+                  type="button"
+                  class="switch"
+                  :class="{ 'is-on': venueBookingsOpen === true }"
+                  :disabled="venueBookingsOpen === null || venueBookingsSaving"
+                  @click="toggleVenueBookingsOpen"
+                ><span class="switch__knob" /></button>
+              </label>
+
+              <label class="switch-row">
+                <div>
+                  <div class="switch-row__label">Pause only this block</div>
+                  <div class="switch-row__hint">A per-page override — leaves the global switch alone but hides the wizard on this block. Useful when one page is under renovation.</div>
                 </div>
                 <button
                   type="button"
@@ -3709,11 +3767,12 @@ const lastSavedLabel = computed(() => {
                   @click="(selectedBlock.props as VenueBookingProps).bookingsPaused = !((selectedBlock.props as VenueBookingProps).bookingsPaused === true)"
                 ><span class="switch__knob" /></button>
               </label>
-              <label class="field" v-if="(selectedBlock.props as VenueBookingProps).bookingsPaused === true">
+              <label class="field" v-if="(selectedBlock.props as VenueBookingProps).bookingsPaused === true || venueBookingsOpen === false">
                 <span class="field__label">Paused title</span>
                 <input v-model="(selectedBlock.props as VenueBookingProps).pausedTitle" type="text" placeholder="Temporarily unavailable" />
+                <span class="field__hint">Shown on the "bookings paused" card for this block.</span>
               </label>
-              <label class="field" v-if="(selectedBlock.props as VenueBookingProps).bookingsPaused === true">
+              <label class="field" v-if="(selectedBlock.props as VenueBookingProps).bookingsPaused === true || venueBookingsOpen === false">
                 <span class="field__label">Paused message</span>
                 <textarea v-model="(selectedBlock.props as VenueBookingProps).pausedMessage" rows="3" placeholder="We've paused new venue bookings for now. Check back soon." />
                 <span class="field__hint">Use <code>{phone}</code> to insert your host phone (set below).</span>

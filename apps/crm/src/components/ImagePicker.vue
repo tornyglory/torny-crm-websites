@@ -218,21 +218,9 @@ async function pickFromLibrary(image: LibraryImage): Promise<void> {
     localPreview.value = null
   } catch (err) {
     if (err instanceof ApiError) {
-      // Brief 158 — the backend throws a 500 when the chosen image is
-      // already linked to this block on another slot. Unique constraint
-      // `page_block_images.uniq_page_block_image` collides on
-      // `(club_id, page_slug, block_id, image_id)`. Translate the raw
-      // SQL error into something an admin can act on until the backend
-      // makes the attach idempotent.
-      const details = (err as ApiError & { details?: string }).details ?? err.message ?? ''
-      const isDupe = /uniq_page_block_image|Duplicate entry/i.test(String(details))
-      if (isDupe) {
-        error.value = "That image is already used elsewhere in this block. Pick a different image, or remove it from the other slot first."
-      } else {
-        error.value = err.status === 403
-          ? "You don't have access to that image."
-          : (err.message || 'Could not reuse that image.')
-      }
+      error.value = err.status === 403
+        ? "You don't have access to that image."
+        : (err.message || 'Could not reuse that image.')
     } else {
       error.value = err instanceof Error ? err.message : 'Could not reuse that image.'
     }

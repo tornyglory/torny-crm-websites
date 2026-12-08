@@ -68,7 +68,11 @@ const ctx = computed<BlockContext | null>(() => {
   if (!ctxRef) return null
   return isRef(ctxRef) ? ctxRef.value : ctxRef
 })
-const clubSlug = computed<string | null>(() => ctx.value?.clubSlug ?? null)
+/** Brief 110 — the Venue stack's public endpoints key on subdomain
+ *  after brief 157 fixed the slug-vs-subdomain lookup. Prefer
+ *  `clubSubdomain` and fall back to `clubSlug` for pre-brief-110
+ *  hosts that haven't migrated the context shape yet. */
+const clubSlug = computed<string | null>(() => ctx.value?.clubSubdomain ?? ctx.value?.clubSlug ?? null)
 const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--accent)')
 
 // ── URL state ─────────────────────────────────────────────────

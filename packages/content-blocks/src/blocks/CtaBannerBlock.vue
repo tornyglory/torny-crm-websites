@@ -14,7 +14,20 @@ withDefaults(defineProps<CtaBannerProps>(), { background: 'accent', tone: 'light
 </template>
 
 <style scoped>
-.cta { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 28px; border-radius: var(--radius-lg); flex-wrap: wrap; }
+/* Outer vertical breathing room so the colored pill doesn't butt
+ * directly against the block above or the footer below (the page-blocks
+ * container has zero vertical gap between blocks by design — every
+ * block owns its own rhythm). Follows the theme's section-density so
+ * Compact/Standard/Airy biases this card the same as everything else.
+ * Fallback matches the padding most blocks use for their own vertical
+ * space (72px). */
+.cta {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 24px 28px;
+  border-radius: var(--radius-lg);
+  flex-wrap: wrap;
+  margin-block: var(--section-density, 72px);
+}
 .cta--accent { background: var(--accent); color: var(--color-white); }
 .cta--ink { background: var(--surface-ink); color: var(--color-white); }
 .cta--surface { background: var(--surface-raised); color: var(--text-primary); }

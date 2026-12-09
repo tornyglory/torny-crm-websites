@@ -643,6 +643,7 @@ export type {
   CustomHostnameDnsInstructions,
   CreateCustomHostnameInput,
   CreateCustomHostnameResponse,
+  VerifyCustomHostnameResponse,
   CustomHostnameErrorCode,
 } from './resources/customHostnames'
 

@@ -1,14 +1,12 @@
-// Custom hostnames — backend brief 99 (spec'd, not yet shipped).
+// Custom hostnames — backend brief 99 / 160 (live 2026-12-09).
 //
-// Four endpoints on the Venue API stack (same stack the custom-hostname
-// endpoints live on per brief 99 §5): list, create, verify, delete.
-// Every write-through call ultimately dispatches to Cloudflare Pages'
-// Custom Domain API so the hostname registered here routes through
-// `torny-crm-websites.pages.dev` with a provisioned Universal SSL cert.
-//
-// Until the backend lands the endpoints will 404; FE callers should
-// handle ApiError.status === 404 by falling back to the local-state
-// shim on the CRM's Custom Domain card (see WebsiteSettingsPanel.vue).
+// Four endpoints on the Venue API stack (CFN resource-cap workaround;
+// see brief 99 §5): list, create, verify, delete. Every write-through
+// call dispatches to Cloudflare Pages' Custom Domain API so the
+// hostname registered here routes through `torny-crm-websites.pages.dev`
+// with a provisioned Universal SSL cert. The add + delete paths also
+// update `clubs_data.custom_hosts` in the same DB transaction so the
+// tenant middleware can resolve `Host` → `clubId` without a join.
 
 import { VENUE_BASE } from '../config'
 import { authedFetch } from '../http'
@@ -18,11 +16,11 @@ import { authedFetch } from '../http'
 /** SSL lifecycle on the Cloudflare Pages custom hostname.
  *   - `pending` — hostname accepted by Cloudflare, SSL cert being issued
  *     OR DNS not yet detected. Admin should wait or check DNS.
- *   - `active` — cert issued, hostname live. Site serves HTTPS at it.
+ *   - `issued` — cert live. Site serves HTTPS at the hostname.
  *   - `failed` — Cloudflare couldn't validate the hostname (e.g. CNAME
  *     mis-pointed, proxied through another CDN, blocked certificate
  *     authority). Admin needs to fix DNS and re-verify. */
-export type CustomHostnameSslStatus = 'pending' | 'active' | 'failed'
+export type CustomHostnameSslStatus = 'pending' | 'issued' | 'failed'
 
 export interface CustomHostname {
   id: number
@@ -47,18 +45,28 @@ export interface CustomHostnameDnsInstructions {
 
 /** POST /custom-hostnames response — the row + the DNS record the admin
  *  needs to add. */
-export interface CreateCustomHostnameResponse {
-  id: number
-  hostname: string
-  ssl_status: CustomHostnameSslStatus
+export interface CreateCustomHostnameResponse extends CustomHostname {
   dns_instructions: CustomHostnameDnsInstructions
+}
+
+/** Verify response — fresh row state after re-polling Cloudflare.
+ *  `dns_instructions` is null once `ssl_status === 'issued'` (nothing
+ *  more for the admin to do). While `pending` or `failed` it carries
+ *  the same CNAME block as create so the FE can re-render the
+ *  instructions without a second GET.
+ *  `cloudflare_status` is the raw upstream value — debug-only; the FE
+ *  should key off `ssl_status`. */
+export interface VerifyCustomHostnameResponse extends CustomHostname {
+  dns_instructions: CustomHostnameDnsInstructions | null
+  cloudflare_status?: string
 }
 
 export interface CreateCustomHostnameInput {
   hostname: string
 }
 
-/** Machine-readable error codes returned by POST — brief 99 §3.2. */
+/** Machine-readable error codes returned by POST — brief 99 §3.2 /
+ *  brief 160 §2.2. */
 export type CustomHostnameErrorCode =
   | 'hostname_required'
   | 'hostname_invalid'
@@ -76,35 +84,32 @@ interface Envelope<T> {
 }
 
 interface ListResponse {
-  custom_hostnames: CustomHostname[]
-}
-
-interface VerifyResponse {
-  id: number
-  hostname: string
-  ssl_status: CustomHostnameSslStatus
-  verified_at: string | null
+  hostnames: CustomHostname[]
 }
 
 interface DeleteResponse {
   removed: true
+  id: number
+  hostname: string
 }
 
 // ── Endpoints ────────────────────────────────────────────────────
 
-/** GET /clubs/:cid/custom-hostnames — list. Owner-only. */
+/** GET /clubs/:cid/custom-hostnames — list, newest first. Owner-only.
+ *  Returns an empty array (not null, not 404) when the club has no
+ *  custom hostnames. */
 export async function list(clubId: number): Promise<CustomHostname[]> {
   const res = await authedFetch<Envelope<ListResponse>>(
     `${VENUE_BASE}/clubs/${clubId}/custom-hostnames`,
     { method: 'GET' },
   )
-  return res.data.custom_hostnames
+  return res.data.hostnames
 }
 
 /** POST /clubs/:cid/custom-hostnames — register a new hostname. Backend
- *  validates, calls Cloudflare Pages Add Custom Domain, stores the row
- *  with `ssl_status: pending`, and returns the DNS record the admin
- *  needs to add. Owner-only. */
+ *  validates, calls Cloudflare Pages Add Custom Domain, inserts the row
+ *  with `ssl_status: 'pending'`, appends to `clubs_data.custom_hosts`,
+ *  and returns the DNS record the admin needs to add. Owner-only. */
 export async function create(
   clubId: number,
   input: CreateCustomHostnameInput,
@@ -122,8 +127,8 @@ export async function create(
 /** POST /clubs/:cid/custom-hostnames/:id/verify — re-poll Cloudflare for
  *  the current SSL status. Called behind the admin's "Check DNS" button.
  *  Owner-only. */
-export async function verify(clubId: number, id: number): Promise<VerifyResponse> {
-  const res = await authedFetch<Envelope<VerifyResponse>>(
+export async function verify(clubId: number, id: number): Promise<VerifyCustomHostnameResponse> {
+  const res = await authedFetch<Envelope<VerifyCustomHostnameResponse>>(
     `${VENUE_BASE}/clubs/${clubId}/custom-hostnames/${id}/verify`,
     { method: 'POST' },
   )
@@ -131,13 +136,13 @@ export async function verify(clubId: number, id: number): Promise<VerifyResponse
 }
 
 /** DELETE /clubs/:cid/custom-hostnames/:id — remove the hostname from
- *  the Pages project and delete the row. Idempotent (404 from
- *  Cloudflare is treated as success — the mapping is already gone).
- *  Owner-only. */
-export async function remove(clubId: number, id: number): Promise<boolean> {
+ *  the Pages project, delete the row, and drop it from
+ *  `clubs_data.custom_hosts`. Idempotent (404 from Cloudflare is
+ *  treated as success; the mapping is already gone). Owner-only. */
+export async function remove(clubId: number, id: number): Promise<DeleteResponse> {
   const res = await authedFetch<Envelope<DeleteResponse>>(
     `${VENUE_BASE}/clubs/${clubId}/custom-hostnames/${id}`,
     { method: 'DELETE' },
   )
-  return res.data.removed === true
+  return res.data
 }

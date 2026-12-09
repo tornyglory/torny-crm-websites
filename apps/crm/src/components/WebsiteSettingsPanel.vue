@@ -23,11 +23,14 @@ import {
   ApiError,
   clubs,
   clubOnboarding,
+  customHostnames,
   navigation as navigationApi,
   type AnalyticsErrorCode,
   type AnalyticsSettings,
   type ChangeSubdomainErrorCode,
   type ClubTheme,
+  type CustomHostname,
+  type CustomHostnameDnsInstructions,
   type CustomTheme,
   type NavItem,
   type SubdomainCheckResult,
@@ -77,32 +80,25 @@ function onFooterVariantChange(_slug: string | null) {
   void clubStore.hydrateFull()
 }
 
-// ── Custom domain — instructions + client-side DNS check ─────
-// No backend persistence yet (see brief 99). The admin types their
-// domain, we normalise to the bare apex + show them the single CNAME
-// record they need (www only — apex CNAME is only safe on Cloudflare
-// DNS via flattening, so we default to www + an advanced aside), and a
-// Cloudflare DNS-over-HTTPS lookup confirms what their registrar has
-// published. Backend still needs to register the host with Cloudflare
-// Pages + provision SSL — that's the "Enable" step, disabled here and
-// spec'd in brief 99 §3.
+// ── Custom domain — real API wiring (brief 160) ───────────────
+// Backend brief 160 is live. The admin's hostname persists in
+// `club_custom_hostnames` and is auto-registered with Cloudflare
+// Pages (SSL provisioning included). The CRM reads/writes via the
+// customHostnames resource; the local DoH check stays as an instant
+// sanity signal while the authoritative state comes from POST /verify.
 
-/** The Pages project's canonical hostname. Brief 99 §2 clarifies this
- *  is the real target — the previous `proxy.torny.pages.dev` string
- *  never resolved to anything. Once brief 99's POST endpoint ships this
- *  value will come from `dns_instructions.target` in the response. */
+/** Used only as a fallback label when the backend's dns_instructions
+ *  haven't loaded yet. Real target always comes from the API response. */
 const PAGES_PROJECT_HOST = 'torny-crm-websites.pages.dev'
 
-/** Loose apex-domain check — admin pastes "https://www.kelburnbowls.co.nz"
- *  all the time, so we strip the scheme + leading www before validating.
- *  Not the full RFC — just enough to catch the obvious "that's a URL, not
- *  a hostname" mistakes. The backend validator is authoritative. */
+/** Loose cleanup — admin pastes "https://www.kelburnbowls.co.nz"
+ *  all the time, so we strip the scheme + trailing path. The backend
+ *  validator is authoritative. */
 function normaliseDomain(raw: string): string {
   return raw
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, '')
-    .replace(/^www\./, '')
     .replace(/\/.*$/, '')
 }
 
@@ -111,57 +107,124 @@ function isPlausibleDomain(d: string): boolean {
   && d.includes('.') && d.length <= 253
 }
 
-/** Load the apex this admin last entered. Stored per-club in localStorage
- *  so the "pending" instructions survive a page refresh while the backend
- *  endpoint isn't there yet. Brief 99 replaces this with a server-side
- *  record. */
-function customDomainStorageKey(clubId: number): string {
-  return `torny.crm.custom-domain.${clubId}`
-}
-
 const customDomainInput = ref('')
-const savedCustomDomain = ref<string | null>(null)
-
-function loadSavedCustomDomain() {
-  const cid = clubStore.current?.id
-  if (cid == null) return
-  const raw = localStorage.getItem(customDomainStorageKey(cid))
-  savedCustomDomain.value = raw && raw.length > 0 ? raw : null
-}
-loadSavedCustomDomain()
-watch(() => clubStore.current?.id, loadSavedCustomDomain)
-
 const customDomainError = ref<string | null>(null)
-function saveCustomDomain() {
+const customDomainSaving = ref(false)
+const customDomainVerifying = ref(false)
+const customDomainRemoving = ref(false)
+
+/** The currently-registered hostname row for this club. Single-domain
+ *  UI for now — backend supports multiple but the common case is one
+ *  (either www.club.nz or club.nz, admin's pick). Future: expand to a
+ *  multi-row list when clubs ask for both apex + www. */
+const hostnameRow = ref<CustomHostname | null>(null)
+/** Backend's authoritative DNS instructions from create/verify.
+ *  Null once ssl_status === 'issued' (nothing more for admin to do). */
+const dnsInstructions = ref<CustomHostnameDnsInstructions | null>(null)
+
+async function loadHostnames(): Promise<void> {
   const cid = clubStore.current?.id
-  if (cid == null) return
-  const next = normaliseDomain(customDomainInput.value)
-  if (!isPlausibleDomain(next)) {
-    customDomainError.value = "That doesn't look like a domain — try something like `yourclub.co.nz`."
+  if (typeof cid !== 'number') return
+  try {
+    const rows = await customHostnames.list(cid)
+    const row = rows[0] ?? null
+    hostnameRow.value = row
+    // Pending rows: re-verify on mount so the DNS instructions re-hydrate
+    // without the admin clicking Check DNS again.
+    if (row && row.ssl_status !== 'issued') {
+      try {
+        const res = await customHostnames.verify(cid, row.id)
+        hostnameRow.value = {
+          id: res.id, hostname: res.hostname, ssl_status: res.ssl_status,
+          added_at: res.added_at, verified_at: res.verified_at,
+        }
+        dnsInstructions.value = res.dns_instructions
+      } catch { /* Cloudflare can be flaky — admin can retry via Check DNS */ }
+    }
+  } catch {
+    // No rows / fetch failed — admin can still attempt to add one.
+    hostnameRow.value = null
+  }
+}
+loadHostnames()
+watch(() => clubStore.current?.id, loadHostnames)
+
+function customHostnameErrorMessage(code: string | undefined, fallback: string): string {
+  switch (code) {
+    case 'hostname_required': return 'Enter a domain first.'
+    case 'hostname_invalid':  return 'That doesn\'t look like a valid domain.'
+    case 'hostname_reserved': return 'That\'s a Torny-reserved domain — pick your own.'
+    case 'hostname_taken':    return 'Another club already uses that domain.'
+    case 'provision_failed':  return 'Couldn\'t register with Cloudflare — try again in a minute.'
+    case 'forbidden':         return 'Only the club owner can set up a custom domain.'
+    case 'not_found':         return 'Club record no longer exists on the backend.'
+    default:                  return fallback || 'Could not register domain.'
+  }
+}
+
+async function saveCustomDomain(): Promise<void> {
+  const cid = clubStore.current?.id
+  if (typeof cid !== 'number' || customDomainSaving.value) return
+  const cleaned = normaliseDomain(customDomainInput.value)
+  if (!isPlausibleDomain(cleaned)) {
+    customDomainError.value = "That doesn't look like a domain — try something like `www.yourclub.co.nz`."
     return
   }
-  savedCustomDomain.value = next
-  localStorage.setItem(customDomainStorageKey(cid), next)
-  customDomainInput.value = ''
+  // Brief 99 §4.2 — www is the safe default. If the admin typed a
+  // bare apex (no dot in the leftmost label beyond the TLD pattern)
+  // AND hasn't explicitly ticked the apex option, prefix with www so
+  // the registered hostname works at every registrar. Admins on
+  // Cloudflare DNS can tick the toggle to register the apex directly.
+  const hostname = (cleaned.startsWith('www.') || useApexCname.value) ? cleaned : `www.${cleaned}`
   customDomainError.value = null
-  resetDnsChecks()
+  customDomainSaving.value = true
+  try {
+    const res = await customHostnames.create(cid, { hostname })
+    hostnameRow.value = {
+      id: res.id, hostname: res.hostname, ssl_status: res.ssl_status,
+      added_at: res.added_at, verified_at: res.verified_at,
+    }
+    dnsInstructions.value = res.dns_instructions
+    customDomainInput.value = ''
+    toast.success(`${res.hostname} registered — add the CNAME at your registrar.`)
+  } catch (err) {
+    const code = err instanceof ApiError ? err.code : undefined
+    const fallback = err instanceof Error ? err.message : 'Could not register domain.'
+    customDomainError.value = customHostnameErrorMessage(code, fallback)
+  } finally {
+    customDomainSaving.value = false
+  }
 }
 
-function clearCustomDomain() {
+async function clearCustomDomain(): Promise<void> {
   const cid = clubStore.current?.id
-  if (cid == null) return
-  savedCustomDomain.value = null
-  localStorage.removeItem(customDomainStorageKey(cid))
-  resetDnsChecks()
+  const row = hostnameRow.value
+  if (typeof cid !== 'number' || !row || customDomainRemoving.value) return
+  const ok = window.confirm(`Remove ${row.hostname}? Your site will stop serving at this address.`)
+  if (!ok) return
+  customDomainRemoving.value = true
+  try {
+    await customHostnames.remove(cid, row.id)
+    hostnameRow.value = null
+    dnsInstructions.value = null
+    resetDnsChecks()
+    toast.success(`${row.hostname} removed.`)
+  } catch (err) {
+    toast.error(err instanceof ApiError ? err.message : 'Could not remove domain.')
+  } finally {
+    customDomainRemoving.value = false
+  }
 }
 
-/** The CNAME records the admin needs to add. Brief 99 §4.2 guides us
- *  to default to a single `www` CNAME — showing both apex + www by
- *  default was the apex-CNAME trap (apex CNAME only works on Cloudflare
- *  DNS / providers that support flattening; everywhere else it fails
- *  silently). The apex option is still available behind a disclosure
- *  for admins on Cloudflare DNS or those happy to add an ALIAS record
- *  instead. */
+/** Opt-in: register the bare apex instead of www. Only safe for admins
+ *  on Cloudflare DNS (or any registrar supporting CNAME flattening /
+ *  ALIAS). Default off — brief 99 §4.2. */
+const useApexCname = ref(false)
+
+/** DNS records table — rendered from the backend's authoritative
+ *  dns_instructions block, not client-computed. Keeps the FE honest
+ *  if the backend ever changes the target (e.g. a Pages project
+ *  rename). */
 interface DnsRecord {
   key: string
   type: 'CNAME'
@@ -169,47 +232,10 @@ interface DnsRecord {
   value: string
   note?: string
 }
-/** Admin opt-in — flips the apex row into the required list. Stored
- *  per-club in localStorage alongside the hostname so the preference
- *  survives a reload. Brief 99 §4.2 — default off (recommend www). */
-const useApexCname = ref(false)
-function apexStorageKey(clubId: number): string {
-  return `torny.crm.custom-domain-apex.${clubId}`
-}
-function loadApexPref() {
-  const cid = clubStore.current?.id
-  if (cid == null) return
-  useApexCname.value = localStorage.getItem(apexStorageKey(cid)) === '1'
-}
-loadApexPref()
-watch(() => clubStore.current?.id, loadApexPref)
-watch(useApexCname, (v) => {
-  const cid = clubStore.current?.id
-  if (cid == null) return
-  if (v) localStorage.setItem(apexStorageKey(cid), '1')
-  else localStorage.removeItem(apexStorageKey(cid))
-})
 const requiredDnsRecords = computed<DnsRecord[]>(() => {
-  const apex = savedCustomDomain.value
-  if (!apex) return []
-  const rows: DnsRecord[] = [
-    {
-      key: 'www',
-      type: 'CNAME',
-      host: `www.${apex}`,
-      value: PAGES_PROJECT_HOST,
-    },
-  ]
-  if (useApexCname.value) {
-    rows.push({
-      key: 'apex',
-      type: 'CNAME',
-      host: apex,
-      value: PAGES_PROJECT_HOST,
-      note: 'Apex CNAME only works on Cloudflare DNS (CNAME flattening). GoDaddy / Namecheap / most others need an ALIAS or ANAME record instead, or a registrar-level redirect from the bare domain → www.',
-    })
-  }
-  return rows
+  const instr = dnsInstructions.value
+  if (!instr) return []
+  return [{ key: 'primary', type: instr.type, host: instr.name, value: instr.target }]
 })
 
 type DnsCheckStatus =
@@ -227,14 +253,14 @@ function resetDnsChecks() {
   dnsChecks.value = {}
 }
 
-/** Query Cloudflare's public DNS-over-HTTPS resolver. Lives on
- *  cloudflare-dns.com with a stable JSON payload. */
+/** Cloudflare DNS-over-HTTPS resolver — instant sanity check so admins
+ *  don't have to wait for the backend verify round-trip to see whether
+ *  their CNAME is published. */
 async function lookupCname(host: string): Promise<string[]> {
   const url = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=CNAME`
   const res = await fetch(url, { headers: { Accept: 'application/dns-json' } })
   if (!res.ok) throw new Error(`DoH ${res.status}`)
   const body = (await res.json()) as { Answer?: Array<{ type: number; data: string }> }
-  // Type 5 = CNAME. Strip trailing dots so the compare is forgiving.
   return (body.Answer ?? [])
     .filter((a) => a.type === 5)
     .map((a) => a.data.replace(/\.$/, '').toLowerCase())
@@ -261,11 +287,28 @@ async function checkRecord(rec: DnsRecord): Promise<void> {
 }
 
 async function checkAllDns(): Promise<void> {
-  if (dnsChecking.value) return
+  const cid = clubStore.current?.id
+  const row = hostnameRow.value
+  if (typeof cid !== 'number' || !row || customDomainVerifying.value) return
+  customDomainVerifying.value = true
   dnsChecking.value = true
+  // Run both: DoH (instant visible feedback) + backend verify
+  // (authoritative — re-polls Cloudflare for the SSL status).
+  const dohPromise = requiredDnsRecords.value.length > 0
+    ? Promise.all(requiredDnsRecords.value.map(checkRecord))
+    : Promise.resolve()
   try {
-    await Promise.all(requiredDnsRecords.value.map(checkRecord))
+    const [verifyRes] = await Promise.all([customHostnames.verify(cid, row.id), dohPromise])
+    hostnameRow.value = {
+      id: verifyRes.id, hostname: verifyRes.hostname, ssl_status: verifyRes.ssl_status,
+      added_at: verifyRes.added_at, verified_at: verifyRes.verified_at,
+    }
+    dnsInstructions.value = verifyRes.dns_instructions
+    if (verifyRes.ssl_status === 'issued') toast.success(`${verifyRes.hostname} is live.`)
+  } catch (err) {
+    toast.error(err instanceof ApiError ? err.message : 'Could not verify DNS.')
   } finally {
+    customDomainVerifying.value = false
     dnsChecking.value = false
   }
 }
@@ -1561,16 +1604,21 @@ function dnsCheckKind(key: string): string {
   <div class="ws-panel">
     <!-- Domain -->
     <template v-if="props.section === 'domain'">
-      <!-- Custom domain — brief 99 placeholder UI.
-           Admin enters their apex, we show the records they need to add,
-           and client-side DNS-over-HTTPS confirms what their registrar has
-           published. The "Enable" step requires backend provisioning and
-           is disabled until brief 99 ships. -->
+      <!-- Custom domain — brief 160 live. Admin enters a domain; the
+           CRM calls POST /custom-hostnames which registers with
+           Cloudflare Pages + provisions SSL + writes clubs_data.custom_hosts.
+           The returned dns_instructions block drives the record table so
+           the backend stays authoritative on the CNAME target. -->
       <div class="ws-card">
         <div class="ws-card__head">
           <div>
             <div class="ws-card__eyebrow">Custom domain</div>
-            <h2 v-if="savedCustomDomain" class="ws-card__title">{{ savedCustomDomain }}</h2>
+            <h2 v-if="hostnameRow" class="ws-card__title">
+              {{ hostnameRow.hostname }}
+              <span v-if="hostnameRow.ssl_status === 'issued'" class="ws-domain-badge ws-domain-badge--ok">Live</span>
+              <span v-else-if="hostnameRow.ssl_status === 'pending'" class="ws-domain-badge ws-domain-badge--pending">Waiting for DNS</span>
+              <span v-else-if="hostnameRow.ssl_status === 'failed'" class="ws-domain-badge ws-domain-badge--fail">DNS failed</span>
+            </h2>
             <h2 v-else class="ws-card__title">No custom domain yet</h2>
             <p class="ws-card__body">
               Point your own domain at this club's Torny site. You keep ownership —
@@ -1578,36 +1626,42 @@ function dnsCheckKind(key: string): string {
             </p>
           </div>
           <button
-            v-if="savedCustomDomain"
+            v-if="hostnameRow"
             class="ws-btn ws-btn--outline"
+            :disabled="customDomainRemoving"
             @click="clearCustomDomain"
-          >Clear</button>
+          >{{ customDomainRemoving ? 'Removing…' : 'Remove' }}</button>
         </div>
 
-        <div v-if="!savedCustomDomain" class="ws-domain-input">
+        <div v-if="!hostnameRow" class="ws-domain-input">
           <label class="ws-form-field">
             <span class="ws-form-field__label">Your domain</span>
             <input
               v-model="customDomainInput"
               type="text"
-              placeholder="yourclub.co.nz"
+              placeholder="www.yourclub.co.nz"
               autocomplete="off"
+              :disabled="customDomainSaving"
               @keyup.enter="saveCustomDomain"
             />
           </label>
-          <button class="ws-btn ws-btn--primary" @click="saveCustomDomain">Continue</button>
+          <button
+            class="ws-btn ws-btn--primary"
+            :disabled="customDomainSaving"
+            @click="saveCustomDomain"
+          >{{ customDomainSaving ? 'Registering…' : 'Register domain' }}</button>
         </div>
 
         <div v-if="customDomainError" class="ws-sub-editor__error">{{ customDomainError }}</div>
 
-        <template v-if="savedCustomDomain">
+        <template v-if="hostnameRow && dnsInstructions">
           <ol class="ws-steps">
             <li>
               Sign in to your domain registrar (GoDaddy, Namecheap, Cloudflare, etc.).
             </li>
             <li>
               Add the <strong>CNAME</strong> record below. It points to
-              <span class="ws-mono">{{ PAGES_PROJECT_HOST }}</span>.
+              <span class="ws-mono">{{ dnsInstructions.target }}</span>.
               Set the proxy / cloud icon to <strong>DNS only</strong> if your
               provider has one (grey cloud on Cloudflare).
             </li>
@@ -1668,38 +1722,30 @@ function dnsCheckKind(key: string): string {
             </tbody>
           </table>
 
-          <!-- Brief 99 §4.2 — default to a single www CNAME. Admins on
-               Cloudflare DNS (or any flattening-capable provider) can
-               tick the apex option to add it to the required-records
-               table; the details disclosure below spells out the three
-               practical apex paths. -->
-          <label class="ws-domain-apex-toggle">
-            <input v-model="useApexCname" type="checkbox" />
-            <span>Also add a record for the bare domain (<span class="ws-mono">{{ savedCustomDomain }}</span>)</span>
-          </label>
-
           <!-- Advanced: apex (bare domain) options. Most registrars reject
                CNAME at the apex (RFC 1912) — call out the three practical
                paths rather than silently suggest an unsupported record. -->
           <details class="ws-domain-aside">
-            <summary>Using the bare domain (<span class="ws-mono">{{ savedCustomDomain }}</span>) instead of www?</summary>
+            <summary>Using the bare domain (<span class="ws-mono">{{ hostnameRow.hostname.replace(/^www\./, '') }}</span>) instead of www?</summary>
             <ul>
               <li>
                 <strong>On Cloudflare DNS:</strong> add a CNAME at
                 <span class="ws-mono">@</span> pointing to
-                <span class="ws-mono">{{ PAGES_PROJECT_HOST }}</span>. Cloudflare
-                flattens it automatically.
+                <span class="ws-mono">{{ dnsInstructions.target }}</span>. Cloudflare
+                flattens it automatically. Then remove this hostname and re-register the
+                bare domain.
               </li>
               <li>
                 <strong>On GoDaddy / Namecheap / Google Domains:</strong> use an
                 <span class="ws-mono">ALIAS</span> or <span class="ws-mono">ANAME</span>
                 record if your provider supports one. Pointed at
-                <span class="ws-mono">{{ PAGES_PROJECT_HOST }}</span>.
+                <span class="ws-mono">{{ dnsInstructions.target }}</span>.
               </li>
               <li>
                 <strong>Everywhere else:</strong> use your registrar's
                 "forwarding" / redirect feature to send
-                <span class="ws-mono">{{ savedCustomDomain }}</span> → <span class="ws-mono">www.{{ savedCustomDomain }}</span>.
+                <span class="ws-mono">{{ hostnameRow.hostname.replace(/^www\./, '') }}</span>
+                → <span class="ws-mono">{{ hostnameRow.hostname }}</span>.
                 Simplest path and works at every registrar.
               </li>
             </ul>
@@ -1707,23 +1753,31 @@ function dnsCheckKind(key: string): string {
 
           <div class="ws-domain-foot">
             <button
-              class="ws-btn ws-btn--outline"
-              type="button"
-              :disabled="dnsChecking"
-              @click="checkAllDns"
-            >{{ dnsChecking ? 'Checking…' : 'Check DNS' }}</button>
-            <button
               class="ws-btn ws-btn--primary"
               type="button"
-              disabled
-              title="Available once backend brief 99 ships"
-            >Enable custom domain</button>
-            <p v-if="allDnsOk" class="ws-domain-foot__hint ws-domain-foot__hint--ok">
-              All records look good — once brief 99 ships, this flips the switch.
+              :disabled="customDomainVerifying"
+              @click="checkAllDns"
+            >{{ customDomainVerifying ? 'Checking…' : 'Check DNS' }}</button>
+            <p v-if="allDnsOk && hostnameRow.ssl_status === 'issued'" class="ws-domain-foot__hint ws-domain-foot__hint--ok">
+              All set — your site is serving at <span class="ws-mono">https://{{ hostnameRow.hostname }}</span>.
+            </p>
+            <p v-else-if="allDnsOk" class="ws-domain-foot__hint ws-domain-foot__hint--ok">
+              DNS looks good. Cloudflare's still issuing the SSL cert — usually under a minute.
             </p>
             <p v-else class="ws-domain-foot__hint">
-              DNS can take a few minutes to propagate after you add the records.
+              DNS can take a few minutes to propagate after you add the record.
             </p>
+          </div>
+        </template>
+
+        <!-- Live state card — SSL issued and site serving. -->
+        <template v-else-if="hostnameRow && hostnameRow.ssl_status === 'issued'">
+          <div class="ws-domain-live">
+            <div class="ws-domain-live__dot" />
+            <div>
+              <div class="ws-domain-live__title">Live</div>
+              <div class="ws-domain-live__body">Serving at <a class="ws-mono" :href="`https://${hostnameRow.hostname}`" target="_blank" rel="noopener">https://{{ hostnameRow.hostname }}</a> with a valid SSL cert.</div>
+            </div>
           </div>
         </template>
       </div>
@@ -2721,22 +2775,56 @@ function dnsCheckKind(key: string): string {
   animation: ws-sub-spin 700ms linear infinite;
 }
 
-.ws-domain-apex-toggle {
-  display: flex;
+.ws-domain-badge {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 10px 14px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
-  border-radius: 8px;
+  gap: 6px;
+  margin-left: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+.ws-domain-badge--ok      { background: #DCFCE7; color: #166534; }
+.ws-domain-badge--pending { background: #FEF3C7; color: #92400E; }
+.ws-domain-badge--fail    { background: #FEE2E2; color: #991B1B; }
+
+.ws-domain-live {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px 18px;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-radius: 10px;
+}
+.ws-domain-live__dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: #16A34A;
+  box-shadow: 0 0 0 4px color-mix(in oklab, #16A34A 25%, transparent);
+  flex-shrink: 0;
+}
+.ws-domain-live__title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: #166534;
+  margin-bottom: 2px;
+}
+.ws-domain-live__body {
   font-family: var(--font-body);
   font-size: 13px;
-  color: var(--color-ink);
-  cursor: pointer;
-  user-select: none;
+  color: #166534;
+  line-height: 1.5;
 }
-.ws-domain-apex-toggle input { margin: 0; }
+.ws-domain-live__body a { color: #166534; }
 
 .ws-domain-foot {
   display: flex;

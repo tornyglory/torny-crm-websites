@@ -427,11 +427,11 @@ const directionsHref = computed<string | null>(() => contact.value.google_maps_u
 .oh--bg-surface { background: var(--surface-raised); }
 
 .oh__inner {
-  max-width: 1200px;
+  max-width: var(--container-content, 1200px);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  gap: 120px;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
   align-items: start;
 }
 
@@ -459,7 +459,9 @@ const directionsHref = computed<string | null>(() => contact.value.google_maps_u
 
 /* NO font-size on .oh__heading — the shared [data-sh] rule in
    section-heading-size.css wins with !important. Baseline below
-   is a defensive fallback only used when no headingSize is set. */
+   is a defensive fallback only used when no headingSize is set.
+   No max-width — a tight ch cap forced awkward 3-line wraps on
+   short clubhouse copy; let the column width breathe instead. */
 .oh__heading {
   font-family: var(--font-display);
   font-weight: 600;
@@ -467,7 +469,6 @@ const directionsHref = computed<string | null>(() => contact.value.google_maps_u
   letter-spacing: -0.02em;
   margin: 0;
   color: var(--text-primary);
-  max-width: 10ch;
 }
 
 .oh__description {
@@ -476,7 +477,6 @@ const directionsHref = computed<string | null>(() => contact.value.google_maps_u
   line-height: 1.55;
   color: var(--text-muted);
   margin: 0;
-  max-width: 44ch;
 }
 
 /* Phone CTA — pill button with phone icon + number as the label. */
@@ -522,16 +522,20 @@ const directionsHref = computed<string | null>(() => contact.value.google_maps_u
   font-weight: 600;
   letter-spacing: 0;
 }
-/* Mint feature colour stays constant across themes — matches the
-   Paper mint "Open now" chip. Role-token fallback on themes without
-   a `--color-feature-mint` wired yet. */
+/* Open chip — outlined mint pill (feature colour; stays constant
+   across themes). The dark feature-mint drives the border + dot;
+   the body sits on the page surface so the pill reads as a badge,
+   not a flag. Closed chip stays filled-muted so the two states
+   feel structurally different at a glance. */
 .oh__status--open {
-  background: color-mix(in oklab, var(--color-feature-mint, #BEE8CF) 60%, transparent);
-  color: var(--text-primary);
+  background: transparent;
+  color: var(--color-feature-mint-strong, #15803D);
+  border: 1.5px solid var(--color-feature-mint, #16A34A);
 }
 .oh__status--closed {
   background: var(--surface-raised);
   color: var(--text-muted);
+  border: 1.5px solid transparent;
 }
 .oh__status-dot {
   width: 8px; height: 8px;
@@ -539,8 +543,7 @@ const directionsHref = computed<string | null>(() => contact.value.google_maps_u
   background: var(--text-muted);
 }
 .oh__status--open .oh__status-dot {
-  background: var(--color-feature-mint-strong, #15803D);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-feature-mint-strong, #15803D) 25%, transparent);
+  background: var(--color-feature-mint, #16A34A);
 }
 
 .oh__divider {

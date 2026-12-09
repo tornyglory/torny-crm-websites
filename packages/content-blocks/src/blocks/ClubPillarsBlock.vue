@@ -304,43 +304,34 @@ function countLabelFor(cat: ClubPillarCategory, override?: string): string {
 // ── CTA defaults ──────────────────────────────────────────────────
 
 const PRIMARY_CTA_DEFAULTS: Record<ClubPillarCategory, string> = {
-  events: 'Book in',
-  tournaments: 'Enter now',
+  events: 'View events',
+  tournaments: 'View tournaments',
   honourBoard: 'View honour board',
-}
-const SECONDARY_CTA_DEFAULTS: Record<ClubPillarCategory, string> = {
-  events: 'See all events',
-  tournaments: 'Tournament calendar',
-  honourBoard: 'Browse the board',
 }
 
 function primaryCtaFor(slot: ClubPillarSlotProps, resolved: Resolved): { label: string; href: string } | null {
   if (slot.primaryCta) return slot.primaryCta
   if (resolved.kind === 'empty' || resolved.kind === 'loading') return null
-  const label = PRIMARY_CTA_DEFAULTS[slot.category]
-  // Event detail pages live at /events/[slug]. Tournament detail lives
-  // at /tournaments/[slug]/enter (the "/tournaments/[slug]" landing
-  // doesn't exist as a Nuxt route today — only /enter + /entry-complete
-  // do). Honour category slug deep-links don't exist either, so fall
-  // back to the honour-board index. `custom` with no live data also
-  // falls through to the category index. Every path returned here is
-  // guaranteed to resolve to a real page.
-  const href = resolved.kind === 'event'
-    ? (resolved.data.slug ? `/events/${resolved.data.slug}` : CATEGORY_META.events.indexHref)
-    : resolved.kind === 'tournament'
-      ? (resolved.data.slug ? `/tournaments/${resolved.data.slug}/enter` : CATEGORY_META.tournaments.indexHref)
-      : resolved.kind === 'honour'
-        ? CATEGORY_META.honourBoard.indexHref
-        : CATEGORY_META[slot.category].indexHref
-  return { label, href }
-}
-
-function secondaryCtaFor(slot: ClubPillarSlotProps): { label: string; href: string } {
-  if (slot.secondaryCta) return slot.secondaryCta
+  // User brief: the primary button on each pillar should route to the
+  // *section* index (View events / View tournaments / View honour board)
+  // rather than deep-linking to the featured item. The item itself is
+  // still visible on the card — the button is for the "show me more
+  // like this" journey. Admins who want the old behaviour (deep-link
+  // into the item) can override via `slot.primaryCta`.
   return {
-    label: SECONDARY_CTA_DEFAULTS[slot.category],
+    label: PRIMARY_CTA_DEFAULTS[slot.category],
     href: CATEGORY_META[slot.category].indexHref,
   }
+}
+
+function secondaryCtaFor(slot: ClubPillarSlotProps): { label: string; href: string } | null {
+  if (slot.secondaryCta) return slot.secondaryCta
+  // Primary CTA now routes to the category index; auto-rendering a
+  // second link to the same destination would be redundant. Admins
+  // can still opt in via `slot.secondaryCta` when they want a second
+  // link (e.g. a tournament calendar page as a sibling to the
+  // tournament index).
+  return null
 }
 
 // ── Format helpers ────────────────────────────────────────────────
@@ -571,9 +562,9 @@ const effectiveTone = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 
         </div>
 
         <!-- Secondary CTA ─────────────────────────────────────── -->
-        <div class="cp-card__secondary">
+        <div v-if="cell.secondaryCta || cell.countLabel" class="cp-card__secondary">
           <span class="cp-card__secondary-label">{{ cell.countLabel }}</span>
-          <a :href="cell.secondaryCta.href" class="cp-card__secondary-link">
+          <a v-if="cell.secondaryCta" :href="cell.secondaryCta.href" class="cp-card__secondary-link">
             <span>{{ cell.secondaryCta.label }}</span>
             <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 8h10M9 4l4 4-4 4"/>

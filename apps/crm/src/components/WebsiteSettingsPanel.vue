@@ -155,12 +155,13 @@ function clearCustomDomain() {
   resetDnsChecks()
 }
 
-/** The CNAME records the admin needs to add — derived from the saved
- *  apex so copy-to-clipboard + DNS checks always refer to the current
- *  domain. Brief 99 §4.2 guides us to www as the primary; the apex row
- *  is shown too (admins want to see both states at a glance) with a
- *  note explaining that apex CNAME only works on providers that support
- *  flattening. Three practical apex paths live in the aside below. */
+/** The CNAME records the admin needs to add. Brief 99 §4.2 guides us
+ *  to default to a single `www` CNAME — showing both apex + www by
+ *  default was the apex-CNAME trap (apex CNAME only works on Cloudflare
+ *  DNS / providers that support flattening; everywhere else it fails
+ *  silently). The apex option is still available behind a disclosure
+ *  for admins on Cloudflare DNS or those happy to add an ALIAS record
+ *  instead. */
 interface DnsRecord {
   key: string
   type: 'CNAME'
@@ -168,24 +169,47 @@ interface DnsRecord {
   value: string
   note?: string
 }
+/** Admin opt-in — flips the apex row into the required list. Stored
+ *  per-club in localStorage alongside the hostname so the preference
+ *  survives a reload. Brief 99 §4.2 — default off (recommend www). */
+const useApexCname = ref(false)
+function apexStorageKey(clubId: number): string {
+  return `torny.crm.custom-domain-apex.${clubId}`
+}
+function loadApexPref() {
+  const cid = clubStore.current?.id
+  if (cid == null) return
+  useApexCname.value = localStorage.getItem(apexStorageKey(cid)) === '1'
+}
+loadApexPref()
+watch(() => clubStore.current?.id, loadApexPref)
+watch(useApexCname, (v) => {
+  const cid = clubStore.current?.id
+  if (cid == null) return
+  if (v) localStorage.setItem(apexStorageKey(cid), '1')
+  else localStorage.removeItem(apexStorageKey(cid))
+})
 const requiredDnsRecords = computed<DnsRecord[]>(() => {
   const apex = savedCustomDomain.value
   if (!apex) return []
-  return [
+  const rows: DnsRecord[] = [
     {
       key: 'www',
       type: 'CNAME',
       host: `www.${apex}`,
       value: PAGES_PROJECT_HOST,
     },
-    {
+  ]
+  if (useApexCname.value) {
+    rows.push({
       key: 'apex',
       type: 'CNAME',
       host: apex,
       value: PAGES_PROJECT_HOST,
-      note: 'Only works on providers that support apex CNAME flattening (Cloudflare DNS). On GoDaddy / Namecheap etc. use an ALIAS or ANAME record pointing to the same value, or set up a registrar redirect from the bare domain → www — details below.',
-    },
-  ]
+      note: 'Apex CNAME only works on Cloudflare DNS (CNAME flattening). GoDaddy / Namecheap / most others need an ALIAS or ANAME record instead, or a registrar-level redirect from the bare domain → www.',
+    })
+  }
+  return rows
 })
 
 type DnsCheckStatus =
@@ -1550,7 +1574,7 @@ function dnsCheckKind(key: string): string {
             <h2 v-else class="ws-card__title">No custom domain yet</h2>
             <p class="ws-card__body">
               Point your own domain at this club's Torny site. You keep ownership —
-              Torny only asks you to add two DNS records.
+              add one CNAME at your registrar and Torny handles the rest.
             </p>
           </div>
           <button
@@ -1643,6 +1667,16 @@ function dnsCheckKind(key: string): string {
               </tr>
             </tbody>
           </table>
+
+          <!-- Brief 99 §4.2 — default to a single www CNAME. Admins on
+               Cloudflare DNS (or any flattening-capable provider) can
+               tick the apex option to add it to the required-records
+               table; the details disclosure below spells out the three
+               practical apex paths. -->
+          <label class="ws-domain-apex-toggle">
+            <input v-model="useApexCname" type="checkbox" />
+            <span>Also add a record for the bare domain (<span class="ws-mono">{{ savedCustomDomain }}</span>)</span>
+          </label>
 
           <!-- Advanced: apex (bare domain) options. Most registrars reject
                CNAME at the apex (RFC 1912) — call out the three practical
@@ -2686,6 +2720,23 @@ function dnsCheckKind(key: string): string {
   border-top-color: currentColor;
   animation: ws-sub-spin 700ms linear infinite;
 }
+
+.ws-domain-apex-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-ink);
+  cursor: pointer;
+  user-select: none;
+}
+.ws-domain-apex-toggle input { margin: 0; }
 
 .ws-domain-foot {
   display: flex;

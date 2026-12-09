@@ -636,6 +636,16 @@ export type {
   SettingsPublishing,
   SettingsPage,
 } from './resources/clubSettings'
+export * as customHostnames from './resources/customHostnames'
+export type {
+  CustomHostname,
+  CustomHostnameSslStatus,
+  CustomHostnameDnsInstructions,
+  CreateCustomHostnameInput,
+  CreateCustomHostnameResponse,
+  CustomHostnameErrorCode,
+} from './resources/customHostnames'
+
 export * as venuePackages from './resources/venuePackages'
 export type {
   VenuePackage,

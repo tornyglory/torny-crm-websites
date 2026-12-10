@@ -40,9 +40,13 @@ const queryPlayer = computed<string>(() => {
 // title + meta start ranking for "{player} at {club}" instead of the
 // generic club honour board. Sends crawlers the right story and
 // respects deep links shared externally.
+// The layout's `titleTemplate` appends " — {clubName}" to every <title>,
+// so the `title` / `ogTitle` / `twitterTitle` chunks here stay club-name-free.
+// Everything else (description, OG/Twitter) is a standalone string and names
+// the club explicitly.
 useSeoMeta({
   title: computed(() => queryPlayer.value
-    ? `${queryPlayer.value} — ${clubName.value} honour board`
+    ? `${queryPlayer.value} — honour board`
     : 'Honour board'),
   description: computed(() => queryPlayer.value
     ? `Trophies and championship wins recorded for ${queryPlayer.value} at ${clubName.value}.`

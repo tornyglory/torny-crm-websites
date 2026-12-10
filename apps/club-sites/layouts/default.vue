@@ -56,7 +56,10 @@ onMounted(() => {
     // native browser behaviour.
     if (!href.startsWith('/') || href.startsWith('//')) return
     e.preventDefault()
-    router.push(href).catch(() => { /* ignore nav errors (e.g. duplicate pushes) */ })
+    router.push(href).then(
+      () => { window.dispatchEvent(new Event('torny:urlchange')) },
+      () => { /* ignore nav errors (e.g. duplicate pushes) */ },
+    )
   }
   document.addEventListener('click', handler)
   onBeforeUnmount(() => document.removeEventListener('click', handler))

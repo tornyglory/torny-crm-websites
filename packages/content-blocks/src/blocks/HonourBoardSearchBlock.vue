@@ -68,24 +68,27 @@ const searchQuery = ref(readQParam())
 const sortDir = ref<SortDir>('year_desc')
 const offset = ref(0)
 
-// A visitor clicking a player name on this block → full page reload
-// (the link is a plain <a>), so the fresh mount re-reads `?q=` above
-// and filters immediately. The popstate listener here handles the
-// back/forward case so the search input updates when the URL does.
-function onPopState() {
+// Player links are plain <a href>, intercepted by the Nuxt layout's global
+// click handler and turned into `router.push` (SPA nav, no document reload).
+// SPA nav doesn't emit `popstate` — that's browser back/forward only — so
+// the layout dispatches a `torny:urlchange` event after every intercepted
+// nav. We listen for both so the search input syncs on forward clicks AND
+// back/forward.
+function syncFromUrl() {
   const next = readQParam()
   if (searchQuery.value !== next) searchQuery.value = next
 }
 onMounted(() => {
   if (typeof window === 'undefined') return
   // Re-read on mount — SSR couldn't see the URL, so pick it up now.
-  const q = readQParam()
-  if (searchQuery.value !== q) searchQuery.value = q
-  window.addEventListener('popstate', onPopState)
+  syncFromUrl()
+  window.addEventListener('popstate', syncFromUrl)
+  window.addEventListener('torny:urlchange', syncFromUrl)
 })
 onBeforeUnmount(() => {
   if (typeof window === 'undefined') return
-  window.removeEventListener('popstate', onPopState)
+  window.removeEventListener('popstate', syncFromUrl)
+  window.removeEventListener('torny:urlchange', syncFromUrl)
 })
 
 const sortOptions = [

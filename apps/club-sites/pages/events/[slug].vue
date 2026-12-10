@@ -1,7 +1,44 @@
 <script setup lang="ts">
 const route = useRoute()
 const club = useClub()
-useSeoMeta({ title: () => `Event — ${club.value?.name ?? 'Torny'}` })
+const { data: site } = await useSite()
+
+const slug = computed(() => {
+  const raw = route.params.slug
+  return Array.isArray(raw) ? raw[0] : raw
+})
+
+const event = computed(() =>
+  site.value?.events_upcoming?.find((e) => e.slug === slug.value) ?? null,
+)
+
+const clubName = computed(() => site.value?.club?.name ?? club.value?.name ?? 'Torny')
+// Layout's `titleTemplate` appends " — {clubName}" to every <title>, so
+// keep the page's title chunk club-name-free. OG/Twitter titles are
+// standalone, so they still name the club.
+const title = computed(() => event.value ? event.value.title : 'Event')
+const ogTitleText = computed(() =>
+  event.value ? `${event.value.title} — ${clubName.value}` : `Event — ${clubName.value}`,
+)
+const description = computed(() =>
+  event.value?.excerpt
+    ?? `An event at ${clubName.value}. See the details and RSVP.`,
+)
+const image = computed(
+  () => event.value?.cover_url ?? site.value?.club?.logo_url ?? undefined,
+)
+
+useSeoMeta({
+  title,
+  description,
+  ogTitle: ogTitleText,
+  ogDescription: description,
+  ogImage: image,
+  twitterCard: 'summary_large_image',
+  twitterTitle: ogTitleText,
+  twitterDescription: description,
+  twitterImage: image,
+})
 </script>
 
 <template>

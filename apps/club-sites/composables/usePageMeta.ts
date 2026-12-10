@@ -30,16 +30,19 @@ function labelForSlug(slug: string): string {
 export function usePageMeta(slug: PageSlug) {
   const club = useClub()
   const { data: site } = useSite()
+  const heroImage = useFirstHeroImage(slug)
 
   useSeoMeta({
+    // The layout's `titleTemplate` appends " — {clubName}" to every <title>,
+    // so this chunk stays club-name-free. Server-stored page titles still
+    // win because an admin who wrote "About the Kapiti crew" probably meant
+    // that to be the final visible title — the template still appends the
+    // club once, giving "About the Kapiti crew — Kapiti Island BC".
     title: () => {
-      // Server-resolved page meta wins.
       const stored = site.value?.pages?.[slug]?.meta?.title
       if (stored) return stored
-      // Fallback: derive from page label + club name.
-      const clubName = site.value?.club?.name ?? club.value?.name ?? 'Torny'
       const label = labelForSlug(slug)
-      return label ? `${label} — ${clubName}` : clubName
+      return label || (site.value?.club?.name ?? club.value?.name ?? 'Torny')
     },
     description: () => {
       const stored = site.value?.pages?.[slug]?.meta?.description
@@ -58,8 +61,9 @@ export function usePageMeta(slug: PageSlug) {
       if (stored) return stored
       return site.value?.club?.short_description ?? undefined
     },
-    ogImage: () => site.value?.club?.logo_url ?? undefined,
+    ogImage: () => heroImage.value ?? site.value?.club?.logo_url ?? undefined,
     twitterCard: 'summary_large_image',
+    twitterImage: () => heroImage.value ?? site.value?.club?.logo_url ?? undefined,
     twitterTitle: () => {
       const stored = site.value?.pages?.[slug]?.meta?.title
       if (stored) return stored

@@ -32,7 +32,11 @@ coverage/
 
 *.tsbuildinfo
 
-# Playwright MCP + ad-hoc screenshots left behind from live preview work.
+# Playwright MCP + ad-hoc screenshots left behind from live preview /
+# dev-server debugging walks. Everything here is throw-away; the ones
+# worth keeping get committed explicitly under docs/ or apps/*/public.
 .playwright-mcp/
-/preview-*.png
-/sign-in-check.png
+/*.png
+
+# Claude Code session artifacts (scheduled-task locks, etc.)
+.claude/

@@ -20,17 +20,48 @@ import {
 
 const club = useClub()
 const { data: site } = await useSite()
+const route = useRoute()
 const accent = computed(() => site.value?.club.brand_primary ?? club.value?.brand_primary ?? '#2563EB')
 const clubName = computed(() => site.value?.club?.name ?? club.value?.name ?? 'the club')
 
 usePageMeta('honour-board')
 
+// Seed the search input from `?q=<player>` so a click on a player's
+// name elsewhere (hero block, decade strip, another row on this page)
+// deep-links to their filtered list of wins. Trimmed; empty string
+// collapses back to the full list.
+const queryPlayer = computed<string>(() => {
+  const raw = route.query.q
+  if (typeof raw !== 'string') return ''
+  return raw.trim()
+})
+
+// Dynamic SEO — when a specific player is being filtered, the page's
+// title + meta start ranking for "{player} at {club}" instead of the
+// generic club honour board. Sends crawlers the right story and
+// respects deep links shared externally.
 useSeoMeta({
-  title: 'Honour board',
-  description: computed(() => `Past champions and record-holders at ${clubName.value}.`),
-  ogTitle: computed(() => `Honour board — ${clubName.value}`),
-  ogImage: '/og.svg?label=Honour+Board',
-  twitterImage: '/og.svg?label=Honour+Board',
+  title: computed(() => queryPlayer.value
+    ? `${queryPlayer.value} — ${clubName.value} honour board`
+    : 'Honour board'),
+  description: computed(() => queryPlayer.value
+    ? `Trophies and championship wins recorded for ${queryPlayer.value} at ${clubName.value}.`
+    : `Past champions and record-holders at ${clubName.value}.`),
+  ogTitle: computed(() => queryPlayer.value
+    ? `${queryPlayer.value} at ${clubName.value}`
+    : `Honour board — ${clubName.value}`),
+  ogDescription: computed(() => queryPlayer.value
+    ? `Every championship win recorded for ${queryPlayer.value} on ${clubName.value}'s honour board.`
+    : `Past champions and record-holders at ${clubName.value}.`),
+  ogImage: computed(() => queryPlayer.value
+    ? `/og.svg?label=${encodeURIComponent(`${queryPlayer.value.toUpperCase()} · HONOUR BOARD`)}`
+    : '/og.svg?label=Honour+Board'),
+  twitterTitle: computed(() => queryPlayer.value
+    ? `${queryPlayer.value} at ${clubName.value}`
+    : `Honour board — ${clubName.value}`),
+  twitterImage: computed(() => queryPlayer.value
+    ? `/og.svg?label=${encodeURIComponent(`${queryPlayer.value.toUpperCase()} · HONOUR BOARD`)}`
+    : '/og.svg?label=Honour+Board'),
 })
 
 // Brief 110 — honour-board lives on the SAM stack and keys on the
@@ -45,17 +76,26 @@ const clubSlug = computed(() =>
 // ── Filter / search / sort / paging state ──────────────────────
 type SortDir = 'year_desc' | 'year_asc'
 const activeCategorySlug = ref<string | 'all'>('all')
-const searchQuery = ref('')
+// Seed the input from `?q=` so an external deep link (brief 141 hero
+// block or an in-page player link) opens pre-filtered. Later route
+// changes feed through the watcher below.
+const searchQuery = ref(queryPlayer.value)
 const sortDir = ref<SortDir>('year_desc')
 const PAGE_SIZE = 50
 const offset = ref(0)
+
+watch(queryPlayer, (next) => {
+  if (searchQuery.value !== next) searchQuery.value = next
+})
 
 // Reset paging whenever a filter changes so the "Load older" button
 // isn't offset into a stale page.
 watch([activeCategorySlug, sortDir], () => { offset.value = 0 })
 
-// Debounced search so keystrokes don't hammer the endpoint.
-const debouncedSearch = ref('')
+// Debounced search so keystrokes don't hammer the endpoint. Pre-seeded
+// with the `?q=` value so the first entries fetch filters immediately
+// — no 250 ms "full list, then snap to filtered" flash on deep links.
+const debouncedSearch = ref(queryPlayer.value)
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
 watch(searchQuery, (q) => {
   if (searchDebounce) clearTimeout(searchDebounce)
@@ -289,8 +329,16 @@ function loadMore() {
                     <span class="row__avatar" :style="{ background: accent } as any">{{ initialsOf(e.players[0]?.display_name ?? '') }}</span>
                     <div class="row__names">
                       <div class="row__name">
+                        <!-- Clicking a player on their own honour-board row
+                             re-filters this page to just their results.
+                             Preserves the current sort + collapses pagination
+                             back to the first page. -->
                         <template v-for="(p, i) in e.players" :key="p.user_id ?? p.display_name">
-                          <NuxtLink v-if="p.user_id" :to="`/players/${p.user_id}`" class="row__player-link">{{ p.display_name }}</NuxtLink>
+                          <NuxtLink
+                            v-if="p.display_name"
+                            :to="{ path: '/honour-board', query: { q: p.display_name } }"
+                            class="row__player-link"
+                          >{{ p.display_name }}</NuxtLink>
                           <span v-else>{{ p.display_name }}</span>
                           <span v-if="i < e.players.length - 1">, </span>
                         </template>

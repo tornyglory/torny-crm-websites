@@ -434,8 +434,17 @@ function loadMore() {
                   >{{ initialsOf(e.players[0]?.display_name ?? '') }}</span>
                   <div class="row__names">
                     <div class="row__name">
+                      <!-- Clicking a player name re-filters this very
+                           page to their name (populates the search
+                           input + updates the SEO meta). Used to point
+                           at /players/:userId but that route is
+                           per-club and often unpublished. -->
                       <template v-for="(p, i) in e.players" :key="p.user_id ?? p.display_name">
-                        <a v-if="p.user_id" :href="`/players/${p.user_id}`" class="row__player-link">{{ p.display_name }}</a>
+                        <a
+                          v-if="p.display_name"
+                          :href="`/honour-board?q=${encodeURIComponent(p.display_name)}`"
+                          class="row__player-link"
+                        >{{ p.display_name }}</a>
                         <span v-else>{{ p.display_name }}</span>
                         <span v-if="i < e.players.length - 1">, </span>
                       </template>

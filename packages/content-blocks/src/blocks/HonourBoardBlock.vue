@@ -74,9 +74,19 @@ const uniqueWinnersInStrip = computed(
   () => new Set(recentDecade.value.map(teamKey)).size,
 )
 
-/** Player profile href. Null when we don't have a user_id (guest / historic). */
-function playerHref(userId: number | null | undefined): string | null {
-  return userId ? `/players/${userId}` : null
+/** Deep-link to the honour-board page with the player's name pre-filled
+ *  in the search. We used to send this to `/players/:userId` but that
+ *  route is per-club and often unpublished; pointing at a filtered
+ *  honour-board search works everywhere and tells the SEO story we
+ *  actually want ("{player} at {club}" — see honour-board/index.vue's
+ *  useSeoMeta). Returns null when there's no linkable identity. */
+function playerHref(
+  userId: number | null | undefined,
+  displayName?: string | null,
+): string | null {
+  const name = (displayName ?? '').trim()
+  if (!name) return null
+  return `/honour-board?q=${encodeURIComponent(name)}`
 }
 
 /**
@@ -156,13 +166,13 @@ const categoryLabel = computed(() => reigning.value?.category_name ?? 'Champion 
         <div class="hb__feature-name">
           <template v-if="reigning.players && reigning.players.length > 1">
             <template v-for="(p, i) in reigning.players" :key="p.user_id ?? p.display_name">
-              <a v-if="playerHref(p.user_id)" :href="playerHref(p.user_id)!" class="hb__feature-player-link">{{ p.display_name }}</a>
+              <a v-if="playerHref(p.user_id, p.display_name)" :href="playerHref(p.user_id, p.display_name)!" class="hb__feature-player-link">{{ p.display_name }}</a>
               <span v-else>{{ p.display_name }}</span>
               <span v-if="i < reigning.players.length - 1" class="hb__feature-name-sep">, </span>
             </template>
           </template>
-          <template v-else-if="playerHref(reigning.member_user_id)">
-            <a :href="playerHref(reigning.member_user_id)!" class="hb__feature-player-link">{{ reigning.member_name }}</a>
+          <template v-else-if="playerHref(reigning.member_user_id, reigning.member_name)">
+            <a :href="playerHref(reigning.member_user_id, reigning.member_name)!" class="hb__feature-player-link">{{ reigning.member_name }}</a>
           </template>
           <template v-else>{{ reigning.member_name }}</template>
         </div>

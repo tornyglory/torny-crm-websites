@@ -77,8 +77,16 @@ const filtered = computed<EventEntry[]>(() => {
   return list.slice(0, props.limit ?? 4)
 })
 
+// Pin "this month" to Pacific/Auckland so SSR (UTC on Cloudflare
+// Workers) and the client (visitor's local tz) agree. Without the
+// timeZone option both are at the mercy of the server/client clocks
+// straddling a month boundary and produce a hydration mismatch.
 const monthLabel = computed(() =>
-  new Date().toLocaleString('en-NZ', { month: 'long', year: 'numeric' }),
+  new Date().toLocaleString('en-NZ', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Pacific/Auckland',
+  }),
 )
 
 const totalScheduled = computed(() => upcoming.value.length)

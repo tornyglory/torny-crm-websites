@@ -43,9 +43,26 @@ const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--accent)')
 type EventEntry = PublicEvent
 
 // ── Visible month state ────────────────────────────────────────
-const today = new Date()
-const visibleYear = ref<number>(today.getFullYear())
-const visibleMonth = ref<number>(today.getMonth()) // 0-indexed
+// Pin "today" to NZ time so SSR (Cloudflare Workers, UTC) and the
+// client (visitor's local tz) agree on which month/day we're in. A
+// naked `new Date()` disagrees for the 13-hour window each day when
+// UTC and NZT straddle midnight → hydration mismatch of the whole
+// calendar grid. See brief 160 ops notes for the symptom.
+function todayInNZ(): { year: number; month: number; day: number } {
+  const parts = new Intl.DateTimeFormat('en-NZ', {
+    timeZone: 'Pacific/Auckland',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(new Date())
+  const get = (t: Intl.DateTimeFormatPartTypes): number =>
+    Number(parts.find((p) => p.type === t)?.value ?? 0)
+  return { year: get('year'), month: get('month') - 1, day: get('day') }
+}
+const todayNZ = todayInNZ()
+const today = new Date(todayNZ.year, todayNZ.month, todayNZ.day)
+const visibleYear = ref<number>(todayNZ.year)
+const visibleMonth = ref<number>(todayNZ.month) // 0-indexed
 
 function firstOfMonth(y: number, m: number): Date {
   return new Date(y, m, 1)
@@ -145,11 +162,16 @@ const activeType = ref<FilterEventType>('all')
 
 // ── View mode ──────────────────────────────────────────────────
 type ViewMode = 'calendar' | 'list'
-// Default to list view on narrow screens — the month grid is too dense
-// for a 390px canvas. SSR-safe guard: `window` is undefined server-side.
-const viewMode = ref<ViewMode>(
-  typeof window !== 'undefined' && window.innerWidth <= 640 ? 'list' : 'calendar',
-)
+// Always initialize to 'calendar' so SSR and the client's first paint
+// agree (hydration mismatch guard). The narrow-screen flip to 'list'
+// runs post-hydration in onMounted — the brief moment of calendar on a
+// phone is fine; it would be surfaced anyway once the user scrolled.
+const viewMode = ref<ViewMode>('calendar')
+onMounted(() => {
+  if (typeof window !== 'undefined' && window.innerWidth <= 640) {
+    viewMode.value = 'list'
+  }
+})
 
 // ── List-view search + format filter (calendar mode ignores these) ─
 const listSearch = ref('')

@@ -170,7 +170,7 @@ async function submit() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-  } catch (err) {
+  } catch {
     state.value = {
       kind: 'error',
       message: 'Network error — please check your connection and try again.',
@@ -178,7 +178,7 @@ async function submit() {
     return
   }
 
-  let payload: ApiPayload | null = null
+  let payload: ApiPayload
   try {
     payload = (await res.json()) as ApiPayload
   } catch {
@@ -189,12 +189,12 @@ async function submit() {
     return
   }
 
-  if (res.ok && payload?.status === 'success') {
+  if (res.ok && payload.status === 'success') {
     state.value = { kind: 'success' }
     return
   }
 
-  if (res.status === 429 && payload?.status === 'error' && payload.code === 'rate_limited') {
+  if (res.status === 429 && payload.status === 'error' && payload.code === 'rate_limited') {
     const seconds = typeof (payload as RateLimitPayload).retry_after === 'number'
       ? (payload as RateLimitPayload).retry_after
       : 60
@@ -204,7 +204,7 @@ async function submit() {
 
   if (
     res.status === 400 &&
-    payload?.status === 'error' &&
+    payload.status === 'error' &&
     payload.code === 'validation_failed'
   ) {
     const fields = (payload as ValidationErrorPayload).fields ?? {}
@@ -226,7 +226,7 @@ async function submit() {
   // Anything else: bad_json / internal / unknown.
   state.value = {
     kind: 'error',
-    message: (payload as GenericErrorPayload | null)?.message
+    message: (payload as GenericErrorPayload).message
       || 'Something went wrong — please try again.',
   }
 }

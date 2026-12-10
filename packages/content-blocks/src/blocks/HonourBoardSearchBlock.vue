@@ -11,7 +11,7 @@
  * no slug, so the block renders a friendly placeholder instead of firing
  * off requests that would 404.
  */
-import { computed, inject, isRef, onMounted, ref, watch, type Ref } from 'vue'
+import { computed, inject, isRef, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import {
   honourBoard,
   type PublicHonourCategory,
@@ -52,9 +52,41 @@ const brand = computed(() => ctx.value?.brandPrimary ?? 'var(--accent)')
 // ── Filter / search / sort / paging ────────────────────────────
 type SortDir = 'year_desc' | 'year_asc'
 const activeCategorySlug = ref<string | 'all'>('all')
-const searchQuery = ref('')
+
+/** Read `?q=` off the current URL. Content-blocks has no `vue-router`
+ *  dep (shared between Nuxt + CRM editor + Vite), so we go straight to
+ *  `window.location`. Safe on SSR — returns '' when `window` is absent
+ *  so the initial server-rendered state is "all entries", and
+ *  hydration + the popstate listener below pick up the real value. */
+function readQParam(): string {
+  if (typeof window === 'undefined') return ''
+  const params = new URLSearchParams(window.location.search)
+  return (params.get('q') ?? '').trim()
+}
+
+const searchQuery = ref(readQParam())
 const sortDir = ref<SortDir>('year_desc')
 const offset = ref(0)
+
+// A visitor clicking a player name on this block → full page reload
+// (the link is a plain <a>), so the fresh mount re-reads `?q=` above
+// and filters immediately. The popstate listener here handles the
+// back/forward case so the search input updates when the URL does.
+function onPopState() {
+  const next = readQParam()
+  if (searchQuery.value !== next) searchQuery.value = next
+}
+onMounted(() => {
+  if (typeof window === 'undefined') return
+  // Re-read on mount — SSR couldn't see the URL, so pick it up now.
+  const q = readQParam()
+  if (searchQuery.value !== q) searchQuery.value = q
+  window.addEventListener('popstate', onPopState)
+})
+onBeforeUnmount(() => {
+  if (typeof window === 'undefined') return
+  window.removeEventListener('popstate', onPopState)
+})
 
 const sortOptions = [
   { value: 'year_desc' as const, label: 'Newest first' },
@@ -62,7 +94,10 @@ const sortOptions = [
 ]
 
 // Debounced search — resets offset so we don't paginate into stale results.
-const debouncedSearch = ref('')
+// Seed with the initial `?q=` value so the first entries fetch is already
+// filtered (no 250 ms "full list then snap to filtered" flash on deep links
+// from an outside referrer).
+const debouncedSearch = ref(searchQuery.value)
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
 watch(searchQuery, (q) => {
   if (searchDebounce) clearTimeout(searchDebounce)

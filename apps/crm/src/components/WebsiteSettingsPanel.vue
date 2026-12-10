@@ -10,7 +10,7 @@
  * All state is currently local — the real API wiring lives in a follow-up
  * ticket (site-settings persistence + read-through to the Nuxt layout).
  */
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import CrmModal from '@/components/modals/CrmModal.vue'
 import CrmSpinner from '@/components/CrmSpinner.vue'
 import FontPicker from '@/components/FontPicker.vue'
@@ -31,6 +31,9 @@ import {
   type ClubTheme,
   type CustomHostname,
   type CustomHostnameDnsInstructions,
+  type CustomHostnameHealthResponse,
+  type CustomHostnameHint,
+  type CustomHostnameOverallHealth,
   type CustomTheme,
   type NavItem,
   type SubdomainCheckResult,
@@ -121,6 +124,277 @@ const hostnameRow = ref<CustomHostname | null>(null)
 /** Backend's authoritative DNS instructions from create/verify.
  *  Null once ssl_status === 'issued' (nothing more for admin to do). */
 const dnsInstructions = ref<CustomHostnameDnsInstructions | null>(null)
+
+// ── Brief 163 — custom-hostname health + repair ─────────────────
+// `health` endpoint rolls up four checks (DB / Cloudflare SaaS /
+// Cloudflare Pages / live HTTPS probe) into one `overall_health` +
+// a remediation `hint`. Replaces the single ssl_status pill with
+// a traffic light. Auto-polls every 10 s while NOT healthy.
+
+/** Latest health snapshot. Null while the first fetch is in flight
+ *  or before any hostname exists on the club. */
+const hostnameHealth = ref<CustomHostnameHealthResponse | null>(null)
+/** Error from the latest /health call. The pill shows `unknown`
+ *  instead of panicking — the backend own-error is transient. */
+const hostnameHealthError = ref<string | null>(null)
+/** In-flight PATCH /repair. Server rate-limits to 1 per 60 s; this
+ *  flag keeps the UI from stacking clicks before the server says no. */
+const repairInFlight = ref(false)
+/** Countdown (seconds) until we can call /repair again after a 429.
+ *  Zero = button enabled; >0 = disabled, show "Try again in Xs". */
+const repairCooldown = ref(0)
+let repairCooldownTimer: ReturnType<typeof setInterval> | null = null
+/** Poll handle for GET /health. Kicked off whenever we mount a
+ *  non-healthy row or just finished a repair. */
+let healthPollTimer: ReturnType<typeof setInterval> | null = null
+/** Soft deadline for how long to keep polling after a repair. We still
+ *  stop as soon as we see `healthy`; this guards against a repair
+ *  that silently fails to propagate. */
+let healthPollDeadline = 0
+
+const HEALTH_POLL_INTERVAL_MS = 10_000
+
+function stopHealthPoll(): void {
+  if (healthPollTimer) {
+    clearInterval(healthPollTimer)
+    healthPollTimer = null
+  }
+}
+
+async function fetchHostnameHealth(): Promise<CustomHostnameHealthResponse | null> {
+  const cid = clubStore.current?.id
+  const row = hostnameRow.value
+  if (typeof cid !== 'number' || !row) return null
+  try {
+    const res = await customHostnames.health(cid, row.id)
+    hostnameHealth.value = res
+    hostnameHealthError.value = null
+    return res
+  } catch (err) {
+    // 404 means the admin just removed the row elsewhere; swallow
+    // quietly so the pill flips to "unknown" rather than screaming.
+    if (err instanceof ApiError && err.status === 404) {
+      hostnameHealth.value = null
+    } else {
+      hostnameHealthError.value = err instanceof ApiError ? err.message : 'Could not load health.'
+    }
+    return null
+  }
+}
+
+/** Kick off (or re-arm) the 10 s auto-poll. Cheap on the backend due
+ *  to a 10 s in-memory cache per hostname. Stops as soon as the row
+ *  is healthy. */
+function ensureHealthPoll(): void {
+  stopHealthPoll()
+  healthPollTimer = setInterval(() => {
+    const row = hostnameRow.value
+    if (!row) { stopHealthPoll(); return }
+    // Stop if we've been healthy for long enough + we're past our
+    // deadline — prevents post-repair polling from running forever.
+    if (
+      hostnameHealth.value?.overall_health === 'healthy'
+      && Date.now() > healthPollDeadline
+    ) {
+      stopHealthPoll()
+      return
+    }
+    void fetchHostnameHealth()
+  }, HEALTH_POLL_INTERVAL_MS)
+}
+
+/** First-mount / on-hostname-change hydration: fetch health once and
+ *  kick off the poll if the result isn't healthy. */
+async function hydrateHostnameHealth(): Promise<void> {
+  stopHealthPoll()
+  hostnameHealth.value = null
+  hostnameHealthError.value = null
+  const res = await fetchHostnameHealth()
+  if (res && res.overall_health !== 'healthy') ensureHealthPoll()
+}
+
+watch(hostnameRow, (row, prev) => {
+  if (!row) { stopHealthPoll(); hostnameHealth.value = null; return }
+  if (prev?.id === row.id) return
+  void hydrateHostnameHealth()
+})
+
+// ── Repair ─────────────────────────────────────────────────────
+
+async function repairHostname(): Promise<void> {
+  const cid = clubStore.current?.id
+  const row = hostnameRow.value
+  if (
+    typeof cid !== 'number'
+    || !row
+    || repairInFlight.value
+    || repairCooldown.value > 0
+  ) return
+  repairInFlight.value = true
+  try {
+    const res = await customHostnames.repair(cid, row.id)
+    toast.success(res.message)
+    // Open a polling window long enough to catch the cert (saas ~3 min)
+    // or the Pages reregistration (~30 s). Still stops early when
+    // overall_health flips to healthy.
+    const windowMs = res.action === 'saas_reregistered'
+      ? 5 * 60_000
+      : 90_000
+    healthPollDeadline = Date.now() + windowMs
+    // Fire an immediate re-fetch so the breakdown reflects the new
+    // state quickly; the poll handles everything after that.
+    void fetchHostnameHealth()
+    ensureHealthPoll()
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'nothing_to_repair') {
+      toast.info("This custom domain doesn't need repairing.")
+      void fetchHostnameHealth()
+    } else if (err instanceof ApiError && err.code === 'rate_limited') {
+      const after = customHostnames.parseRetryAfter(err) ?? 60
+      startRepairCooldown(after)
+      toast.info(`Repair was attempted recently. Try again in ${after}s.`)
+    } else if (err instanceof ApiError && err.code === 'provision_failed') {
+      toast.error('Could not reset the Pages registration — try again in a moment.')
+    } else {
+      toast.error(err instanceof ApiError ? err.message : 'Repair failed.')
+    }
+  } finally {
+    repairInFlight.value = false
+  }
+}
+
+function startRepairCooldown(seconds: number): void {
+  if (repairCooldownTimer) clearInterval(repairCooldownTimer)
+  repairCooldown.value = seconds
+  repairCooldownTimer = setInterval(() => {
+    repairCooldown.value = Math.max(0, repairCooldown.value - 1)
+    if (repairCooldown.value === 0 && repairCooldownTimer) {
+      clearInterval(repairCooldownTimer)
+      repairCooldownTimer = null
+    }
+  }, 1000)
+}
+
+onBeforeUnmount(() => {
+  stopHealthPoll()
+  if (repairCooldownTimer) clearInterval(repairCooldownTimer)
+})
+
+// ── Derived display state ─────────────────────────────────────
+
+/** Rolled-up status for the pill label. Falls back to the DB-level
+ *  `ssl_status` while health is still loading so the pill never shows
+ *  blank on a fresh mount. */
+const overallHealth = computed<CustomHostnameOverallHealth>(() => {
+  const h = hostnameHealth.value
+  if (h) return h.overall_health
+  const row = hostnameRow.value
+  if (!row) return 'unknown'
+  if (row.ssl_status === 'issued') return 'healthy'
+  if (row.ssl_status === 'failed') return 'broken'
+  return 'unknown'
+})
+
+const healthPillClass = computed(() => {
+  switch (overallHealth.value) {
+    case 'healthy':  return 'ws-domain-badge ws-domain-badge--ok'
+    case 'degraded': return 'ws-domain-badge ws-domain-badge--warn'
+    case 'broken':   return 'ws-domain-badge ws-domain-badge--fail'
+    default:         return 'ws-domain-badge ws-domain-badge--pending'
+  }
+})
+
+const healthPillLabel = computed(() => {
+  switch (overallHealth.value) {
+    case 'healthy':  return 'Live'
+    case 'degraded': return 'Live · needs attention'
+    case 'broken':   return 'Not reachable'
+    default:         return 'Checking…'
+  }
+})
+
+const hostnameHint = computed<CustomHostnameHint | null>(() => hostnameHealth.value?.hint ?? null)
+
+/** Brief 163 §4.3 — one-button repairs cover retry_pages and retry_saas.
+ *  `check_dns` / `delete_and_readd` / `wait_for_cert` only show the
+ *  message; no button. */
+const repairAvailable = computed(() => {
+  const hint = hostnameHint.value
+  if (!hint) return false
+  if (hint.action !== 'retry_pages' && hint.action !== 'retry_saas') return false
+  return Boolean(hint.action_label)
+})
+
+/** Lines for the breakdown tooltip. One per check; cheaper than a
+ *  grid, easier to keep legible on mobile. */
+interface HealthCheckLine {
+  key: 'db' | 'saas' | 'pages' | 'live'
+  label: string
+  icon: 'ok' | 'warn' | 'fail' | 'pending'
+  detail: string
+}
+
+const healthCheckLines = computed<HealthCheckLine[]>(() => {
+  const h = hostnameHealth.value
+  if (!h) return []
+  const { db, saas, pages, live } = h.checks
+  const dateFmt = (iso: string | null): string => {
+    if (!iso) return ''
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return ''
+    return d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' })
+  }
+  const statusIcon = (s: 'pass' | 'fail' | 'pending' | 'unknown' | 'timeout'): HealthCheckLine['icon'] => {
+    if (s === 'pass') return 'ok'
+    if (s === 'pending') return 'pending'
+    if (s === 'unknown') return 'pending'
+    return 'fail'
+  }
+  return [
+    {
+      key: 'db',
+      label: 'Database',
+      icon: statusIcon(db.status),
+      detail: db.ssl_status ? db.ssl_status : (db.status === 'pass' ? 'present' : 'row missing'),
+    },
+    {
+      key: 'saas',
+      label: 'Cloudflare SaaS',
+      icon: statusIcon(saas.status),
+      detail: (() => {
+        const bits: string[] = []
+        if (saas.cloudflare_ssl_status) bits.push(saas.cloudflare_ssl_status.replace(/_/g, ' '))
+        if (saas.cert_expires_on) bits.push(`expires ${dateFmt(saas.cert_expires_on)}`)
+        return bits.join(' · ') || saas.status
+      })(),
+    },
+    {
+      key: 'pages',
+      label: 'Cloudflare Pages',
+      icon: statusIcon(pages.status),
+      detail: (() => {
+        const bits: string[] = []
+        if (pages.cloudflare_status) bits.push(pages.cloudflare_status)
+        if (pages.certificate_authority) bits.push(`${pages.certificate_authority}-issued cert`)
+        return bits.join(' · ') || pages.status
+      })(),
+    },
+    {
+      key: 'live',
+      label: 'Live probe',
+      icon: statusIcon(live.status),
+      detail: (() => {
+        if (live.status === 'pass') {
+          const latency = typeof live.latency_ms === 'number' ? ` · ${live.latency_ms}ms` : ''
+          return `${live.http_status ?? 'OK'}${latency}`
+        }
+        if (live.error_code) return live.error_code.replace(/_/g, ' ')
+        if (live.http_status) return `HTTP ${live.http_status}`
+        return live.status
+      })(),
+    },
+  ]
+})
 
 async function loadHostnames(): Promise<void> {
   const cid = clubStore.current?.id
@@ -1663,11 +1937,12 @@ function dnsCheckKind(key: string): string {
         <div class="ws-card__head">
           <div>
             <div class="ws-card__eyebrow">Custom domain</div>
+            <!-- Brief 163 — overall_health rolls four backend checks
+                 (DB / Cloudflare SaaS / Cloudflare Pages / live HTTPS
+                 probe) into one pill. Hover the (?) for the breakdown. -->
             <h2 v-if="hostnameRow" class="ws-card__title">
               {{ hostnameRow.hostname }}
-              <span v-if="hostnameRow.ssl_status === 'issued'" class="ws-domain-badge ws-domain-badge--ok">Live</span>
-              <span v-else-if="hostnameRow.ssl_status === 'pending'" class="ws-domain-badge ws-domain-badge--pending">Waiting for DNS</span>
-              <span v-else-if="hostnameRow.ssl_status === 'failed'" class="ws-domain-badge ws-domain-badge--fail">DNS failed</span>
+              <span :class="healthPillClass">{{ healthPillLabel }}</span>
             </h2>
             <h2 v-else class="ws-card__title">No custom domain yet</h2>
             <p class="ws-card__body">
@@ -1681,6 +1956,58 @@ function dnsCheckKind(key: string): string {
             :disabled="customDomainRemoving"
             @click="clearCustomDomain"
           >{{ customDomainRemoving ? 'Removing…' : 'Remove' }}</button>
+        </div>
+
+        <!-- Brief 163 — breakdown of the four backend checks + hint banner.
+             Only renders for an existing row so the "add a domain" path
+             stays clean. -->
+        <div v-if="hostnameRow && healthCheckLines.length" class="ws-health">
+          <div class="ws-health__label">Setup health</div>
+          <ul class="ws-health__list">
+            <li
+              v-for="l in healthCheckLines"
+              :key="l.key"
+              class="ws-health__row"
+              :class="`ws-health__row--${l.icon}`"
+            >
+              <span class="ws-health__icon" aria-hidden="true">
+                <svg v-if="l.icon === 'ok'" viewBox="0 0 16 16" width="12" height="12" fill="none">
+                  <path d="M3 8.5l3.5 3 6.5-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <svg v-else-if="l.icon === 'fail'" viewBox="0 0 16 16" width="12" height="12" fill="none">
+                  <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <svg v-else viewBox="0 0 16 16" width="12" height="12" fill="none">
+                  <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2.4" />
+                </svg>
+              </span>
+              <span class="ws-health__name">{{ l.label }}</span>
+              <span class="ws-health__detail">{{ l.detail }}</span>
+            </li>
+          </ul>
+
+          <!-- Hint banner — server-authoritative remediation copy + an
+               optional one-button repair (brief 163 §4.3 / §4.4). -->
+          <div v-if="hostnameHint" class="ws-health__hint" :class="`ws-health__hint--${overallHealth}`">
+            <div class="ws-health__hint-body">
+              <strong v-if="overallHealth === 'degraded'">Your site works, but one piece is failing.</strong>
+              <strong v-else-if="hostnameHint.action === 'wait_for_cert'">We're waiting on Cloudflare.</strong>
+              <strong v-else-if="hostnameHint.action === 'check_dns'">Check your registrar.</strong>
+              <strong v-else-if="hostnameHint.action === 'delete_and_readd'">This row needs re-adding.</strong>
+              {{ hostnameHint.message }}
+            </div>
+            <button
+              v-if="repairAvailable"
+              type="button"
+              class="ws-btn ws-btn--primary"
+              :disabled="repairInFlight || repairCooldown > 0"
+              @click="repairHostname"
+            >
+              <template v-if="repairInFlight">Repairing…</template>
+              <template v-else-if="repairCooldown > 0">Try again in {{ repairCooldown }}s</template>
+              <template v-else>{{ hostnameHint.action_label ?? 'Retry setup' }}</template>
+            </button>
+          </div>
         </div>
 
         <div v-if="!hostnameRow" class="ws-domain-input">
@@ -2866,7 +3193,91 @@ function dnsCheckKind(key: string): string {
 }
 .ws-domain-badge--ok      { background: #DCFCE7; color: #166534; }
 .ws-domain-badge--pending { background: #FEF3C7; color: #92400E; }
+.ws-domain-badge--warn    { background: #FEF3C7; color: #78350F; }
 .ws-domain-badge--fail    { background: #FEE2E2; color: #991B1B; }
+
+/* Brief 163 — four-check health breakdown + remediation hint banner. */
+.ws-health {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 16px 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+}
+.ws-health__label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-fog);
+}
+.ws-health__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ws-health__row {
+  display: grid;
+  grid-template-columns: 20px 140px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-ink);
+}
+.ws-health__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+}
+.ws-health__row--ok      .ws-health__icon { background: #DCFCE7; color: #166534; }
+.ws-health__row--fail    .ws-health__icon { background: #FEE2E2; color: #991B1B; }
+.ws-health__row--pending .ws-health__icon { background: #FEF3C7; color: #92400E; }
+.ws-health__row--warn    .ws-health__icon { background: #FEF3C7; color: #78350F; }
+.ws-health__name { font-weight: 600; }
+.ws-health__detail { color: var(--color-graphite); overflow-wrap: anywhere; }
+
+.ws-health__hint {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #FEF3C7;
+  border: 1px solid #FCD34D;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #78350F;
+  flex-wrap: wrap;
+}
+.ws-health__hint--broken   { background: #FEE2E2; border-color: #FCA5A5; color: #991B1B; }
+.ws-health__hint--healthy  { background: #DCFCE7; border-color: #86EFAC; color: #166534; }
+.ws-health__hint-body { flex: 1; min-width: 220px; }
+.ws-health__hint-body strong { font-weight: 600; margin-right: 4px; }
+
+@media (max-width: 560px) {
+  .ws-health__row {
+    grid-template-columns: 20px 1fr;
+    grid-template-areas: "icon name" "icon detail";
+    row-gap: 2px;
+  }
+  .ws-health__name   { grid-area: name; }
+  .ws-health__detail { grid-area: detail; font-size: 12px; }
+  .ws-health__icon   { grid-area: icon; }
+}
 
 .ws-domain-live {
   display: flex;

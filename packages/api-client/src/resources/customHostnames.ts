@@ -9,7 +9,7 @@
 // tenant middleware can resolve `Host` → `clubId` without a join.
 
 import { VENUE_BASE } from '../config'
-import { authedFetch } from '../http'
+import { ApiError, authedFetch } from '../http'
 
 // ── Domain types ─────────────────────────────────────────────────
 
@@ -75,6 +75,110 @@ export type CustomHostnameErrorCode =
   | 'provision_failed'
   | 'forbidden'
   | 'not_found'
+
+// ── Brief 163 — health + repair ──────────────────────────────────
+
+/** Rolled-up health rating of a custom hostname. Brief 163 §2.2. */
+export type CustomHostnameOverallHealth =
+  | 'healthy'
+  | 'degraded'
+  | 'broken'
+  | 'unknown'
+
+/** Per-check status within the health payload. Each check has its own
+ *  vocabulary — see the individual `CustomHostname*Check` interfaces. */
+export interface CustomHostnameDbCheck {
+  status: 'pass' | 'fail'
+  ssl_status: CustomHostnameSslStatus | null
+  cloudflare_hostname_id: string | null
+}
+
+export interface CustomHostnameSaasCheck {
+  status: 'pass' | 'fail' | 'pending' | 'unknown'
+  cloudflare_status: 'active' | 'pending' | 'blocked' | 'moved' | null
+  cloudflare_ssl_status:
+    | 'active'
+    | 'pending_validation'
+    | 'pending_issuance'
+    | 'pending_deployment'
+    | 'expired'
+    | 'deleted'
+    | null
+  cert_expires_on: string | null
+}
+
+export interface CustomHostnamePagesCheck {
+  status: 'pass' | 'fail' | 'pending' | 'unknown'
+  cloudflare_status: 'active' | 'deactivated' | 'pending' | 'not_registered' | null
+  validation_status: 'active' | 'error' | 'initializing' | null
+  certificate_authority: 'google' | 'lets_encrypt' | null
+}
+
+export interface CustomHostnameLiveCheck {
+  status: 'pass' | 'fail' | 'timeout' | 'unknown'
+  http_status: number | null
+  latency_ms: number | null
+  error_code:
+    | null
+    | 'resolve_mismatch'
+    | 'origin_unreachable'
+    | 'network_error'
+    | 'timeout'
+}
+
+export interface CustomHostnameChecks {
+  db: CustomHostnameDbCheck
+  saas: CustomHostnameSaasCheck
+  pages: CustomHostnamePagesCheck
+  live: CustomHostnameLiveCheck
+}
+
+/** Server-authoritative remediation hint. `null` when there's nothing
+ *  actionable (healthy row OR unknown upstream). Brief 163 §2.1. */
+export type CustomHostnameHintAction =
+  | 'retry_saas'
+  | 'retry_pages'
+  | 'wait_for_cert'
+  | 'check_dns'
+  | 'delete_and_readd'
+
+export interface CustomHostnameHint {
+  message: string
+  action: CustomHostnameHintAction
+  /** Non-null when a one-button action is available (retry_* cases).
+   *  Null when the fix needs admin intervention (check_dns / delete). */
+  action_label: string | null
+}
+
+export interface CustomHostnameHealthResponse {
+  id: number
+  hostname: string
+  overall_health: CustomHostnameOverallHealth
+  checks: CustomHostnameChecks
+  hint: CustomHostnameHint | null
+  /** ISO timestamp — repeated calls inside the 10s server-side cache
+   *  window return the same `checked_at`. */
+  checked_at: string
+}
+
+/** Repair action the server chose — brief 163 §3.2. FE keys off this
+ *  to pick a polling ETA (pages ~30 s, saas ~1-3 min). */
+export type CustomHostnameRepairAction =
+  | 'pages_reregistered'
+  | 'saas_reregistered'
+
+export interface CustomHostnameRepairResponse {
+  id: number
+  hostname: string
+  repaired: true
+  action: CustomHostnameRepairAction
+  message: string
+}
+
+export type CustomHostnameRepairErrorCode =
+  | 'nothing_to_repair'
+  | 'rate_limited'
+  | 'provision_failed'
 
 // ── Response envelopes ───────────────────────────────────────────
 
@@ -145,4 +249,50 @@ export async function remove(clubId: number, id: number): Promise<DeleteResponse
     { method: 'DELETE' },
   )
   return res.data
+}
+
+/** GET /clubs/:cid/custom-hostnames/:id — brief 163 §2. End-to-end
+ *  health snapshot: DB row + Cloudflare SaaS + Cloudflare Pages + a
+ *  live HTTPS probe, plus a rolled-up `overall_health` + remediation
+ *  `hint`. Server caches responses for 10 s per hostname, so an
+ *  auto-poll can hit this as often as it likes. Owner-only. */
+export async function health(
+  clubId: number,
+  id: number,
+  opts: { signal?: AbortSignal } = {},
+): Promise<CustomHostnameHealthResponse> {
+  const res = await authedFetch<Envelope<CustomHostnameHealthResponse>>(
+    `${VENUE_BASE}/clubs/${clubId}/custom-hostnames/${id}`,
+    { method: 'GET', signal: opts.signal },
+  )
+  return res.data
+}
+
+/** PATCH /clubs/:cid/custom-hostnames/:id — brief 163 §3. One-button
+ *  repair for the two auto-repairable failure modes:
+ *    - SaaS healthy + Pages broken → re-register the Pages Custom Domain
+ *    - SaaS terminal-failed → delete + re-add the SaaS record
+ *  Server inspects the current health internally; FE just calls PATCH
+ *  with an empty body. Rate-limited to 1 call per hostname per 60 s —
+ *  on 429 the error carries `retry_after_seconds` (see parsed below)
+ *  so the FE can countdown-disable the button. */
+export async function repair(
+  clubId: number,
+  id: number,
+): Promise<CustomHostnameRepairResponse> {
+  const res = await authedFetch<Envelope<CustomHostnameRepairResponse>>(
+    `${VENUE_BASE}/clubs/${clubId}/custom-hostnames/${id}`,
+    { method: 'PATCH', body: JSON.stringify({}) },
+  )
+  return res.data
+}
+
+/** Pull a `retry_after` seconds value off a brief 163 §3.4 rate-limit
+ *  error. Keeps the countdown logic out of each caller. */
+export function parseRetryAfter(err: unknown): number | null {
+  if (!(err instanceof ApiError) || err.code !== 'rate_limited') return null
+  const body = err.body as { retry_after?: unknown } | undefined
+  const raw = body?.retry_after
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return Math.ceil(raw)
+  return null
 }

@@ -645,6 +645,19 @@ export type {
   CreateCustomHostnameResponse,
   VerifyCustomHostnameResponse,
   CustomHostnameErrorCode,
+  // Brief 163 — health + repair
+  CustomHostnameOverallHealth,
+  CustomHostnameDbCheck,
+  CustomHostnameSaasCheck,
+  CustomHostnamePagesCheck,
+  CustomHostnameLiveCheck,
+  CustomHostnameChecks,
+  CustomHostnameHintAction,
+  CustomHostnameHint,
+  CustomHostnameHealthResponse,
+  CustomHostnameRepairAction,
+  CustomHostnameRepairResponse,
+  CustomHostnameRepairErrorCode,
 } from './resources/customHostnames'
 
 export * as venuePackages from './resources/venuePackages'

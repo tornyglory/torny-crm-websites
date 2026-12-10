@@ -46,23 +46,23 @@ const queryPlayer = computed<string>(() => {
 // the club explicitly.
 useSeoMeta({
   title: computed(() => queryPlayer.value
-    ? `${queryPlayer.value} — honour board`
-    : 'Honour board'),
+    ? `${queryPlayer.value} — Honour Board`
+    : 'Honour Board'),
   description: computed(() => queryPlayer.value
-    ? `Trophies and championship wins recorded for ${queryPlayer.value} at ${clubName.value}.`
-    : `Past champions and record-holders at ${clubName.value}.`),
+    ? `Trophies, championship wins and club achievements recorded for ${queryPlayer.value} at ${clubName.value} — searchable by category, year and format.`
+    : `Past champions, winners and club achievements at ${clubName.value} — every title claimed on the honour board, searchable by name, year or category.`),
   ogTitle: computed(() => queryPlayer.value
     ? `${queryPlayer.value} at ${clubName.value}`
-    : `Honour board — ${clubName.value}`),
+    : `Honour Board — ${clubName.value}`),
   ogDescription: computed(() => queryPlayer.value
-    ? `Every championship win recorded for ${queryPlayer.value} on ${clubName.value}'s honour board.`
-    : `Past champions and record-holders at ${clubName.value}.`),
+    ? `Every championship win and club achievement recorded for ${queryPlayer.value} on ${clubName.value}'s honour board — trophies, titles and winning teams.`
+    : `Past champions, winners and club achievements at ${clubName.value}. Honour board of every title claimed, searchable by name, year or category.`),
   ogImage: computed(() => queryPlayer.value
     ? `/og.svg?label=${encodeURIComponent(`${queryPlayer.value.toUpperCase()} · HONOUR BOARD`)}`
     : '/og.svg?label=Honour+Board'),
   twitterTitle: computed(() => queryPlayer.value
     ? `${queryPlayer.value} at ${clubName.value}`
-    : `Honour board — ${clubName.value}`),
+    : `Honour Board — ${clubName.value}`),
   twitterImage: computed(() => queryPlayer.value
     ? `/og.svg?label=${encodeURIComponent(`${queryPlayer.value.toUpperCase()} · HONOUR BOARD`)}`
     : '/og.svg?label=Honour+Board'),

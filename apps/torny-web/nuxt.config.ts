@@ -12,6 +12,16 @@ export default defineNuxtConfig({
     tornyApiBaseUrl: process.env.NUXT_TORNY_API_BASE_URL ?? 'http://localhost:3000',
     public: {
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL ?? 'http://localhost:3002',
+      // Brief 162 gate — flip to 'true' locally to reach the signup
+      // wizard while the CRM isn't ready for public clubs yet.
+      signupEnabled: (process.env.NUXT_PUBLIC_SIGNUP_ENABLED ?? '') === 'true',
+      // Brief 162 FE — POST target for the register-interest form.
+      // TornyLeadsStack has its own API Gateway so this hostname will
+      // shift when it moves behind a vanity domain; env-var it rather
+      // than hardcoding.
+      platformLeadsUrl:
+        process.env.NUXT_PUBLIC_PLATFORM_LEADS_URL
+        ?? 'https://5sfsdtjhn2.execute-api.ap-southeast-2.amazonaws.com/Prod/public/leads',
     },
   },
 

@@ -13,7 +13,7 @@ const SYSTEM_LABEL: Record<SystemPageSlug, string> = {
   about: 'About',
   membership: 'Membership',
   events: 'Events',
-  'honour-board': 'Honour board',
+  'honour-board': 'Honour Board',
   contact: 'Contact',
 }
 

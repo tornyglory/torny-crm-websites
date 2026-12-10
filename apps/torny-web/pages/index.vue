@@ -13,7 +13,12 @@ useSeoMeta({
     <div class="placeholder__mark">T</div>
     <h1 class="placeholder__title">Torny</h1>
     <p class="placeholder__sub">The bowls club network.</p>
-    <NuxtLink class="placeholder__cta" to="/sign-in">Sign in →</NuxtLink>
+    <div class="placeholder__ctas">
+      <NuxtLink class="placeholder__cta" to="/sign-in">Sign in →</NuxtLink>
+      <NuxtLink class="placeholder__cta placeholder__cta--ghost" to="/register-interest?src=marketing-home">
+        Running a club? Register interest
+      </NuxtLink>
+    </div>
   </main>
 </template>
 
@@ -58,8 +63,14 @@ useSeoMeta({
   color: var(--color-fog);
   margin: 0;
 }
-.placeholder__cta {
+.placeholder__ctas {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
   margin-top: 16px;
+}
+.placeholder__cta {
   padding: 14px 28px;
   background: var(--color-ink);
   color: var(--color-accent-ink);
@@ -67,5 +78,10 @@ useSeoMeta({
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 14px;
+}
+.placeholder__cta--ghost {
+  background: transparent;
+  color: var(--color-ink);
+  border: 1px solid color-mix(in oklab, var(--color-ink) 20%, transparent);
 }
 </style>

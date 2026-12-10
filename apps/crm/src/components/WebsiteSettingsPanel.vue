@@ -10,7 +10,7 @@
  * All state is currently local — the real API wiring lives in a follow-up
  * ticket (site-settings persistence + read-through to the Nuxt layout).
  */
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import CrmModal from '@/components/modals/CrmModal.vue'
 import CrmSpinner from '@/components/CrmSpinner.vue'
 import FontPicker from '@/components/FontPicker.vue'
@@ -200,7 +200,16 @@ async function clearCustomDomain(): Promise<void> {
   const cid = clubStore.current?.id
   const row = hostnameRow.value
   if (typeof cid !== 'number' || !row || customDomainRemoving.value) return
-  const ok = window.confirm(`Remove ${row.hostname}? Your site will stop serving at this address.`)
+  // On-brand modal in place of window.confirm — the native dialog
+  // ignored the design tokens + read as a browser-level error.
+  const ok = await askConfirm({
+    eyebrow: 'Custom domain',
+    title: `Remove ${row.hostname}?`,
+    message: `Your site will stop serving at this address within a few seconds. The fallback ${currentHost.value ? '(' + currentHost.value + ')' : 'subdomain'} keeps working — only the custom domain stops resolving.`,
+    confirmLabel: 'Remove domain',
+    cancelLabel: 'Keep it',
+    variant: 'danger',
+  })
   if (!ok) return
   customDomainRemoving.value = true
   try {
@@ -1445,6 +1454,47 @@ const subdomainSaving = ref(false)
 const subdomainConfirmOpen = ref(false)
 const subdomainError = ref<string | null>(null)
 
+// ── Generic confirm modal ─────────────────────────────────────
+// On-brand replacement for window.confirm(). Promise-based so the
+// legacy `if (!await askConfirm(...)) return` control flow at call
+// sites stays a one-line change. Modelled on TeamAccessCard's
+// askConfirm; reuses this file's own `ws-modal-btn` styles so the
+// buttons match the change-subdomain modal nearby.
+type ConfirmVariant = 'primary' | 'danger'
+const confirmState = reactive({
+  open: false,
+  eyebrow: 'Website',
+  title: '',
+  message: '',
+  confirmLabel: 'Confirm',
+  cancelLabel: 'Cancel',
+  variant: 'primary' as ConfirmVariant,
+})
+let confirmResolve: ((value: boolean) => void) | null = null
+function askConfirm(opts: {
+  title: string
+  message: string
+  confirmLabel?: string
+  cancelLabel?: string
+  variant?: ConfirmVariant
+  eyebrow?: string
+}): Promise<boolean> {
+  confirmState.open = true
+  confirmState.eyebrow = opts.eyebrow ?? 'Website'
+  confirmState.title = opts.title
+  confirmState.message = opts.message
+  confirmState.confirmLabel = opts.confirmLabel ?? 'Confirm'
+  confirmState.cancelLabel = opts.cancelLabel ?? 'Cancel'
+  confirmState.variant = opts.variant ?? 'primary'
+  return new Promise<boolean>((resolve) => { confirmResolve = resolve })
+}
+function resolveConfirm(ok: boolean) {
+  confirmState.open = false
+  const r = confirmResolve
+  confirmResolve = null
+  r?.(ok)
+}
+
 type CheckState =
   | { kind: 'idle' }
   | { kind: 'checking' }
@@ -2637,6 +2687,32 @@ function dnsCheckKind(key: string): string {
         <button type="button" class="ws-modal-btn ws-modal-btn--danger" :disabled="subdomainSaving" @click="commitSubdomainChange">
           {{ subdomainSaving ? 'Saving…' : 'Change subdomain' }}
         </button>
+      </template>
+    </CrmModal>
+
+    <!-- Generic on-brand confirm modal — see askConfirm() above. Used by
+         the custom-domain "Remove" action and reusable for future
+         destructive flows on this panel. -->
+    <CrmModal
+      :open="confirmState.open"
+      :eyebrow="confirmState.eyebrow"
+      :title="confirmState.title"
+      width="sm"
+      @close="resolveConfirm(false)"
+    >
+      <p class="ws-hint">{{ confirmState.message }}</p>
+      <template #footer>
+        <button
+          type="button"
+          class="ws-modal-btn ws-modal-btn--outline"
+          @click="resolveConfirm(false)"
+        >{{ confirmState.cancelLabel }}</button>
+        <button
+          type="button"
+          class="ws-modal-btn"
+          :class="confirmState.variant === 'danger' ? 'ws-modal-btn--danger' : 'ws-modal-btn--primary'"
+          @click="resolveConfirm(true)"
+        >{{ confirmState.confirmLabel }}</button>
       </template>
     </CrmModal>
 

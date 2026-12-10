@@ -78,7 +78,14 @@ type GenderFilter = 'all' | 'mens' | 'womens' | 'mixed'
 const activeFormat = ref<FormatFilter>('all')
 const activeCategory = ref<CategoryFilter>('all')
 const activeGender = ref<GenderFilter>('all')
-const openOnly = ref<boolean>(props.openOnly)
+// The "Only tournaments taking entries" checkbox starts unchecked so
+// visitors see the full comp list by default. Admin intent (the
+// `openOnly` prop saved on the block) used to seed this state, which
+// meant an accidental tick in the editor silently pre-filtered the
+// public page to "taking entries only" — easy for visitors to miss
+// the rest of the season's comps. Prop is still accepted for type
+// compat but no longer pins the filter at load.
+const openOnly = ref<boolean>(false)
 const searchQuery = ref('')
 
 const debouncedSearch = ref('')
@@ -92,7 +99,9 @@ function resetFilters() {
   activeFormat.value = 'all'
   activeCategory.value = 'all'
   activeGender.value = 'all'
-  openOnly.value = props.openOnly
+  // Reset the openOnly checkbox to the initial unchecked state — see
+  // the ref initializer above for the rationale.
+  openOnly.value = false
   searchQuery.value = ''
   debouncedSearch.value = ''
 }

@@ -363,11 +363,13 @@ const alertText = computed(() => {
           join Torny.
         </p>
       </header>
-      <div class="auth-page__card auth-page__card--centred">
-        <RouterLink to="/" class="auth-btn">
-          <span>Back to sign in</span>
-        </RouterLink>
-      </div>
+      <a href="https://torny.pro" class="auth-btn auth-btn--standalone">
+        <span>Back to torny.pro</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
+        </svg>
+      </a>
     </template>
   </div>
 </template>
@@ -432,6 +434,19 @@ const alertText = computed(() => {
 
 .auth-page__card--centred {
   align-items: center;
+}
+
+/* Thanks-state only: the "Back to torny.pro" CTA stands on its own
+ * — no surrounding card, centred under the title, auto-width so the
+ * pill hugs its label instead of spanning the full container. */
+.auth-btn--standalone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  align-self: center;
+  margin: 24px auto 0;
+  text-decoration: none;
 }
 
 .auth-switch strong {

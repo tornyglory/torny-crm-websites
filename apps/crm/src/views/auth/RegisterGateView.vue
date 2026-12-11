@@ -373,8 +373,12 @@ const alertText = computed(() => {
 </template>
 
 <style scoped>
-.auth-page--wide :deep(.auth-page__card) {
-  max-width: 640px;
+/* Base `.auth-page` caps width at 440px — right for sign-in's single
+ * column but too tight for this two-column form: the title wraps mid-word
+ * and the inputs crush together. Widen the whole shell so the title sits
+ * on one line and both columns breathe. */
+.auth-page--wide {
+  max-width: 760px;
 }
 .auth-row {
   display: flex;

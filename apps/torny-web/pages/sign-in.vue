@@ -79,9 +79,7 @@ const registerCopy = computed(() =>
   skin.value ? `New to ${skin.value.name.split(' ')[0]}?` : 'No account yet?',
 )
 const registerHref = computed(() =>
-  skin.value
-    ? `${skin.value.publicSiteUrl}/membership`
-    : '/register-interest?src=sign-in-fallback',
+  skin.value ? `${skin.value.publicSiteUrl}/membership` : '/register',
 )
 
 // Tenant chip host label — the naenae.torny.co the visitor is being sent back to.

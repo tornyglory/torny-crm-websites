@@ -10,18 +10,7 @@
  * Stripe success_url lands on /signup/welcome. Cancel lands back here
  * on ?step=4 with the admin already signed in — so they can resume
  * billing from Settings → Billing without re-typing anything.
- *
- * **Brief 162 gate** — this wizard is paused while the CRM is being
- * readied for public launch. Set `NUXT_PUBLIC_SIGNUP_ENABLED=true` to
- * reach it locally for dev / QA. Prod stays gated: the redirect below
- * sends every visitor to /register-interest instead. Drop the gate
- * when the CRM is production-ready.
  */
-const runtimeConfig = useRuntimeConfig()
-if (!runtimeConfig.public.signupEnabled) {
-  await navigateTo('/register-interest?src=signup-redirect', { redirectCode: 302, replace: true })
-}
-
 import { ApiError, auth, AuthError, clubOnboarding } from '@torny/api-client'
 
 /** Minimal "looks like an email" check — server is the source of truth. */

@@ -6,13 +6,22 @@ const AuthShell = () => import('@/layouts/AuthShell.vue')
 const OnboardingShell = () => import('@/layouts/OnboardingShell.vue')
 const AdminShell = () => import('@/layouts/AdminShell.vue')
 
+// Brief 162 — public-signup gate. While the CRM isn't ready for live
+// clubs, /register serves the "register your interest" form instead of
+// the real wizard. Set `VITE_SIGNUP_ENABLED=true` locally to reach the
+// real RegisterView for dev/QA. Drop the gate once CRM is prod-ready.
+const SIGNUP_ENABLED = import.meta.env.VITE_SIGNUP_ENABLED === 'true'
+const RegisterRoute = SIGNUP_ENABLED
+  ? () => import('@/views/auth/RegisterView.vue')
+  : () => import('@/views/auth/RegisterGateView.vue')
+
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
     component: AuthShell,
     children: [
       { path: '', name: 'sign-in', component: () => import('@/views/auth/SignInView.vue') },
-      { path: 'register', name: 'register', component: () => import('@/views/auth/RegisterView.vue') },
+      { path: 'register', name: 'register', component: RegisterRoute },
       { path: 'forgot-password', name: 'forgot-password', component: () => import('@/views/auth/ForgotPasswordView.vue') },
       { path: 'reset-password', name: 'reset-password', component: () => import('@/views/auth/ResetPasswordView.vue') },
       { path: 'confirm-email/:token', name: 'confirm-email', component: () => import('@/views/account/ConfirmEmailView.vue') },

@@ -92,6 +92,12 @@ async function submit(e: Event) {
 function ssoNotice(provider: string) {
   error.value = `${provider} sign-in isn't wired up yet — use email + password.`
 }
+
+// Brief 162 — toggle link copy to match what /register actually shows.
+// Real wizard behind the VITE_SIGNUP_ENABLED flag; off by default.
+const registerCta = import.meta.env.VITE_SIGNUP_ENABLED === 'true'
+  ? 'Register your club →'
+  : 'Register your interest →'
 </script>
 
 <template>
@@ -220,9 +226,11 @@ function ssoNotice(provider: string) {
         </button>
       </div>
 
-      <!-- Switch to register -->
+      <!-- Switch to register. Copy swaps based on the brief 162 gate —
+           when the real signup wizard is behind VITE_SIGNUP_ENABLED,
+           the link lands on the "register your interest" form. -->
       <div class="auth-switch">
-        New to Torny? <RouterLink to="/register">Register your club →</RouterLink>
+        New to Torny? <RouterLink to="/register">{{ registerCta }}</RouterLink>
       </div>
     </form>
 

@@ -15,6 +15,7 @@ import {
   type EmailTemplate,
 } from '@torny/api-client'
 import { useClubStore } from '@/stores/club'
+import Skeleton from '@/components/Skeleton.vue'
 import {
   FLAVOR_META,
   FLAVOR_ORDER,
@@ -221,11 +222,81 @@ function highlightTokens(input: string): Array<{ id: number; kind: 'text' | 'tok
       </aside>
     </section>
 
-    <!-- Loading -->
-    <div v-else-if="loading" class="tpl-idx__loading">Loading templates…</div>
+    <!-- Loading — wrap hero skeleton (mirrors the real two-column layout) -->
+    <section v-else-if="loading" class="tpl-wrap" aria-busy="true">
+      <div class="tpl-wrap__preview">
+        <div class="tpl-wrap__preview-head">
+          <Skeleton width="220px" height="11px" radius="sm" />
+          <Skeleton width="120px" height="24px" radius="pill" />
+        </div>
+        <div class="sk-tpl-mail">
+          <div class="sk-tpl-mail__head">
+            <Skeleton width="48px" height="48px" radius="md" />
+            <div class="sk-tpl-mail__club">
+              <Skeleton width="60%" height="17px" radius="sm" />
+              <Skeleton width="80%" height="12px" radius="sm" style="margin-top: 4px;" />
+            </div>
+          </div>
+          <div class="sk-tpl-mail__body">
+            <Skeleton width="30%" height="14px" radius="sm" />
+            <Skeleton width="100%" height="12px" radius="sm" />
+            <Skeleton width="92%" height="12px" radius="sm" />
+            <Skeleton width="78%" height="12px" radius="sm" />
+            <Skeleton width="40%" height="11px" radius="sm" style="margin-top: 8px;" />
+            <Skeleton width="60%" height="10px" radius="sm" />
+          </div>
+        </div>
+        <div class="tpl-wrap__footer-meta">
+          <Skeleton width="130px" height="11px" radius="sm" />
+          <Skeleton width="100px" height="11px" radius="sm" />
+        </div>
+      </div>
+      <aside class="tpl-brand">
+        <Skeleton width="120px" height="11px" radius="sm" />
+        <div class="sk-tpl-field">
+          <Skeleton width="80px" height="10px" radius="sm" />
+          <Skeleton width="100%" height="40px" radius="md" style="margin-top: 4px;" />
+        </div>
+        <div class="sk-tpl-field">
+          <Skeleton width="80px" height="10px" radius="sm" />
+          <Skeleton width="100%" height="40px" radius="md" style="margin-top: 4px;" />
+        </div>
+        <Skeleton width="100%" height="56px" radius="md" />
+        <Skeleton width="220px" height="36px" radius="pill" />
+      </aside>
+    </section>
 
     <!-- Flavours grid -->
-    <section v-if="uiFlavours.length > 0" class="tpl-flavs">
+    <section v-if="loading && uiFlavours.length === 0" class="tpl-flavs" aria-busy="true">
+      <header class="tpl-flavs__head">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <Skeleton width="220px" height="11px" radius="sm" />
+          <Skeleton width="120px" height="28px" radius="sm" />
+        </div>
+        <Skeleton width="110px" height="34px" radius="pill" />
+      </header>
+      <div class="tpl-grid">
+        <article v-for="n in 6" :key="`sk-tpl-${n}`" class="tpl-card sk-tpl-card">
+          <div class="tpl-card__head">
+            <div class="tpl-card__title">
+              <Skeleton width="32px" height="32px" radius="md" />
+              <div class="sk-tpl-card__labels">
+                <Skeleton width="140px" height="17px" radius="sm" />
+                <Skeleton width="180px" height="11px" radius="sm" style="margin-top: 4px;" />
+              </div>
+            </div>
+            <Skeleton width="80px" height="20px" radius="pill" />
+          </div>
+          <Skeleton width="100%" height="34px" radius="sm" />
+          <div class="sk-tpl-card__foot">
+            <Skeleton width="100px" height="11px" radius="sm" />
+            <Skeleton width="40px" height="11px" radius="sm" />
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section v-else-if="uiFlavours.length > 0" class="tpl-flavs">
       <header class="tpl-flavs__head">
         <div>
           <div class="tpl-flavs__eyebrow">Per-flavour subject + body</div>
@@ -381,6 +452,17 @@ function highlightTokens(input: string): Array<{ id: number; kind: 'text' | 'tok
 .tpl-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-body); font-size: 11px; color: var(--color-fog); }
 .tpl-card__count { color: var(--color-ink); font-weight: 500; }
 .tpl-card__edit { display: inline-flex; align-items: center; gap: 4px; color: var(--color-accent); font-weight: 600; }
+
+/* Skeleton helpers — mirror the real .tpl-mail / .tpl-card innards so the
+   wrap preview and flavour cards don't resize when data lands. */
+.sk-tpl-mail { border: 1px solid var(--color-hairline); border-radius: 14px; overflow: hidden; background: var(--color-surface); }
+.sk-tpl-mail__head { display: flex; align-items: center; gap: 14px; padding: 24px 32px 20px; background: #fff; border-bottom: 1px solid var(--color-hairline); }
+.sk-tpl-mail__club { flex: 1; min-width: 0; }
+.sk-tpl-mail__body { padding: 26px 32px; background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.sk-tpl-field { display: flex; flex-direction: column; gap: 4px; }
+.sk-tpl-card { cursor: default; }
+.sk-tpl-card__labels { display: flex; flex-direction: column; gap: 2px; }
+.sk-tpl-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
 @media (max-width: 1023px) {
   .tpl-wrap { grid-template-columns: 1fr; }

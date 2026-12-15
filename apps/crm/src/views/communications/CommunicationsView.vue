@@ -17,6 +17,7 @@ import {
 } from '@torny/api-client'
 import { useClubStore } from '@/stores/club'
 import { usePermissions } from '@/composables/usePermissions'
+import Skeleton from '@/components/Skeleton.vue'
 
 const { can: _canComms } = usePermissions()
 const canSendComms = computed(() => _canComms('communications:send'))
@@ -259,7 +260,29 @@ function iconTone(c: CampaignRow): { bg: string; stroke: string } {
     </header>
 
     <!-- Stat tiles: one hero dark card (open rate) + three light tiles. -->
-    <section class="comms__stats">
+    <!-- Loading skeleton — preserves real .stat/.stat--hero wrapper so the
+         180px min-height, 20px radius, dark hero background, and grid
+         columns don't shift when the real numbers arrive. -->
+    <section v-if="loadingMetrics && !metricsData" class="comms__stats" aria-busy="true">
+      <article class="stat stat--hero">
+        <header>
+          <Skeleton width="38%" height="11px" radius="sm" style="background: rgba(255,255,255,0.15);" />
+          <Skeleton width="54px" height="11px" radius="sm" style="background: rgba(255,255,255,0.15);" />
+        </header>
+        <Skeleton width="70%" height="72px" radius="sm" style="background: rgba(255,255,255,0.15);" />
+        <Skeleton width="80%" height="12px" radius="sm" style="background: rgba(255,255,255,0.15);" />
+      </article>
+      <article v-for="n in 3" :key="`sk-stat-${n}`" class="stat">
+        <header>
+          <Skeleton width="42%" height="11px" radius="sm" />
+          <Skeleton width="24px" height="24px" radius="sm" />
+        </header>
+        <Skeleton width="56%" height="44px" radius="sm" />
+        <Skeleton width="68%" height="12px" radius="sm" />
+      </article>
+    </section>
+
+    <section v-else class="comms__stats">
       <article class="stat stat--hero">
         <header>
           <span class="stat__label">Open rate · 30d</span>
@@ -361,7 +384,35 @@ function iconTone(c: CampaignRow): { bg: string; stroke: string } {
       </div>
 
       <!-- Rows -->
-      <ul class="list">
+      <ul v-if="loadingList && filtered.length === 0" class="list" aria-busy="true">
+        <li v-for="n in 5" :key="`sk-row-${n}`" class="row sk-row-grid">
+          <div class="row__campaign">
+            <Skeleton width="40px" height="40px" radius="md" />
+            <div class="sk-row-grid__text">
+              <Skeleton width="56%" height="15px" radius="sm" />
+              <Skeleton width="38%" height="12px" radius="sm" style="margin-top: 6px;" />
+            </div>
+          </div>
+          <div class="list__r"><Skeleton width="36px" height="13px" radius="sm" style="margin-left:auto;" /></div>
+          <div class="list__r">
+            <Skeleton width="60px" height="13px" radius="sm" style="margin-left:auto;" />
+            <Skeleton width="48px" height="11px" radius="sm" style="margin-left:auto; margin-top: 4px;" />
+          </div>
+          <div>
+            <div class="sk-row-grid__rate-top">
+              <Skeleton width="48px" height="16px" radius="sm" />
+              <Skeleton width="40px" height="10px" radius="sm" />
+            </div>
+            <Skeleton width="100%" height="4px" radius="pill" style="margin-top: 6px;" />
+          </div>
+          <div class="list__r">
+            <Skeleton width="44px" height="15px" radius="sm" style="margin-left:auto;" />
+            <Skeleton width="56px" height="10px" radius="sm" style="margin-left:auto; margin-top: 4px;" />
+          </div>
+          <div class="row__chevron"><Skeleton width="12px" height="12px" radius="sm" /></div>
+        </li>
+      </ul>
+      <ul v-else class="list">
         <li
           v-for="c in filtered"
           :key="c.campaign_id"
@@ -433,10 +484,7 @@ function iconTone(c: CampaignRow): { bg: string; stroke: string } {
           </div>
         </li>
 
-        <li v-if="loadingList && filtered.length === 0" class="empty">
-          <div class="empty__title">Loading campaigns…</div>
-        </li>
-        <li v-else-if="listError" class="empty">
+        <li v-if="listError" class="empty">
           <div class="empty__title">Couldn't load campaigns</div>
           <div class="empty__sub">{{ listError }}</div>
         </li>
@@ -818,6 +866,12 @@ function iconTone(c: CampaignRow): { bg: string; stroke: string } {
 }
 .empty__title { font-family: var(--font-display); font-size: 18px; font-weight: 500; color: var(--color-ink); margin-bottom: 6px; }
 .empty__sub { font-family: var(--font-body); font-size: 13px; color: var(--color-fog); }
+
+/* Skeleton row helpers — mirror the real .row grid so the swap is
+   layout-shift-free. */
+.sk-row-grid { cursor: default; }
+.sk-row-grid__text { flex: 1; min-width: 0; }
+.sk-row-grid__rate-top { display: flex; align-items: baseline; justify-content: space-between; }
 
 @media (max-width: 1180px) {
   .comms__stats { grid-template-columns: 1fr 1fr; }

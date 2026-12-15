@@ -29,6 +29,7 @@ import {
 } from '@torny/api-client'
 import CrmModal from '@/components/modals/CrmModal.vue'
 import CrmSpinner from '@/components/CrmSpinner.vue'
+import Skeleton from '@/components/Skeleton.vue'
 import TornySelect from '@/components/TornySelect.vue'
 import TeamPermissionEditor, { type EditorState } from '@/components/TeamPermissionEditor.vue'
 import { useClubStore } from '@/stores/club'
@@ -501,10 +502,48 @@ function canEditRow(member: RosterMember): boolean {
       </button>
     </header>
 
-    <div v-if="loading" class="ta__state">
-      <CrmSpinner size="sm" label="Loading team" />
-      <span>Loading team…</span>
-    </div>
+    <section
+      v-if="loading && teamMembers.length === 0 && pendingInvites.length === 0"
+      class="ta__section"
+      aria-busy="true"
+    >
+      <div class="ta__section-head">
+        <div class="ta__section-title">
+          <span class="ta__section-no">01</span>
+          <span class="ta__section-label">Team members</span>
+        </div>
+      </div>
+      <div class="ta__table" role="table">
+        <div class="ta__thead" role="row">
+          <span role="columnheader">Person</span>
+          <span role="columnheader">Role</span>
+          <span role="columnheader">Access</span>
+          <span role="columnheader">Last active</span>
+          <span role="columnheader" class="ta__col-actions">Manage</span>
+        </div>
+        <div v-for="n in 4" :key="`sk-${n}`" class="ta__row ta__row--sk" role="row">
+          <span class="ta__person" role="cell">
+            <Skeleton width="36px" height="36px" radius="pill" />
+            <span class="ta__person-text">
+              <Skeleton :width="`${55 + (n % 3) * 12}%`" height="14px" radius="sm" />
+              <Skeleton width="70%" height="11px" radius="sm" style="margin-top: 6px;" />
+            </span>
+          </span>
+          <span class="ta__role" role="cell">
+            <Skeleton width="78px" height="20px" radius="pill" />
+          </span>
+          <span class="ta__access" role="cell">
+            <Skeleton width="80%" height="12px" radius="sm" />
+          </span>
+          <span class="ta__last" role="cell">
+            <Skeleton width="56px" height="12px" radius="sm" />
+          </span>
+          <span class="ta__actions" role="cell">
+            <Skeleton width="28px" height="28px" radius="sm" />
+          </span>
+        </div>
+      </div>
+    </section>
 
     <div v-else-if="loadError" class="ta__state ta__state--error">{{ loadError }}</div>
 
@@ -944,6 +983,7 @@ function canEditRow(member: RosterMember): boolean {
 }
 .ta__row:last-child { border-bottom: 0; }
 .ta__row:hover { background: color-mix(in srgb, var(--color-hairline) 24%, transparent); }
+.ta__row--sk:hover { background: transparent; }
 .ta__row--invite { opacity: 0.88; }
 
 /* Ochre edge on the owner row — anchors who owns the club without

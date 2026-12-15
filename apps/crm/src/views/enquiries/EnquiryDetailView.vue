@@ -27,6 +27,7 @@ import {
 import SendEmailModal, { type EmailRecipient, type SendEmailPayload } from '@/components/modals/SendEmailModal.vue'
 import CrmModal from '@/components/modals/CrmModal.vue'
 import CrmSpinner from '@/components/CrmSpinner.vue'
+import Skeleton from '@/components/Skeleton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -427,8 +428,36 @@ async function toggleArchive() {
       </p>
     </header>
 
-    <div v-if="loading" class="empty">
-      <div class="empty__title">Loading…</div>
+    <div v-if="loading && !detail" class="detail__body detail__body--sk" aria-busy="true">
+      <div class="left">
+        <section class="message-card">
+          <Skeleton width="80px" height="11px" radius="sm" />
+          <div class="sk-lines">
+            <Skeleton width="92%" height="17px" radius="sm" />
+            <Skeleton width="86%" height="17px" radius="sm" />
+            <Skeleton width="70%" height="17px" radius="sm" />
+          </div>
+          <div class="sk-dl">
+            <div v-for="r in 4" :key="r" class="sk-dl__row">
+              <Skeleton width="60px" height="12px" radius="sm" />
+              <Skeleton width="55%" height="14px" radius="sm" />
+            </div>
+          </div>
+        </section>
+      </div>
+      <aside class="rail">
+        <div class="rail__status">
+          <Skeleton width="56px" height="56px" radius="pill" />
+          <Skeleton width="60px" height="10px" radius="sm" style="margin-top: 10px;" />
+          <Skeleton width="80%" height="20px" radius="sm" style="margin-top: 6px;" />
+          <Skeleton width="60%" height="13px" radius="sm" style="margin-top: 6px;" />
+        </div>
+        <div class="rail__notes">
+          <Skeleton width="40%" height="16px" radius="sm" />
+          <Skeleton width="85%" height="12px" radius="sm" style="margin-top: 6px;" />
+          <Skeleton width="100%" height="68px" radius="md" style="margin-top: 12px;" />
+        </div>
+      </aside>
     </div>
     <div v-else-if="notFound" class="empty">
       <div class="empty__title">Enquiry not found</div>
@@ -783,6 +812,20 @@ async function toggleArchive() {
 
 /* Empty */
 .empty { padding: 96px 40px; text-align: center; font-family: var(--font-body); background: #fff; border: 1px dashed var(--color-hairline); border-radius: 14px; }
+
+/* Skeleton body — mirrors the loaded message-card + rail shape so
+   content swaps in without a reflow. */
+.sk-lines { display: flex; flex-direction: column; gap: 8px; }
+.sk-dl { display: flex; flex-direction: column; padding-top: 20px; border-top: 1px solid var(--color-hairline); }
+.sk-dl__row {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-hairline);
+  align-items: center;
+}
+.sk-dl__row:first-child { border-top: 0; padding-top: 0; }
 .empty__title { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--color-ink); }
 .empty__hint { font-family: var(--font-body); font-size: 14px; color: var(--color-fog); margin-top: 6px; }
 

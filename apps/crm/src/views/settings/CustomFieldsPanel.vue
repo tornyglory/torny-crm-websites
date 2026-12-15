@@ -24,6 +24,7 @@ import { useToast } from '@/composables/useToast'
 import CrmSpinner from '@/components/CrmSpinner.vue'
 import CrmModal from '@/components/modals/CrmModal.vue'
 import FacetEditorModal from '@/components/modals/FacetEditorModal.vue'
+import Skeleton from '@/components/Skeleton.vue'
 
 const clubStore = useClubStore()
 const toast = useToast()
@@ -206,9 +207,24 @@ async function doDelete() {
     </header>
 
     <!-- Loading / error / empty -->
-    <div v-if="loading && facets.length === 0" class="cfields__state">
-      <CrmSpinner size="sm" label="Loading custom fields" />
-    </div>
+    <ul v-if="loading && facets.length === 0" class="cfields__list" aria-busy="true">
+      <li v-for="n in 4" :key="`sk-${n}`" class="cfields__row cfields__row--sk">
+        <div class="cfields__handles">
+          <Skeleton width="16px" height="10px" radius="sm" />
+          <Skeleton width="16px" height="10px" radius="sm" />
+        </div>
+        <div class="cfields__body">
+          <Skeleton :width="`${44 + (n % 3) * 10}%`" height="14px" radius="sm" />
+          <div class="cfields__sk-meta">
+            <Skeleton width="60px" height="14px" radius="pill" />
+            <Skeleton width="80px" height="14px" radius="pill" />
+          </div>
+        </div>
+        <div class="cfields__actions">
+          <Skeleton width="36px" height="20px" radius="pill" />
+        </div>
+      </li>
+    </ul>
     <div v-else-if="loadError" class="cfields__state cfields__state--error">
       {{ loadError }}
       <button type="button" class="cfields__retry" @click="load">Retry</button>
@@ -435,6 +451,8 @@ async function doDelete() {
 }
 .cfields__row.is-inactive { opacity: 0.5; }
 .cfields__row:hover { border-color: var(--color-ink); }
+.cfields__row--sk:hover { border-color: var(--color-hairline); }
+.cfields__sk-meta { display: inline-flex; gap: 6px; margin-top: 6px; }
 
 .cfields__handles { display: flex; flex-direction: column; gap: 2px; }
 .cfields__handle {

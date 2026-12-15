@@ -100,6 +100,11 @@ const routes: RouteRecordRaw[] = [
       { path: 'tournaments/:id/edit', name: 'tournament-edit', component: () => import('@/views/tournaments/TournamentFormView.vue'), meta: { permission: 'tournaments:edit', requiresPro: true } },
       { path: 'tournaments/:id/results', name: 'tournament-results', component: () => import('@/views/tournaments/TournamentResultsView.vue'), meta: { permission: 'tournaments:edit', requiresPro: true } },
       { path: 'website', redirect: { name: 'website', params: { pageSlug: 'home' } } },
+      // Brief 166 — Forms tab removed; per-form recipient settings are
+      // on Settings → Enquiries now. Explicit redirect keeps old
+      // bookmarks + sidebar links working. Must come before the
+      // dynamic :pageSlug route below.
+      { path: 'website/forms', redirect: { name: 'settings', params: { section: 'enquiries' } } },
       { path: 'website/:pageSlug', name: 'website', component: () => import('@/views/website/WebsiteEditorView.vue'), meta: { permission: 'website:view' } },
       { path: 'communications', name: 'communications', component: () => import('@/views/communications/CommunicationsView.vue'), meta: { permission: 'communications:read' } },
       { path: 'communications/compose', name: 'compose', component: () => import('@/views/communications/ComposeView.vue'), meta: { permission: 'communications:send' } },

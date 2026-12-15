@@ -26,6 +26,7 @@ import {
 import { useToast } from '@/composables/useToast'
 import { useClubStore } from '@/stores/club'
 import CrmSpinner from '@/components/CrmSpinner.vue'
+import Skeleton from '@/components/Skeleton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -197,7 +198,35 @@ function teamLabel(entry: TournamentResultEntry): string {
     </header>
 
     <div class="tr__body">
-      <div v-if="loading && entries.length === 0" class="tr__loading">Loading entries…</div>
+      <div
+        v-if="loading && entries.length === 0"
+        class="tr__table"
+        aria-busy="true"
+      >
+        <div class="tr__table-head">
+          <div class="tr__col tr__col--num">#</div>
+          <div class="tr__col tr__col--team">TEAM</div>
+          <div class="tr__col tr__col--pos">POSITION</div>
+          <div class="tr__col tr__col--label">PLACEMENT</div>
+          <div class="tr__col tr__col--prize">PRIZE ($)</div>
+          <div class="tr__col tr__col--won">WON</div>
+          <div class="tr__col tr__col--notes">NOTES</div>
+        </div>
+        <div class="tr__sk-rows">
+          <div v-for="n in 6" :key="`sk-tr-${n}`" class="tr__sk-row">
+            <div class="tr__col tr__col--num"><Skeleton width="20px" height="12px" radius="sm" /></div>
+            <div class="tr__col tr__col--team">
+              <Skeleton width="70%" height="13px" radius="sm" />
+              <Skeleton width="55%" height="11px" radius="sm" style="margin-top: 4px;" />
+            </div>
+            <div class="tr__col tr__col--pos"><Skeleton width="100%" height="28px" radius="sm" /></div>
+            <div class="tr__col tr__col--label"><Skeleton width="100%" height="28px" radius="sm" /></div>
+            <div class="tr__col tr__col--prize"><Skeleton width="100%" height="28px" radius="sm" /></div>
+            <div class="tr__col tr__col--won"><Skeleton width="60%" height="16px" radius="sm" /></div>
+            <div class="tr__col tr__col--notes"><Skeleton width="100%" height="28px" radius="sm" /></div>
+          </div>
+        </div>
+      </div>
       <div v-else-if="entries.length === 0" class="tr__empty">
         <div class="tr__empty-title">No entries yet.</div>
         <div class="tr__empty-sub">Once teams confirm their entry, they’ll appear here for result entry.</div>
@@ -337,6 +366,10 @@ function teamLabel(entry: TournamentResultEntry): string {
 .tr__row { display: grid; grid-template-columns: 48px minmax(180px, 1.4fr) 100px 1fr 110px 90px 1.4fr; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--color-hairline); align-items: center; }
 .tr__row:last-child { border-bottom: 0; }
 .tr__row--placed { background: color-mix(in srgb, var(--color-mint) 5%, transparent); }
+/* Loading skeleton — mirrors tr__row grid so there's no shift. */
+.tr__sk-rows { display: flex; flex-direction: column; }
+.tr__sk-row { display: grid; grid-template-columns: 48px minmax(180px, 1.4fr) 100px 1fr 110px 90px 1.4fr; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--color-hairline); align-items: center; }
+.tr__sk-row:last-child { border-bottom: 0; }
 .tr__col { font-family: var(--font-body); font-size: 12px; color: var(--color-graphite); min-width: 0; }
 .tr__col--num { font-family: var(--font-mono); color: var(--color-fog); }
 .tr__team-name { font-weight: 600; color: var(--color-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

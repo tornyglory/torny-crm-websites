@@ -17,6 +17,7 @@ import {
   type VenueSettings,
 } from '@torny/api-client'
 import CrmSpinner from '@/components/CrmSpinner.vue'
+import Skeleton from '@/components/Skeleton.vue'
 
 const clubStore = useClubStore()
 const toast = useToast()
@@ -86,7 +87,41 @@ async function save(): Promise<void> {
       <p class="vs__sub">Deposit, balance timing, and the platform fee that applies to every booking.</p>
     </header>
 
-    <div v-if="loading" class="empty">Loading…</div>
+    <div v-if="loading" class="form" aria-busy="true" aria-label="Loading settings">
+      <section class="card">
+        <Skeleton width="80px" height="18px" />
+        <div class="field">
+          <Skeleton width="220px" height="13px" />
+          <Skeleton width="280px" height="40px" />
+          <Skeleton width="60%" height="12px" />
+        </div>
+        <div class="field">
+          <Skeleton width="240px" height="13px" />
+          <Skeleton width="320px" height="40px" />
+          <Skeleton width="55%" height="12px" />
+        </div>
+      </section>
+
+      <section class="card card--callout">
+        <div class="callout__head">
+          <Skeleton width="90px" height="11px" />
+          <Skeleton width="60px" height="28px" />
+        </div>
+        <Skeleton width="100%" height="13px" />
+        <Skeleton width="80%" height="13px" />
+      </section>
+
+      <section class="card">
+        <Skeleton width="110px" height="18px" />
+        <div class="switch-row">
+          <div>
+            <Skeleton width="160px" height="14px" />
+            <Skeleton width="280px" height="12px" style="margin-top: 4px;" />
+          </div>
+          <Skeleton width="44px" height="26px" radius="pill" />
+        </div>
+      </section>
+    </div>
 
     <form v-else class="form" @submit.prevent="save">
       <section class="card">

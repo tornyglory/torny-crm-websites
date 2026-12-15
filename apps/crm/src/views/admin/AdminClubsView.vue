@@ -19,6 +19,7 @@ import AdminWindowToggle from '@/components/admin/AdminWindowToggle.vue'
 import AdminMoney from '@/components/admin/AdminMoney.vue'
 import AdminFlagBadges from '@/components/admin/AdminFlagBadges.vue'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
+import Skeleton from '@/components/Skeleton.vue'
 
 const router = useRouter()
 const { window, setWindow } = useAdminWindow()
@@ -115,6 +116,42 @@ const PLAN_LABELS: Record<string, string> = { starter: 'Starter', pro: 'Pro', co
       @retry="load"
     />
 
+    <div v-else-if="loading && !data" class="accounts__table-wrap" aria-busy="true">
+      <table class="accounts__table">
+        <thead>
+          <tr>
+            <th>Account</th>
+            <th>Plan</th>
+            <th class="num">MRR</th>
+            <th class="num">Members</th>
+            <th class="num">Bookings</th>
+            <th class="num">Bookings GMV</th>
+            <th class="num">Entries</th>
+            <th class="num">Entries GMV</th>
+            <th class="num">Platform take</th>
+            <th>Flags</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="n in 6" :key="`sk-${n}`" class="accounts__row accounts__row--sk">
+            <td>
+              <Skeleton :width="`${55 + (n % 3) * 8}%`" height="14px" radius="sm" />
+              <Skeleton width="70%" height="11px" radius="sm" style="margin-top: 6px;" />
+            </td>
+            <td><Skeleton width="56px" height="18px" radius="pill" /></td>
+            <td class="num"><Skeleton width="52px" height="13px" radius="sm" style="margin-left: auto;" /></td>
+            <td class="num"><Skeleton width="36px" height="13px" radius="sm" style="margin-left: auto;" /></td>
+            <td class="num"><Skeleton width="30px" height="13px" radius="sm" style="margin-left: auto;" /></td>
+            <td class="num"><Skeleton width="52px" height="13px" radius="sm" style="margin-left: auto;" /></td>
+            <td class="num"><Skeleton width="30px" height="13px" radius="sm" style="margin-left: auto;" /></td>
+            <td class="num"><Skeleton width="52px" height="13px" radius="sm" style="margin-left: auto;" /></td>
+            <td class="num"><Skeleton width="52px" height="13px" radius="sm" style="margin-left: auto;" /></td>
+            <td><Skeleton width="48px" height="18px" radius="pill" /></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <AdminEmptyState
       v-else-if="data && data.items.length === 0"
       tone="no-results"
@@ -201,6 +238,8 @@ const PLAN_LABELS: Record<string, string> = { starter: 'Starter', pro: 'Pro', co
 .accounts__table td.num,
 .accounts__table th.num { text-align: right; }
 .accounts__row { cursor: pointer; }
+.accounts__row--sk { cursor: default; }
+.accounts__row--sk:hover { background: transparent; }
 .accounts__table tbody tr:hover { background: var(--color-surface); }
 .accounts__table tbody tr:last-child td { border-bottom: 0; }
 .accounts__name { font-weight: 600; color: var(--color-ink); }

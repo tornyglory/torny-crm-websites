@@ -328,6 +328,10 @@ export interface Site {
   club: SiteClub
   contact: SiteContact
   hours: SiteHour[]
+  /** Brief 167 — named weekly-hours profiles (Bistro, Pro shop, Winter …)
+   *  keyed by slug. Always present on live payloads (empty object when the
+   *  club has no profiles); optional here so pre-brief payloads still parse. */
+  hours_profiles?: Record<string, SiteHour[]>
   membership_tiers: SiteMembershipTier[]
   cadence: 'annual' | 'monthly' | 'season' | null
   first_year_discount: boolean

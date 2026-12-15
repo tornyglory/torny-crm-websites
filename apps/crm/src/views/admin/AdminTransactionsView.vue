@@ -27,6 +27,7 @@ import AdminWindowToggle from '@/components/admin/AdminWindowToggle.vue'
 import AdminMetricCard from '@/components/admin/AdminMetricCard.vue'
 import AdminMoney from '@/components/admin/AdminMoney.vue'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
+import Skeleton from '@/components/Skeleton.vue'
 
 const router = useRouter()
 const { window, setWindow } = useAdminWindow()
@@ -191,8 +192,41 @@ function fmtRate(n: number): string {
       </section>
 
       <!-- Table -->
+      <div v-if="loading && !data" class="txns__table-wrap" aria-busy="true">
+        <table class="txns__table">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Club</th>
+              <th>Member</th>
+              <th>Kind</th>
+              <th>Reference</th>
+              <th class="num">Amount</th>
+              <th class="num">Platform take</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="n in 6" :key="`sk-${n}`" class="txns__row--sk">
+              <td><Skeleton width="92px" height="12px" radius="sm" /></td>
+              <td><Skeleton :width="`${50 + (n % 3) * 10}%`" height="13px" radius="sm" /></td>
+              <td>
+                <Skeleton width="60%" height="13px" radius="sm" />
+                <Skeleton width="80%" height="11px" radius="sm" style="margin-top: 4px;" />
+              </td>
+              <td><Skeleton width="92px" height="18px" radius="pill" /></td>
+              <td><Skeleton width="80%" height="12px" radius="sm" /></td>
+              <td class="num"><Skeleton width="54px" height="13px" radius="sm" style="margin-left: auto;" /></td>
+              <td class="num"><Skeleton width="48px" height="13px" radius="sm" style="margin-left: auto;" /></td>
+              <td><Skeleton width="72px" height="18px" radius="pill" /></td>
+              <td><Skeleton width="20px" height="20px" radius="pill" /></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <AdminEmptyState
-        v-if="data && data.items.length === 0"
+        v-else-if="data && data.items.length === 0"
         tone="no-results"
         title="No transactions matched"
         detail="Clear the filters or try a wider window."
@@ -339,6 +373,7 @@ function fmtRate(n: number): string {
 .txns__table td.num,
 .txns__table th.num { text-align: right; }
 .txns__table tbody tr:hover { background: var(--color-surface); }
+.txns__table tbody tr.txns__row--sk:hover { background: transparent; }
 .txns__table tbody tr:last-child td { border-bottom: 0; }
 
 .txns__when { font-family: var(--font-mono); font-size: 12px; color: var(--color-graphite); }

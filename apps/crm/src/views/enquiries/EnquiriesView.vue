@@ -9,6 +9,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from '@/composables/useToast'
 import { useClubStore } from '@/stores/club'
+import SkeletonListRow from '@/components/skeletons/SkeletonListRow.vue'
 import {
   enquiries as enquiriesApi,
   ApiError,
@@ -178,9 +179,16 @@ const totalAll = computed(() => counts.value.new + counts.value.read + counts.va
       </label>
     </div>
 
-    <div v-if="loading && rows.length === 0" class="empty">
-      <div class="empty__title">Loading…</div>
-    </div>
+    <ul v-if="loading && rows.length === 0" class="list" aria-busy="true">
+      <li v-for="n in 5" :key="`sk-enq-${n}`" class="row row--sk">
+        <SkeletonListRow
+          leading="circle"
+          leading-size="44px"
+          :divider="false"
+          pad-y="0px"
+        />
+      </li>
+    </ul>
 
     <ul v-else-if="rows.length" class="list">
       <li
@@ -264,6 +272,8 @@ const totalAll = computed(() => counts.value.new + counts.value.read + counts.va
 .row:hover { border-color: var(--color-mute); box-shadow: var(--shadow-sm); }
 .row:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .row--unread { border-left: 3px solid var(--color-accent); padding-left: 17px; }
+.row--sk { cursor: default; }
+.row--sk:hover { border-color: var(--color-hairline); box-shadow: none; }
 .row__avatar { width: 44px; height: 44px; border-radius: 999px; background: var(--color-graphite); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-body); font-size: 14px; font-weight: 700; flex-shrink: 0; }
 .row__body { flex: 1; min-width: 0; }
 .row__name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

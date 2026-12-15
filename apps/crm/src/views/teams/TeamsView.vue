@@ -17,6 +17,7 @@ import {
 } from '@torny/api-client'
 import { useToast } from '@/composables/useToast'
 import { useClubStore } from '@/stores/club'
+import SkeletonListRow from '@/components/skeletons/SkeletonListRow.vue'
 
 const router = useRouter()
 const toast = useToast()
@@ -113,7 +114,21 @@ const visibleCount = computed(() => selections.value.length)
       </button>
     </div>
 
-    <div v-if="loading && selections.length === 0" class="state state--loading">Loading…</div>
+    <ul
+      v-if="loading && selections.length === 0"
+      class="list"
+      aria-busy="true"
+    >
+      <li v-for="n in 4" :key="`sk-team-${n}`" class="row row--sk">
+        <SkeletonListRow
+          leading="none"
+          :show-trailing="true"
+          title-width="48%"
+          pad-y="4px"
+          :divider="false"
+        />
+      </li>
+    </ul>
     <div v-else-if="errorMsg" class="state state--error">{{ errorMsg }}</div>
     <div v-else-if="selections.length === 0" class="state state--empty">
       <div class="state__title">
@@ -175,6 +190,10 @@ const visibleCount = computed(() => selections.value.length)
 .row { display: flex; gap: 16px; align-items: center; padding: 16px 20px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; cursor: pointer; transition: border-color 0.15s ease, transform 0.05s ease; }
 .row:hover { border-color: var(--color-mute); }
 .row:active { transform: scale(0.998); }
+/* Loading skeleton — same card shell, no cursor/hover. */
+.row--sk { cursor: default; }
+.row--sk:hover { border-color: var(--color-hairline); }
+.row--sk:active { transform: none; }
 .row__left { flex: 1; min-width: 0; }
 .row__comp { font-family: var(--font-body); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-fog); }
 .row__title { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.005em; color: var(--color-ink); margin: 3px 0; }

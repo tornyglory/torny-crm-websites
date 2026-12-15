@@ -25,6 +25,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import AdminBanUserModal from '@/components/admin/AdminBanUserModal.vue'
+import SkeletonListRow from '@/components/skeletons/SkeletonListRow.vue'
 
 const auth = useAuthStore()
 const toast = useToast()
@@ -203,6 +204,12 @@ function openBan(u: AdminUser) {
       @retry="load"
     />
 
+    <ul v-else-if="loading && !data" class="users__list" aria-busy="true">
+      <li v-for="n in 5" :key="`sk-${n}`" class="user-row user-row--sk">
+        <SkeletonListRow leading="circle" leading-size="40px" :divider="false" pad-y="14px" />
+      </li>
+    </ul>
+
     <AdminEmptyState
       v-else-if="data && data.items.length === 0"
       tone="no-results"
@@ -362,6 +369,7 @@ function openBan(u: AdminUser) {
 .users__list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 
 .user-row { background: var(--color-ground); border: 1px solid var(--color-hairline); border-radius: 14px; overflow: hidden; }
+.user-row--sk { padding: 0 18px; }
 .user-row--expanded { border-color: var(--color-ink); }
 .user-row--banned { background: color-mix(in oklab, var(--color-danger) 3%, var(--color-ground)); }
 

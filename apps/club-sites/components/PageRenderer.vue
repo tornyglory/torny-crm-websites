@@ -272,6 +272,9 @@ provide(BLOCK_CONTEXT_KEY, computed<BlockContext>(() => ({
   firstYearDiscount: site.value?.first_year_discount ?? false,
   contact: site.value?.contact ?? undefined,
   hours: site.value?.hours ?? [],
+  // Brief 167 — named profiles the OpeningHoursBlock reads when its
+  // `hoursProfile` prop is set. Empty object = club has no profiles.
+  hoursProfiles: site.value?.hours_profiles ?? {},
   // Brief 155 §3 — clubhouse wall-clock tz. Always a string on live
   // sites (NOT NULL DEFAULT 'Pacific/Auckland' on clubs_data); keep
   // the ?? null on the FE so pre-migration payloads still parse.

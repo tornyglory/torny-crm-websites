@@ -15,6 +15,7 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import CrmModal from '@/components/modals/CrmModal.vue'
+import Skeleton from '@/components/Skeleton.vue'
 import { useClubStore } from '@/stores/club'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
@@ -165,7 +166,23 @@ const variant = computed<Variant>(() => {
       </div>
     </header>
 
-    <div v-if="loading" class="sc-card__empty">Loading…</div>
+    <div v-if="loading" class="sc-card__sk" aria-busy="true">
+      <Skeleton width="80%" height="14px" radius="sm" />
+      <Skeleton width="65%" height="14px" radius="sm" style="margin-top: 6px;" />
+      <div class="sc-card__account">
+        <div class="sc-card__account-row">
+          <Skeleton width="120px" height="11px" radius="sm" />
+          <Skeleton width="140px" height="12px" radius="sm" />
+        </div>
+        <div class="sc-card__account-row">
+          <Skeleton width="60px" height="11px" radius="sm" />
+          <Skeleton width="80px" height="12px" radius="sm" />
+        </div>
+      </div>
+      <div class="sc-card__actions">
+        <Skeleton width="160px" height="36px" radius="pill" />
+      </div>
+    </div>
 
     <template v-else>
       <p class="sc-card__body">{{ variant.body }}</p>
@@ -287,6 +304,7 @@ const variant = computed<Variant>(() => {
 .sc-card__owner-hint { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }
 
 .sc-card__empty { padding: 20px; text-align: center; font-family: var(--font-body); color: var(--color-fog); }
+.sc-card__sk { display: flex; flex-direction: column; gap: 16px; }
 
 .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .pill--ok { background: #DCFCE7; color: #14532D; }

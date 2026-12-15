@@ -179,6 +179,9 @@ interface PublicSitePayload {
   first_year_discount?: boolean
   contact?: BlockContext['contact']
   hours?: BlockContext['hours']
+  /** Brief 167 — map of named weekly-hours profiles keyed by slug.
+   *  OpeningHoursBlock reads this when its `hoursProfile` prop is set. */
+  hours_profiles?: BlockContext['hoursProfiles']
 }
 
 const sitePayload = ref<PublicSitePayload | null>(null)
@@ -251,6 +254,7 @@ function buildContext(): HostContextMessage | null {
     firstYearDiscount: site?.first_year_discount ?? false,
     contact: site?.contact,
     hours: site?.hours ?? [],
+    hoursProfiles: site?.hours_profiles ?? {},
     customFacets: [],
     joinFormSections: [],
     venuePackages: venuePkgs.value,

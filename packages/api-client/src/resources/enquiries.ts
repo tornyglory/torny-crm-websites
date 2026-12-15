@@ -136,6 +136,12 @@ export interface EnquirySettings {
   auto_reply_body: string | null
   /** Empty array = all five topics accepted. Non-empty = whitelist. */
   topics_enabled: EnquiryTopic[]
+  /** Brief 166 — per-topic recipient overrides. Topics not present fall
+   *  back to `enquiry_notification_email`, then to the club's
+   *  `contact_email`. Empty object means "no overrides". The backend
+   *  normalises empty per-topic lists by omitting the key, so values
+   *  here are always non-empty `string[]` on read. */
+  notification_recipients_by_topic: Partial<Record<EnquiryTopic, string[]>>
 }
 
 export type EnquirySettingsPatch = Partial<{
@@ -143,6 +149,12 @@ export type EnquirySettingsPatch = Partial<{
   enquiry_notification_email: string | null
   auto_reply_body: string | null
   topics_enabled: EnquiryTopic[]
+  /** Brief 166 — partial-patch at two levels:
+   *   - Top level `null` or `{}` → clear every topic override.
+   *   - Per-topic absent → no-op; `string[]` → replace; `[]` or `null`
+   *     → clear that topic's override.
+   *  See brief 166 §5 for the full merge table. */
+  notification_recipients_by_topic: Partial<Record<EnquiryTopic, string[] | null>> | null
 }>
 
 /** Error codes documented in brief 41. */
@@ -171,6 +183,13 @@ export type EnquiryErrorCode =
   | 'nothing_to_patch'
   | 'bad_full_name'
   | 'bad_phone'
+  // Brief 166 — per-topic recipients on `enquiry-settings` PATCH.
+  // All emitted as 400 (matches the existing PATCH handler style).
+  | 'recipients_invalid'
+  | 'topic_invalid'
+  | 'email_invalid'
+  | 'recipients_too_many'
+  | 'recipients_total_too_many'
 
 interface Envelope<T> {
   status: 'success'

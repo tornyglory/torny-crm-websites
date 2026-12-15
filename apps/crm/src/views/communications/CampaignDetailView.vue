@@ -18,6 +18,8 @@ import {
 } from '@torny/api-client'
 import { useClubStore } from '@/stores/club'
 import CrmModal from '@/components/modals/CrmModal.vue'
+import Skeleton from '@/components/Skeleton.vue'
+import SkeletonListRow from '@/components/skeletons/SkeletonListRow.vue'
 import { findCampaign, type Campaign, type CampaignRecipient, type RecipientStatus } from './mockCampaigns'
 import { sanitizeEmailHtml } from '@/utils/sanitizeHtml'
 
@@ -650,9 +652,90 @@ function body(line: string) {
     </section>
   </div>
 
-  <!-- Loading -->
-  <div v-else-if="loading" class="cd__empty">
-    <h1>Loading campaign…</h1>
+  <!-- Loading — mirrors the real layout so the swap is layout-shift-free. -->
+  <div v-else-if="loading" class="cd" aria-busy="true">
+    <div class="cd__topbar">
+      <div class="cd__topbar-left">
+        <button type="button" class="pill-btn pill-btn--ghost cd__back" @click="back">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          All campaigns
+        </button>
+      </div>
+    </div>
+    <header class="cd__hero">
+      <div class="cd__hero-pills">
+        <Skeleton width="68px" height="24px" radius="pill" />
+        <Skeleton width="92px" height="24px" radius="pill" />
+        <Skeleton width="80px" height="24px" radius="pill" />
+      </div>
+      <Skeleton width="72%" height="44px" radius="sm" />
+      <div class="cd__hero-meta">
+        <Skeleton width="140px" height="13px" radius="sm" />
+        <Skeleton width="160px" height="13px" radius="sm" />
+        <Skeleton width="120px" height="13px" radius="sm" />
+      </div>
+    </header>
+    <section class="cd__funnel">
+      <div v-for="n in 4" :key="`sk-fnl-${n}`" class="cd-fnl">
+        <Skeleton width="56px" height="11px" radius="sm" />
+        <Skeleton width="80%" height="36px" radius="sm" style="margin-top: 6px;" />
+        <Skeleton width="70%" height="11px" radius="sm" style="margin-top: 6px;" />
+      </div>
+    </section>
+    <section class="cd__body">
+      <div class="cd__left">
+        <article class="cd-card">
+          <header class="cd-card__head">
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <Skeleton width="140px" height="11px" radius="sm" />
+              <Skeleton width="240px" height="22px" radius="sm" />
+            </div>
+            <Skeleton width="160px" height="11px" radius="sm" />
+          </header>
+          <Skeleton width="100%" height="14px" radius="pill" />
+          <div class="sk-cd-legend">
+            <div v-for="n in 5" :key="`sk-leg-${n}`" class="sk-cd-legend__cell">
+              <Skeleton width="80%" height="11px" radius="sm" />
+              <Skeleton width="40px" height="22px" radius="sm" style="margin-top: 4px;" />
+              <Skeleton width="36px" height="11px" radius="sm" style="margin-top: 4px;" />
+            </div>
+          </div>
+        </article>
+        <article class="cd-card cd-card--flush">
+          <header class="cd-card__head cd-card__head--pad">
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <Skeleton width="100px" height="11px" radius="sm" />
+              <Skeleton width="220px" height="22px" radius="sm" />
+            </div>
+            <Skeleton width="280px" height="34px" radius="pill" />
+          </header>
+          <div class="sk-cd-recipients">
+            <SkeletonListRow
+              v-for="n in 5"
+              :key="`sk-rec-${n}`"
+              leading="circle"
+              leading-size="28px"
+              :divider="n < 5"
+            />
+          </div>
+        </article>
+      </div>
+      <aside class="cd__rail">
+        <article class="cd-card cd-card--rail">
+          <Skeleton width="100px" height="11px" radius="sm" />
+          <Skeleton width="100%" height="200px" radius="md" />
+        </article>
+        <article class="cd-card cd-card--rail">
+          <Skeleton width="100px" height="11px" radius="sm" />
+          <div class="sk-cd-glance">
+            <div v-for="n in 6" :key="`sk-gl-${n}`" class="sk-cd-glance__row">
+              <Skeleton width="56px" height="12px" radius="sm" />
+              <Skeleton width="80px" height="12px" radius="sm" />
+            </div>
+          </div>
+        </article>
+      </aside>
+    </section>
   </div>
 
   <!-- Not-found / error fallback -->
@@ -1227,6 +1310,20 @@ function body(line: string) {
 /* Modal copy */
 .cd-modal__text { font-family: var(--font-body); font-size: 13px; color: var(--color-ink); line-height: 1.5; margin: 0 0 8px; }
 .cd-modal__err { font-family: var(--font-body); font-size: 12px; color: #DC2F3B; margin: 8px 0 0; }
+
+/* ── Skeleton helpers — mirror the real card innards ────────── */
+.sk-cd-legend { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.sk-cd-legend__cell { display: flex; flex-direction: column; }
+.sk-cd-recipients { padding: 0 24px 8px; }
+.sk-cd-glance { display: flex; flex-direction: column; }
+.sk-cd-glance__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+.sk-cd-glance__row:last-child { border-bottom: 0; }
 
 /* ── Empty ───────────────────────────────────────────────────── */
 .cd__empty {

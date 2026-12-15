@@ -18,6 +18,7 @@ import {
   ApiError,
   type VenuePackageListItem,
 } from '@torny/api-client'
+import Skeleton from '@/components/Skeleton.vue'
 
 const router = useRouter()
 const clubStore = useClubStore()
@@ -128,9 +129,23 @@ function formatBond(cents: number): string {
       </div>
     </div>
 
-    <div v-if="loading && packages.length === 0" class="empty">
-      <div class="empty__title">Loading…</div>
-    </div>
+    <ul v-if="loading && packages.length === 0" class="grid" aria-busy="true" aria-label="Loading packages">
+      <li v-for="n in 6" :key="`sk-pkg-${n}`" class="card card--skel">
+        <div class="card__media card__media--skel" aria-hidden="true" />
+        <div class="card__body">
+          <div class="card__name-row">
+            <Skeleton :width="`${60 - n * 4}%`" height="16px" />
+            <Skeleton width="48px" height="11px" />
+          </div>
+          <Skeleton width="80%" height="13px" />
+          <div class="card__meta">
+            <Skeleton width="62px" height="18px" radius="pill" />
+            <Skeleton width="72px" height="18px" radius="pill" />
+            <Skeleton width="80px" height="18px" radius="pill" />
+          </div>
+        </div>
+      </li>
+    </ul>
 
     <ul v-else-if="packages.length > 0" class="grid">
       <li
@@ -218,6 +233,9 @@ function formatBond(cents: number): string {
 .card:hover { border-color: var(--color-mute); box-shadow: var(--shadow-sm); }
 .card:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .card--archived { opacity: 0.75; }
+.card--skel { cursor: default; }
+.card--skel:hover { border-color: var(--color-hairline); box-shadow: none; }
+.card__media--skel { background: var(--color-hairline); }
 
 /* `flex-shrink: 0` is load-bearing. Without it, the media can shrink
  * below its aspect-ratio-calculated height when the card's flex column

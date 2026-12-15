@@ -25,6 +25,7 @@ import {
 import CrmModal from '@/components/modals/CrmModal.vue'
 import CrmSpinner from '@/components/CrmSpinner.vue'
 import TornyDatePicker from '@/components/TornyDatePicker.vue'
+import SkeletonEventRow from '@/components/skeletons/SkeletonEventRow.vue'
 import { useClubStore } from '@/stores/club'
 import { useToast } from '@/composables/useToast'
 import { usePermissions } from '@/composables/usePermissions'
@@ -733,7 +734,17 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <ul v-if="filtered.length" class="list">
+    <ul
+      v-if="loading && events.length === 0"
+      class="list"
+      aria-busy="true"
+    >
+      <li v-for="n in 3" :key="`sk-ev-${n}`" class="event event--sk">
+        <SkeletonEventRow :divider="false" />
+      </li>
+    </ul>
+
+    <ul v-else-if="filtered.length" class="list">
       <li
         v-for="e in filtered"
         :key="e.event_id"
@@ -776,11 +787,6 @@ onBeforeUnmount(() => {
         <div class="event__chev" aria-hidden="true">›</div>
       </li>
     </ul>
-
-    <div v-else-if="loading" class="empty">
-      <div class="empty__title">Loading events…</div>
-      <div class="empty__hint">One moment.</div>
-    </div>
 
     <div v-else class="empty">
       <div class="empty__title">{{ emptyMessage.title }}</div>
@@ -1002,6 +1008,10 @@ onBeforeUnmount(() => {
 /* List */
 .list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .event { display: flex; align-items: center; gap: 20px; padding: 16px 20px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; cursor: pointer; transition: border-color 0.12s ease, box-shadow 0.12s ease; }
+/* Loading skeleton — same card shell, no cursor/hover. SkeletonEventRow
+ * owns its own inner padding so we zero this one out to avoid double. */
+.event--sk { cursor: default; padding: 6px 20px; }
+.event--sk:hover { border-color: var(--color-hairline); box-shadow: none; }
 .event:hover { border-color: var(--color-mute); box-shadow: var(--shadow-sm); }
 .event:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .event__format { width: 4px; align-self: stretch; border-radius: 2px; }

@@ -19,6 +19,7 @@ import {
   type BookingStatus,
   type VenueBookingCounts,
 } from '@torny/api-client'
+import SkeletonListRow from '@/components/skeletons/SkeletonListRow.vue'
 
 const router = useRouter()
 const clubStore = useClubStore()
@@ -162,9 +163,17 @@ function openDetail(row: VenueBooking): void {
       </div>
     </div>
 
-    <div v-if="loading && rows.length === 0" class="empty">
-      <div class="empty__title">Loading…</div>
-    </div>
+    <ul v-if="loading && rows.length === 0" class="list" aria-busy="true">
+      <li v-for="n in 5" :key="`sk-${n}`" class="row row--skel">
+        <SkeletonListRow
+          leading="circle"
+          leading-size="44px"
+          :divider="false"
+          title-width="40%"
+          pad-y="4px"
+        />
+      </li>
+    </ul>
 
     <ul v-else-if="rows.length > 0" class="list">
       <li
@@ -231,6 +240,8 @@ function openDetail(row: VenueBooking): void {
 .row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; cursor: pointer; transition: border-color 0.12s ease, box-shadow 0.12s ease; }
 .row:hover { border-color: var(--color-mute); box-shadow: var(--shadow-sm); }
 .row:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.row--skel { cursor: default; }
+.row--skel:hover { border-color: var(--color-hairline); box-shadow: none; }
 
 .row__avatar { width: 44px; height: 44px; border-radius: 999px; background: var(--color-graphite); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-body); font-size: 14px; font-weight: 700; flex-shrink: 0; }
 .row__body { flex: 1; min-width: 0; }

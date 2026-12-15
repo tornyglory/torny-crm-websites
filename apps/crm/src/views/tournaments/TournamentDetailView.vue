@@ -20,6 +20,9 @@ import {
 import { useToast } from '@/composables/useToast'
 import { useClubStore } from '@/stores/club'
 import CrmModal from '@/components/modals/CrmModal.vue'
+import Skeleton from '@/components/Skeleton.vue'
+import SkeletonPanel from '@/components/skeletons/SkeletonPanel.vue'
+import SkeletonListRow from '@/components/skeletons/SkeletonListRow.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -402,13 +405,18 @@ function goBack() {
                 </div>
               </div>
               <div class="col-roster">
-                <span
-                  v-for="(member, mi) in entry.roster"
-                  :key="`${entry.id}-${member.position ?? mi}`"
-                  class="roster-pill"
-                  :class="`roster-pill--${tone(member.position)}`"
-                >
-                  {{ positionLabel(member.position) }} · {{ (member.name ?? '—').split(' ')[0] }}
+                <template v-if="(entry.roster?.length ?? 0) > 0">
+                  <span
+                    v-for="(member, mi) in entry.roster"
+                    :key="`${entry.id}-${member.position ?? mi}`"
+                    class="roster-pill"
+                    :class="`roster-pill--${tone(member.position)}`"
+                  >
+                    {{ positionLabel(member.position) }} · {{ (member.name ?? '—').split(' ')[0] }}
+                  </span>
+                </template>
+                <span v-else-if="tournament?.format" class="roster-pill roster-pill--fog">
+                  {{ tournament.format }}
                 </span>
               </div>
               <div
@@ -498,13 +506,18 @@ function goBack() {
                 </div>
               </div>
               <div class="col-roster">
-                <span
-                  v-for="member in entry.roster"
-                  :key="`w-${entry.id}-${member.position}`"
-                  class="roster-pill"
-                  :class="`roster-pill--${tone(member.position)}`"
-                >
-                  {{ positionLabel(member.position) }} · {{ (member.name ?? '—').split(' ')[0] }}
+                <template v-if="(entry.roster?.length ?? 0) > 0">
+                  <span
+                    v-for="member in entry.roster"
+                    :key="`w-${entry.id}-${member.position}`"
+                    class="roster-pill"
+                    :class="`roster-pill--${tone(member.position)}`"
+                  >
+                    {{ positionLabel(member.position) }} · {{ (member.name ?? '—').split(' ')[0] }}
+                  </span>
+                </template>
+                <span v-else-if="tournament?.format" class="roster-pill roster-pill--fog">
+                  {{ tournament.format }}
                 </span>
               </div>
               <div class="col-paid col-paid--muted">On promote</div>
@@ -599,8 +612,39 @@ function goBack() {
       </div>
     </div>
   </div>
-  <div v-else class="td">
-    <div class="empty empty--full">Loading tournament…</div>
+  <div v-else class="td" aria-busy="true">
+    <!-- Header stand-in — breadcrumb + title + meta. Matches .td__head
+         spacing so the real header can drop in without a shift. -->
+    <Skeleton width="120px" height="12px" radius="sm" />
+    <div class="td__sk-title-row">
+      <div class="td__sk-title-wrap">
+        <Skeleton width="48%" height="28px" radius="sm" />
+        <Skeleton width="62%" height="12px" radius="sm" style="margin-top: 10px;" />
+      </div>
+      <div class="td__sk-actions">
+        <Skeleton width="120px" height="32px" radius="pill" />
+        <Skeleton width="100px" height="32px" radius="pill" />
+        <Skeleton width="140px" height="32px" radius="pill" />
+      </div>
+    </div>
+    <!-- Body — entries table placeholder + right rail -->
+    <div class="td__body">
+      <div class="td__col-main">
+        <div class="td__sk-table">
+          <SkeletonListRow
+            v-for="n in 5"
+            :key="`sk-td-${n}`"
+            leading="circle"
+            leading-size="32px"
+            :divider="n < 5"
+          />
+        </div>
+      </div>
+      <aside class="td__col-rail">
+        <SkeletonPanel :row-count="4" />
+        <SkeletonPanel :row-count="4" />
+      </aside>
+    </div>
   </div>
 
   <CrmModal
@@ -792,6 +836,12 @@ function goBack() {
 .tab.is-on { color: var(--color-ink); font-weight: 600; border-bottom: 2px solid var(--color-ink); margin-bottom: -1px; }
 
 .td__body { display: flex; gap: 24px; }
+
+/* Loading skeleton — keeps the header+body layout but without hydration. */
+.td__sk-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin: 18px 0 24px; }
+.td__sk-title-wrap { flex: 1; min-width: 0; }
+.td__sk-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.td__sk-table { background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; padding: 8px 20px; }
 .td__col-main { flex: 1; min-width: 0; }
 .td__col-rail { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; }
 
@@ -811,12 +861,12 @@ function goBack() {
 .col-sel { width: 20px; flex-shrink: 0; }
 .col-num { width: 44px; flex-shrink: 0; font-family: var(--font-mono); font-size: 12px; color: var(--color-ink); font-weight: 600; }
 .col-num--muted { color: var(--color-graphite); }
-.col-team { flex: 1.3; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.col-team { flex: 1.8; min-width: 0; display: flex; align-items: center; gap: 10px; }
 .col-team-body { min-width: 0; flex: 1; }
 .avatar { width: 32px; height: 32px; border-radius: 999px; color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 11px; flex-shrink: 0; }
-.team-line { display: flex; align-items: center; gap: 6px; }
-.team-name { font-weight: 600; font-size: 13px; color: var(--color-ink); }
-.team-sub { font-size: 11px; color: var(--color-fog); margin-top: 2px; }
+.team-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.team-name { font-weight: 600; font-size: 13px; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.team-sub { font-size: 11px; color: var(--color-fog); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .visitor-chip { padding: 2px 6px; background: color-mix(in srgb, var(--color-feature-violet) 12%, transparent); color: var(--color-feature-violet); border-radius: 999px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; }
 
 .col-roster { flex: 1.4; min-width: 0; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }

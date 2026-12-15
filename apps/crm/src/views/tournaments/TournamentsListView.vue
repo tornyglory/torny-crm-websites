@@ -20,6 +20,7 @@ import {
 import { useToast } from '@/composables/useToast'
 import { useClubStore } from '@/stores/club'
 import TornyDatePicker from '@/components/TornyDatePicker.vue'
+import SkeletonListRow from '@/components/skeletons/SkeletonListRow.vue'
 
 const toast = useToast()
 const clubStore = useClubStore()
@@ -254,7 +255,22 @@ const tabCounts = computed<Record<string, number>>(() => backendCounts.value)
       </button>
     </div>
 
-    <div v-if="loading" class="empty">Loading…</div>
+    <ul
+      v-if="loading && rows.length === 0"
+      class="rows"
+      aria-busy="true"
+    >
+      <li v-for="n in 4" :key="`sk-tx-${n}`" class="row row--sk">
+        <SkeletonListRow
+          leading="square"
+          leading-size="40px"
+          :show-trailing="true"
+          title-width="52%"
+          pad-y="10px"
+          :divider="false"
+        />
+      </li>
+    </ul>
 
     <div v-else-if="rows.length === 0" class="empty">
       <div class="empty__title">No tournaments here yet.</div>
@@ -371,6 +387,10 @@ const tabCounts = computed<Record<string, number>>(() => backendCounts.value)
 .rows { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .row { display: flex; background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; }
 .row:hover { border-color: var(--color-graphite); }
+/* Loading skeleton — same card shell, no cursor/hover, inline padding
+ * so the SkeletonListRow's own flex row lays out inside the card. */
+.row--sk { padding: 12px 20px; cursor: default; }
+.row--sk:hover { border-color: var(--color-hairline); }
 .row__rail { width: 8px; flex-shrink: 0; }
 .row__rail--mint { background: var(--color-feature-mint); }
 .row__rail--accent { background: var(--color-accent); }

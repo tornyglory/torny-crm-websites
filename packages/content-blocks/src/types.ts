@@ -699,16 +699,6 @@ export interface BistroMenuItem {
   updatedLabel?: string
 }
 
-/** A single opening-hours strip entry used in BistroMenuBlock's editorial
- *  head. Admins typically ship three (Lunch / Dinner / Closed) but the
- *  renderer just loops — fewer or more are fine. */
-export interface BistroMenuHour {
-  /** Mono uppercase label, e.g. "Lunch", "Closed". */
-  label: string
-  /** Body-weight value, e.g. "12 – 2:30", "Mon · Tue". */
-  value: string
-}
-
 /** Sponsor tile in SponsorsBlock. Logo is required; a tier pill +
  *  descriptor line are both optional. */
 export interface SponsorItem {
@@ -824,9 +814,7 @@ export interface BistroMenuProps {
   heading?: string
   headingSize?: SectionHeadingSize
   description?: string
-  /** Hours strip above the booking CTA. Omit to hide the strip. */
-  hours?: BistroMenuHour[]
-  /** "Book a table" style CTA under the hours strip. Omit either side to
+  /** "Book a table" style CTA under the description. Omit either side to
    *  hide the button. */
   bookingLabel?: string
   bookingHref?: string
@@ -929,8 +917,15 @@ export interface OpeningHoursProps {
   hideEmail?: boolean
   /** Hide the Find us address card. Default false. */
   hideAddress?: boolean
+  /** Brief 167 — named profile slug sourced from `ctx.hoursProfiles`.
+   *  When set and the slug resolves, the 7-day table reads the profile's
+   *  rows instead of clubwide `ctx.hours`. Null / absent / unknown slug
+   *  = fall back to clubwide. `hoursOverride` below still layers on top
+   *  per-day regardless of which base set wins. */
+  hoursProfile?: string | null
   /** Admin-provided overrides for the 7-day rows. Omit a day = fall
-   *  back to ctx.hours. Shape mirrors `/site.hours` 1:1. */
+   *  back to the resolved base set (profile or clubwide). Shape mirrors
+   *  `/site.hours` 1:1. */
   hoursOverride?: OpeningHoursOverrideRow[]
   /** Admin override for the find-us address card. Omit = fall back to
    *  ctx.contact.address (split by \n). */
@@ -1324,6 +1319,19 @@ export interface BlockContext {
     open: string | null
     close: string | null
   }>
+  /** Brief 167 — named weekly-hours profiles (Bistro, Pro shop, Winter …).
+   *  Keyed by slug. Each row carries a `windows` array (0–3 pairs) so a
+   *  bistro can model lunch + dinner on one day. `windows: []` when
+   *  closed; sorted ascending by `open`; `close: "00:00"` (midnight
+   *  rollover) must be the last window when present. Always present on
+   *  live `/site` payloads (empty object when a club has no profiles);
+   *  may be null in CRM-preview contexts. `OpeningHoursBlock` reads this
+   *  when its `hoursProfile` prop resolves to a known slug. */
+  hoursProfiles?: Record<string, Array<{
+    day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
+    is_open: boolean
+    windows: Array<{ open: string; close: string }>
+  }>> | null
   /** Brief 155 §3 — club wall-clock timezone (IANA identifier, e.g.
    *  `"Pacific/Auckland"`). Always a string on live sites; may be null
    *  in CRM-preview contexts. Blocks that need wall-clock awareness

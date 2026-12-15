@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Bistro menu block — editorial two-column layout with an opening-hours
- * strip, a "Book a table" CTA, and a list of downloadable PDF rows
- * (Lunch · Dinner · Kids · Drinks …). Downloads open in a new tab.
+ * Bistro menu block — editorial two-column layout with a "Book a table"
+ * CTA and a list of downloadable PDF rows (Lunch · Dinner · Kids · Drinks …).
+ * Downloads open in a new tab.
  *
  * Designed in Paper under "Bistro Menu · Desktop" / "Bistro Menu · Mobile"
  * on the Torny v2 board. Matches the existing editorial blocks' full-bleed
@@ -12,7 +12,6 @@ import type { BistroMenuProps } from '../types'
 
 withDefaults(defineProps<BistroMenuProps>(), {
   menus: () => [],
-  hours: () => [],
 })
 </script>
 
@@ -27,17 +26,6 @@ withDefaults(defineProps<BistroMenuProps>(), {
         </div>
         <h2 v-if="heading" class="bistro__heading" :data-sh="headingSize">{{ heading }}</h2>
         <p v-if="description" class="bistro__desc">{{ description }}</p>
-
-        <div v-if="hours && hours.length" class="bistro__hours">
-          <div
-            v-for="(h, i) in hours"
-            :key="i"
-            class="bistro__hour"
-          >
-            <div class="bistro__hour-label">{{ h.label }}</div>
-            <div class="bistro__hour-value">{{ h.value }}</div>
-          </div>
-        </div>
 
         <a
           v-if="bookingLabel && bookingHref"
@@ -185,36 +173,6 @@ withDefaults(defineProps<BistroMenuProps>(), {
   line-height: 155%;
   color: var(--color-graphite);
   max-width: 380px;
-}
-
-/* Hours strip — mono labels + body-weight values laid out as a row. */
-.bistro__hours {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 32px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
-  margin-top: 16px;
-}
-.bistro__hour {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.bistro__hour-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.bistro__hour-value {
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: var(--weight-medium);
-  color: var(--text-primary);
 }
 
 .bistro__book {
@@ -400,7 +358,6 @@ withDefaults(defineProps<BistroMenuProps>(), {
   .bistro__heading { font-size: 40px; }
   .bistro__desc { font-size: 14px; }
 
-  .bistro__hours { gap: 28px; }
   .bistro__book {
     align-self: stretch;
     justify-content: center;

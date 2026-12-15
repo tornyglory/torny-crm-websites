@@ -11,6 +11,7 @@ import { computed, ref, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Segment, SegmentFilters } from '@torny/api-client'
 import CrmModal from '@/components/modals/CrmModal.vue'
+import Skeleton from '@/components/Skeleton.vue'
 import { useToast } from '@/composables/useToast'
 import { useSegments } from '@/composables/useSegments'
 import { useClubStore } from '@/stores/club'
@@ -166,10 +167,21 @@ function fmtDate(iso: string): string {
       <button type="button" class="banner__retry" @click="refresh()">Retry</button>
     </div>
 
-    <!-- Loading skeleton -->
-    <div v-if="!ready && loading" class="seg__skel">
-      <div v-for="i in 3" :key="i" class="skel-card" aria-hidden="true"></div>
-    </div>
+    <!-- Loading skeleton — matches the loaded card shape (name + meta +
+         chips row) so the real card swaps in without reflow. -->
+    <ul v-if="!ready && loading" class="seg__list" aria-busy="true">
+      <li v-for="i in 3" :key="`sk-seg-${i}`" class="card card--sk">
+        <div class="card__main">
+          <Skeleton width="40%" height="20px" radius="sm" />
+          <Skeleton width="30%" height="12px" radius="sm" style="margin-top: 8px;" />
+          <div class="sk-chips">
+            <Skeleton width="80px" height="20px" radius="pill" />
+            <Skeleton width="110px" height="20px" radius="pill" />
+            <Skeleton width="68px" height="20px" radius="pill" />
+          </div>
+        </div>
+      </li>
+    </ul>
 
     <!-- Empty state -->
     <div v-else-if="ready && segments.length === 0" class="empty">
@@ -288,9 +300,9 @@ function fmtDate(iso: string): string {
 .banner__retry { border: 0; background: transparent; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0; }
 
 /* ── Skeleton ──────────────────────────────────────────────── */
-.seg__skel { display: grid; grid-template-columns: 1fr; gap: 12px; }
-.skel-card { height: 100px; background: linear-gradient(90deg, var(--color-surface) 0%, #fafafa 50%, var(--color-surface) 100%); background-size: 200% 100%; border-radius: 14px; border: 1px solid var(--color-hairline); animation: pulse 1.6s ease-in-out infinite; }
-@keyframes pulse { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.card--sk { cursor: default; }
+.card--sk:hover { border-color: var(--color-hairline); }
+.sk-chips { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
 
 /* ── Empty ─────────────────────────────────────────────────── */
 .empty { padding: 48px 40px; background: #fff; border: 1px dashed var(--color-hairline); border-radius: 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }

@@ -301,7 +301,7 @@ type NavIcon =
   | 'dashboard' | 'members' | 'applications' | 'enquiries' | 'venue-bookings'
   | 'venue-packages'
   | 'website' | 'events' | 'teams' | 'honour' | 'tournaments'
-  | 'communications' | 'site-settings' | 'settings'
+  | 'communications' | 'settings'
 
 interface NavItem {
   to: string
@@ -895,7 +895,6 @@ const bottomTabs = computed<TabItem[]>(() => {
               <svg v-else-if="item.icon === 'venue-packages'" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2.5l6 3v7l-6 3-6-3v-7l6-3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 5.5l6 3 6-3M9 8.5v7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
               <svg v-else-if="item.icon === 'website'" width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 9h13M9 2.5c1.8 2.2 2.7 4.3 2.7 6.5s-.9 4.3-2.7 6.5C7.2 13.3 6.3 11.2 6.3 9S7.2 4.7 9 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <svg v-else-if="item.icon === 'communications'" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M15.5 3.5 8 11M15.5 3.5l-4.5 12L8 11 3.5 8l12-4.5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <svg v-else-if="item.icon === 'site-settings'" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="6" cy="5" r="1.5" fill="var(--color-ground)" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="9" r="1.5" fill="var(--color-ground)" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="13" r="1.5" fill="var(--color-ground)" stroke="currentColor" stroke-width="1.5"/></svg>
               <svg v-else-if="item.icon === 'settings'" width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M14.8 10.5a6 6 0 0 0 0-3l1.4-1-1.3-2.3-1.6.5a6 6 0 0 0-2.6-1.5L10.3 1.5h-2.6L7.3 3.2a6 6 0 0 0-2.6 1.5L3.1 4.2 1.8 6.5l1.4 1a6 6 0 0 0 0 3l-1.4 1 1.3 2.3 1.6-.5a6 6 0 0 0 2.6 1.5l.4 1.7h2.6l.4-1.7a6 6 0 0 0 2.6-1.5l1.6.5 1.3-2.3-1.4-1z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
             </span>
             <span class="sidebar__link-label">{{ item.label }}</span>

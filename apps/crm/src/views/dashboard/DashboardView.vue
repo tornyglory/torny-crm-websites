@@ -20,6 +20,8 @@ import { useOnboardingStore } from '@/stores/onboarding'
 import { useToast } from '@/composables/useToast'
 import { sitePreviewUrl } from '@/composables/sitePreviewUrl'
 import AnalyticsCard from '@/components/dashboard/AnalyticsCard.vue'
+import SkeletonEventRow from '@/components/skeletons/SkeletonEventRow.vue'
+import SkeletonListRow from '@/components/skeletons/SkeletonListRow.vue'
 import {
   members as membersApi,
   applications as applicationsApi,
@@ -331,7 +333,12 @@ const iconTone: Record<SignalIcon, { bg: string; fg: string }> = {
         </RouterLink>
         <div class="section__meta section__meta--mobile">{{ upcomingEvents.length }} events</div>
       </div>
-      <div v-if="upcomingEvents.length === 0" class="empty">
+      <ul v-if="loading && upcomingEvents.length === 0" class="events" aria-busy="true">
+        <li v-for="n in 3" :key="`sk-ev-${n}`">
+          <SkeletonEventRow :divider="n < 3" />
+        </li>
+      </ul>
+      <div v-else-if="upcomingEvents.length === 0" class="empty">
         <div class="empty__title">Nothing on the calendar</div>
         <div class="empty__hint">Add an event from the Events tab to get things moving.</div>
       </div>
@@ -379,7 +386,12 @@ const iconTone: Record<SignalIcon, { bg: string; fg: string }> = {
         </RouterLink>
         <div class="section__meta section__meta--mobile">Last 5</div>
       </div>
-      <div v-if="signals.length === 0" class="empty">
+      <ul v-if="loading && signals.length === 0" class="signals" aria-busy="true">
+        <li v-for="n in 4" :key="`sk-sig-${n}`">
+          <SkeletonListRow leading="square" leading-size="30px" :divider="n < 4" />
+        </li>
+      </ul>
+      <div v-else-if="signals.length === 0" class="empty">
         <div class="empty__title">Nothing to show yet</div>
         <div class="empty__hint">Activity appears here as members apply, RSVP, and enquire.</div>
       </div>

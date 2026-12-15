@@ -39,7 +39,7 @@ import JoinFormEditorModal from '@/components/modals/JoinFormEditorModal.vue'
 import CustomAiBlockModal from '@/components/modals/CustomAiBlockModal.vue'
 import CrmModal from '@/components/modals/CrmModal.vue'
 import type { AiNearbyBlock } from '@torny/api-client'
-import { ApiError, pages, blockImages, venuePackages as venuePackagesApi, isValidPageSlug, RESERVED_PAGE_SLUGS, slugifyTitle, type PageBlock } from '@torny/api-client'
+import { ApiError, pages, blockImages, venuePackages as venuePackagesApi, clubHoursProfiles, isValidPageSlug, RESERVED_PAGE_SLUGS, slugifyTitle, type PageBlock, type HoursProfile } from '@torny/api-client'
 import { usePagesStore } from '@/stores/pages'
 import type {
   Block,
@@ -145,7 +145,10 @@ async function toggleVenueBookingsOpen(): Promise<void> {
 type PageSlug = string
 type SystemPageSlug = 'home' | 'about' | 'membership' | 'events' | 'honour-board' | 'contact'
 const SYSTEM_PAGE_SLUGS: SystemPageSlug[] = ['home', 'about', 'membership', 'events', 'honour-board', 'contact']
-const SETTINGS_SLUGS: WebsiteSettingsSection[] = ['navigation', 'brand', 'themes', 'domain', 'forms', 'analytics']
+// Brief 166 — `forms` removed. The /crm/website/forms route now
+// redirects to Settings → Enquiries, which is where per-form recipient
+// overrides actually live.
+const SETTINGS_SLUGS: WebsiteSettingsSection[] = ['navigation', 'brand', 'themes', 'domain', 'analytics']
 type Section = PageSlug | WebsiteSettingsSection
 
 const pagesStore = usePagesStore()
@@ -185,7 +188,6 @@ const SETTINGS_LABELS: Record<WebsiteSettingsSection, string> = {
   brand: 'Brand',
   themes: 'Themes',
   domain: 'Domain',
-  forms: 'Forms',
   analytics: 'Analytics',
 }
 const SETTINGS_SUBTITLES: Record<WebsiteSettingsSection, string> = {
@@ -193,7 +195,6 @@ const SETTINGS_SUBTITLES: Record<WebsiteSettingsSection, string> = {
   brand: 'Logo, favicon, and header display — your club identity.',
   themes: 'Colours, typography, layout personality — the look of your site.',
   domain: 'Custom domain, DNS records, fallback subdomain.',
-  forms: 'Contact form, membership application, RSVPs.',
   analytics: 'Google Analytics, Plausible, cookie banner.',
 }
 
@@ -432,16 +433,11 @@ const EDITORIAL_PALETTE = [
       hideAddress: false,
       emailFootnote: 'Replies within one business day.',
     }) },
-  { type: 'bistroMenu' as const, label: 'Bistro menu', hint: 'Downloadable PDFs with hours + booking CTA', icon: '◫',
+  { type: 'bistroMenu' as const, label: 'Bistro menu', hint: 'Downloadable PDFs with booking CTA', icon: '◫',
     defaults: (): BistroMenuProps => ({
       eyebrow: 'BISTRO · OPEN WED–SUN',
       heading: 'From the kitchen.',
       description: "Share platters, pub classics, and a rotating chef's board. Menus are updated weekly — grab the PDF for the latest.",
-      hours: [
-        { label: 'Lunch',  value: '12 – 2:30' },
-        { label: 'Dinner', value: '5:30 – 9' },
-        { label: 'Closed', value: 'Mon · Tue' },
-      ],
       bookingLabel: 'Book a table',
       bookingHref: '/contact',
       menus: [],
@@ -1195,16 +1191,32 @@ function onBlockUpsell(_type: BlockType) {
   void router.push({ name: 'settings', params: { section: 'billing' } })
 }
 
+// Brief 167 — named opening-hours profiles. Populates the picker on
+// the OpeningHours inspector so admins can point a block at "Bistro"
+// instead of filling out 7 override rows. Empty array = no profiles yet
+// (the picker hides); null = pre-fetch (picker treats as empty).
+const hoursProfilesList = ref<HoursProfile[]>([])
+async function loadHoursProfiles(): Promise<void> {
+  const cid = clubStore.current?.id
+  if (!cid) { hoursProfilesList.value = []; return }
+  try {
+    hoursProfilesList.value = await clubHoursProfiles.list(cid)
+  } catch {
+    hoursProfilesList.value = []
+  }
+}
+
 onMounted(() => {
   void pagesStore.load()
   void ensurePlan()
+  void loadHoursProfiles()
   if (!isSettingsView.value) void load(currentPage.value)
 })
 watch([() => clubStore.current?.id, currentPage, isSettingsView], ([, slug, settingsActive]) => {
   if (settingsActive) return
   void load(slug)
 })
-watch(() => clubStore.current?.id, () => { void pagesStore.load() })
+watch(() => clubStore.current?.id, () => { void pagesStore.load(); void loadHoursProfiles() })
 
 // ── Sidebar page list, custom-page modals ────────────────
 /**
@@ -2034,8 +2046,33 @@ const lastSavedLabel = computed(() => {
 
       <!-- Block list -->
       <section v-else class="list">
-        <!-- Per-page SEO — always visible at the top of the block editor. -->
-        <details class="seo-card" open>
+        <!-- Per-page SEO — always visible at the top of the block editor.
+             Skeleton stand-in while the page fetch is in flight so the
+             card doesn't flash empty + jump the block list down when the
+             two fields hydrate. -->
+        <div
+          v-if="loading && state.blocks.length === 0"
+          class="seo-card seo-card--skel"
+          aria-busy="true"
+          aria-label="Loading SEO fields"
+        >
+          <div class="seo-card__head">
+            <Skeleton width="30px" height="18px" radius="sm" />
+            <Skeleton width="170px" height="14px" />
+            <Skeleton width="40%" height="12px" />
+          </div>
+          <div class="seo-card__body seo-card__body--skel">
+            <div class="seo-field">
+              <Skeleton width="80px" height="11px" />
+              <Skeleton width="100%" height="38px" radius="sm" />
+            </div>
+            <div class="seo-field">
+              <Skeleton width="120px" height="11px" />
+              <Skeleton width="100%" height="64px" radius="sm" />
+            </div>
+          </div>
+        </div>
+        <details v-else class="seo-card" open>
           <summary class="seo-card__head">
             <span class="seo-card__label">SEO</span>
             <span class="seo-card__title">Meta title &amp; description</span>
@@ -2168,7 +2205,26 @@ const lastSavedLabel = computed(() => {
 
       <!-- Inspector -->
       <aside class="inspector">
-        <div v-if="!selectedBlock" class="inspector__empty">
+        <!-- Loading — fires while the page fetch is in flight and nothing
+             is selected yet (post-fetch, `selectedId` snaps to the first
+             block). Gating on `loading && !selectedBlock` keeps the real
+             "Nothing selected" empty state intact once data lands. -->
+        <template v-if="loading && !selectedBlock">
+          <div class="inspector__skel" aria-busy="true" aria-label="Loading inspector">
+            <div class="inspector__head">
+              <div class="inspector__head-text">
+                <Skeleton width="54px" height="10px" />
+                <Skeleton width="60%" height="18px" style="margin-top: 6px;" />
+              </div>
+              <Skeleton width="70px" height="28px" radius="sm" />
+            </div>
+            <div v-for="n in 4" :key="`insp-skel-${n}`" class="inspector__skel-field">
+              <Skeleton :width="`${40 + n * 6}%`" height="11px" />
+              <Skeleton width="100%" height="38px" radius="sm" style="margin-top: 6px;" />
+            </div>
+          </div>
+        </template>
+        <div v-else-if="!selectedBlock" class="inspector__empty">
           <div class="inspector__empty-title">Nothing selected</div>
           <div class="inspector__empty-hint">Click a block on the left to edit its content.</div>
         </div>
@@ -3170,19 +3226,6 @@ const lastSavedLabel = computed(() => {
               <span class="field__label">Description</span>
               <textarea v-model="(selectedBlock.props as BistroMenuProps).description" rows="3" placeholder="Share platters, pub classics, and a rotating chef's board." />
             </label>
-
-            <div class="field">
-              <span class="field__label">Hours strip</span>
-              <span class="field__hint">Short mono-label + value pairs. Leave empty to hide the strip.</span>
-              <div v-for="(hour, hi) in (selectedBlock.props as BistroMenuProps).hours ?? []" :key="hi" class="gallery-item">
-                <div class="gallery-item__row">
-                  <input v-model="hour.label" type="text" placeholder="Lunch" class="gallery-item__alt" />
-                  <input v-model="hour.value" type="text" placeholder="12 – 2:30" class="gallery-item__alt" />
-                </div>
-                <button type="button" class="gallery-item__remove" @click="((selectedBlock!.props as BistroMenuProps).hours ?? []).splice(hi, 1)">Remove</button>
-              </div>
-              <button type="button" class="gallery-add" @click="((selectedBlock!.props as BistroMenuProps).hours ??= []).push({ label: '', value: '' })">+ Add hour</button>
-            </div>
 
             <label class="field">
               <span class="field__label">Booking button label</span>
@@ -5055,9 +5098,27 @@ const lastSavedLabel = computed(() => {
               <span class="field__hint">Each new line becomes one row in the card. Blank falls back to Settings.</span>
             </label>
 
+            <div class="field__group-title" style="margin-top: 20px">Which hours to show</div>
+            <label class="field">
+              <span class="field__label">Hours source</span>
+              <select
+                :value="(selectedBlock.props as OpeningHoursProps).hoursProfile ?? ''"
+                @change="(selectedBlock!.props as OpeningHoursProps).hoursProfile = (($event.target as HTMLSelectElement).value || null)"
+              >
+                <option value="">Clubwide hours (Settings → Opening hours)</option>
+                <option v-for="p in hoursProfilesList" :key="p.slug" :value="p.slug">{{ p.name }}</option>
+              </select>
+              <span class="field__hint">
+                Pick a named profile (e.g. Bistro, Pro shop) so this block shows those hours instead of the main clubroom schedule.
+                <template v-if="hoursProfilesList.length === 0">
+                  Create profiles in <strong>Settings → Opening hours</strong> to see them here.
+                </template>
+              </span>
+            </label>
+
             <div class="field__group-title" style="margin-top: 20px">Trading hours override</div>
             <span class="field__hint" style="display:block; margin-bottom: 10px">
-              By default the block reads your Settings → Opening hours. Add rows here to override specific days — e.g. "Closed for Waitangi Day" during a holiday week. These overrides apply <strong>only to this block</strong> — the canonical hours stay in Settings → Contact. Clear this list to go back to live data.
+              Add rows here to tweak individual days on top of the hours source above — e.g. "Closed for Waitangi Day" during a holiday week. These overrides apply <strong>only to this block</strong>. Clear this list to go back to the source as-is.
             </span>
             <div class="field">
               <div v-for="(row, ri) in ((selectedBlock.props as OpeningHoursProps).hoursOverride ?? [])" :key="ri" class="gallery-item">
@@ -5478,6 +5539,13 @@ const lastSavedLabel = computed(() => {
 .blocks-skel { display: flex; flex-direction: column; gap: 12px; }
 .block--skel { pointer-events: none; }
 .block--skel .block__handle { visibility: hidden; }
+/* SEO + Inspector skeleton bodies. Match the loaded card dimensions so
+   the real content paints into the same box without shifting siblings. */
+.seo-card--skel { padding: 0; pointer-events: none; }
+.seo-card--skel .seo-card__head { padding: 12px 16px; }
+.seo-card__body--skel { pointer-events: none; }
+.inspector__skel { display: flex; flex-direction: column; gap: 14px; pointer-events: none; }
+.inspector__skel-field { display: flex; flex-direction: column; }
 .pages-nav__item-name {
   flex: 1;
   min-width: 0;

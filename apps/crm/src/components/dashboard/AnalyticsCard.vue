@@ -18,6 +18,10 @@
  * bundle size flat and the design-token theme flows through naturally.
  */
 import { computed, onMounted, ref, watch } from 'vue'
+import SkeletonStatTile from '@/components/skeletons/SkeletonStatTile.vue'
+import SkeletonStatRow from '@/components/skeletons/SkeletonStatRow.vue'
+import SkeletonChart from '@/components/skeletons/SkeletonChart.vue'
+import SkeletonPanel from '@/components/skeletons/SkeletonPanel.vue'
 import {
   ApiError,
   analyticsOverview,
@@ -403,8 +407,20 @@ const isWindowEmpty = computed(() => {
       </div>
     </div>
 
-    <!-- ── Loading ──────────────────────────────────────────────── -->
-    <div v-if="loading && !data" class="ana__loading">Loading analytics…</div>
+    <!-- ── Loading skeleton ─────────────────────────────────────── -->
+    <template v-if="loading && !data">
+      <div class="ana__totals">
+        <SkeletonStatTile variant="headline" show-sub />
+        <SkeletonStatTile v-for="n in 3" :key="n" />
+      </div>
+      <div class="ana__subtotals">
+        <SkeletonStatRow v-for="n in 4" :key="n" :show-money="n <= 2" />
+      </div>
+      <div class="ana__body">
+        <SkeletonChart />
+        <SkeletonPanel />
+      </div>
+    </template>
 
     <!-- ── Error ────────────────────────────────────────────────── -->
     <div v-else-if="error && !data" class="ana__error">

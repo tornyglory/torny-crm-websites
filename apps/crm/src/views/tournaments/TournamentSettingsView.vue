@@ -18,6 +18,7 @@ import {
   type TournamentSettings,
 } from '@torny/api-client'
 import CrmSpinner from '@/components/CrmSpinner.vue'
+import Skeleton from '@/components/Skeleton.vue'
 
 const clubStore = useClubStore()
 const toast = useToast()
@@ -77,7 +78,28 @@ async function save(): Promise<void> {
       <p class="ts__sub">Platform fee + global kill switch for tournament entries.</p>
     </header>
 
-    <div v-if="loading" class="empty">Loading…</div>
+    <div v-if="loading" class="form form--sk" aria-busy="true">
+      <!-- Platform-fee callout stand-in — dashed surface card. -->
+      <section class="card card--callout">
+        <div class="callout__head">
+          <Skeleton width="32%" height="11px" radius="sm" />
+          <Skeleton width="30%" height="28px" radius="sm" />
+        </div>
+        <Skeleton width="92%" height="12px" radius="sm" style="margin-top: 6px;" />
+        <Skeleton width="80%" height="12px" radius="sm" style="margin-top: 6px;" />
+      </section>
+      <!-- Switch card stand-in. -->
+      <section class="card">
+        <Skeleton width="36%" height="18px" radius="sm" />
+        <div class="switch-row">
+          <div style="flex: 1;">
+            <Skeleton width="40%" height="14px" radius="sm" />
+            <Skeleton width="70%" height="12px" radius="sm" style="margin-top: 6px;" />
+          </div>
+          <Skeleton width="44px" height="26px" radius="pill" />
+        </div>
+      </section>
+    </div>
 
     <form v-else class="form" @submit.prevent="save">
       <section class="card card--callout">
@@ -129,7 +151,7 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
-.ts { max-width: 1280px; display: flex; flex-direction: column; gap: 24px; }
+.ts { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 
 .ts__head { display: flex; flex-direction: column; gap: 0; }
 .back { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-fog); text-decoration: none; width: fit-content; }
@@ -141,7 +163,7 @@ async function save(): Promise<void> {
 
 .empty { padding: 48px; text-align: center; font-family: var(--font-body); color: var(--color-fog); background: #fff; border: 1px dashed var(--color-hairline); border-radius: 14px; }
 
-.form { display: flex; flex-direction: column; gap: 16px; max-width: 720px; }
+.form { display: flex; flex-direction: column; gap: 16px; }
 
 .card { background: #fff; border: 1px solid var(--color-hairline); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .card--callout { background: var(--color-surface); border-style: dashed; }

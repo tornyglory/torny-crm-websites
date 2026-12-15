@@ -70,10 +70,51 @@ const PLACEHOLDER_HOURS: Array<{
   { day: 'sun', is_open: true, open: '10:00', close: '21:00' },
 ]
 
-const liveHours = computed(() => {
+/** Canonical internal day shape — profile rows carry a `windows` array
+ *  (brief 167 §3), clubwide + override rows carry single `open`/`close`.
+ *  We normalise everything to `windows` so the renderer + open-now chip
+ *  work on one shape regardless of source. */
+interface CanonicalDayRow {
+  is_open: boolean
+  windows: Array<{ open: string | null; close: string | null }>
+}
+
+function wrapSingle(open: string | null, close: string | null): Array<{ open: string | null; close: string | null }> {
+  return [{ open, close }]
+}
+
+/** Brief 167 — a named profile wins over clubwide when the admin has
+ *  picked one AND the slug resolves against the ctx map. Unknown slug
+ *  falls through to clubwide so a renamed / deleted profile degrades
+ *  gracefully rather than rendering the placeholder. Returns rows in the
+ *  canonical windows shape. */
+const liveHours = computed<Array<{ day: DayKey } & CanonicalDayRow>>(() => {
+  const slug = props.hoursProfile ?? null
+  if (slug) {
+    const profileRows = ctx.value?.hoursProfiles?.[slug]
+    if (profileRows && profileRows.length > 0) {
+      return profileRows.map((r) => ({
+        day: r.day as DayKey,
+        is_open: r.is_open,
+        windows: r.is_open
+          ? (r.windows ?? []).map((w) => ({ open: w.open, close: w.close }))
+          : [],
+      }))
+    }
+  }
   const incoming = ctx.value?.hours
-  if (incoming && incoming.length > 0) return incoming
-  return PLACEHOLDER_HOURS
+  if (incoming && incoming.length > 0) {
+    return incoming.map((r) => ({
+      day: r.day as DayKey,
+      is_open: r.is_open,
+      windows: r.is_open ? wrapSingle(r.open, r.close) : [],
+    }))
+  }
+  return PLACEHOLDER_HOURS.map((r) => ({
+    day: r.day,
+    is_open: r.is_open,
+    windows: r.is_open ? wrapSingle(r.open, r.close) : [],
+  }))
 })
 
 // ── Hours formatting ──────────────────────────────────────────
@@ -87,15 +128,21 @@ const WEEK: Array<{ day: DayKey; label: string; fullLabel: string }> = [
   { day: 'sun', label: 'SUN', fullLabel: 'Sunday' },
 ]
 
-/** Merges `ctx.hours` with `props.hoursOverride` day-by-day. Override
- *  row wins when present; else the live row wins. Brief §4.1 + §5. */
+/** Merges the resolved base hours with `props.hoursOverride` day-by-day.
+ *  Override row wins when present; else the base row wins. Overrides are
+ *  single-window (brief 155) — wrapped into the canonical windows shape
+ *  so the renderer + open-now chip work uniformly. Brief 155 §4.1 + §5,
+ *  brief 167 §5.1. */
 const hoursByDay = computed(() => {
-  const map = new Map<DayKey, { is_open: boolean; open: string | null; close: string | null }>()
+  const map = new Map<DayKey, CanonicalDayRow>()
   for (const row of liveHours.value) {
-    map.set(row.day as DayKey, { is_open: row.is_open, open: row.open, close: row.close })
+    map.set(row.day, { is_open: row.is_open, windows: row.windows })
   }
   for (const row of props.hoursOverride ?? []) {
-    map.set(row.day, { is_open: row.is_open, open: row.open, close: row.close })
+    map.set(row.day, {
+      is_open: row.is_open,
+      windows: row.is_open ? wrapSingle(row.open, row.close) : [],
+    })
   }
   return map
 })
@@ -158,14 +205,21 @@ function formatHour(h: string | null): string {
 }
 
 /** The row-display value (left mono day lane, right tabular-nums lane)
- *  for a given day. "Closed" when the row is closed. */
+ *  for a given day. "Closed" when the row is closed. Multi-window days
+ *  (brief 167 §5.1 — bistro lunch + dinner) render comma-separated:
+ *  `12 PM — 2:30 PM, 5:30 PM — 9 PM`. */
 function timeValueForRow(day: DayKey): { text: string; closed: boolean } {
   const row = hoursByDay.value.get(day)
-  if (!row || !row.is_open) return { text: 'Closed', closed: true }
-  const open = formatHour(row.open)
-  const close = formatHour(row.close)
-  if (!open || !close) return { text: 'Open', closed: false }
-  return { text: `${open} — ${close}`, closed: false }
+  if (!row || !row.is_open || row.windows.length === 0) return { text: 'Closed', closed: true }
+  const parts: string[] = []
+  for (const w of row.windows) {
+    const open = formatHour(w.open)
+    const close = formatHour(w.close)
+    if (!open || !close) continue
+    parts.push(`${open} — ${close}`)
+  }
+  if (parts.length === 0) return { text: 'Open', closed: false }
+  return { text: parts.join(', '), closed: false }
 }
 
 function dayLabelForRow(day: DayKey): string {
@@ -190,14 +244,54 @@ onBeforeUnmount(() => {
   if (tickHandle) clearInterval(tickHandle)
 })
 
-/** Hide the chip when nothing driving it exists (no ctx.hours AND no
- *  overrides) — otherwise we'd render placeholder data in prod. */
+/** Hide the chip when nothing driving it exists (no profile hit, no
+ *  ctx.hours, no overrides) — otherwise we'd render placeholder data
+ *  in prod. */
 const hasLiveHoursSource = computed<boolean>(() => {
+  const slug = props.hoursProfile ?? null
+  if (slug) {
+    const profileRows = ctx.value?.hoursProfiles?.[slug]
+    if (profileRows && profileRows.length > 0) return true
+  }
   const incoming = ctx.value?.hours
   if (incoming && incoming.length > 0) return true
   if ((props.hoursOverride ?? []).length > 0) return true
   return false
 })
+
+/** Find the first window today whose open ≤ now < close. Returns the
+ *  matching window or null if `now` is outside every window today. */
+function findCurrentWindow(
+  windows: Array<{ open: string | null; close: string | null }>,
+  nowMin: number,
+): { open: string | null; close: string | null } | null {
+  for (const w of windows) {
+    const openMin = clockToMinutes(w.open)
+    const closeMin = clockToMinutes(normalizeCloseForCompare(w.close))
+    if (openMin == null || closeMin == null) continue
+    if (nowMin >= openMin && nowMin < closeMin) return w
+  }
+  return null
+}
+
+/** Find the next window today whose open > nowMin. Returns null if the
+ *  day is finished. Caller walks forward days when this returns null. */
+function findNextWindowToday(
+  windows: Array<{ open: string | null; close: string | null }>,
+  nowMin: number,
+): { open: string | null; close: string | null } | null {
+  let best: { open: string | null; close: string | null } | null = null
+  let bestMin = Number.POSITIVE_INFINITY
+  for (const w of windows) {
+    const openMin = clockToMinutes(w.open)
+    if (openMin == null) continue
+    if (openMin > nowMin && openMin < bestMin) {
+      bestMin = openMin
+      best = w
+    }
+  }
+  return best
+}
 
 const DAY_ORDER: DayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 
@@ -255,26 +349,32 @@ const openStatus = computed<StatusInfo | null>(() => {
   const todayKey = DAY_ORDER[dayIdx] ?? 'mon'
   const row = hoursByDay.value.get(todayKey)
 
-  if (row && row.is_open && row.open && row.close) {
-    const openMin = clockToMinutes(row.open)
-    const closeMin = clockToMinutes(normalizeCloseForCompare(row.close))
-    if (openMin != null && closeMin != null && nowMin >= openMin && nowMin < closeMin) {
-      return { isOpen: true, label: `Open now · closes ${formatHour(row.close)}` }
+  if (row && row.is_open && row.windows.length > 0) {
+    // Any open window right now? Brief 167 bistro case: lunch 12–2:30
+    // + dinner 5:30–9. At 1 PM we're "Open · closes 2:30 PM"; at 3 PM
+    // we're "Closed · opens today 5:30 PM"; at 10 PM we walk forward.
+    const current = findCurrentWindow(row.windows, nowMin)
+    if (current) {
+      return { isOpen: true, label: `Open now · closes ${formatHour(current.close)}` }
     }
-    if (openMin != null && nowMin < openMin) {
-      // Brief §3.4 — today is open but we haven't reached opening yet.
-      return { isOpen: false, label: `Closed · opens today ${formatHour(row.open)}` }
+    const nextToday = findNextWindowToday(row.windows, nowMin)
+    if (nextToday) {
+      return { isOpen: false, label: `Closed · opens today ${formatHour(nextToday.open)}` }
     }
   }
-  // Walk forwards up to 7 days to find the next opening.
+  // Walk forwards up to 7 days to find the next opening — first window
+  // of the first open future day.
   for (let offset = 1; offset <= 7; offset += 1) {
     const futureKey = DAY_ORDER[(dayIdx + offset) % 7] ?? 'mon'
     const futureRow = hoursByDay.value.get(futureKey)
-    if (futureRow && futureRow.is_open && futureRow.open) {
-      const label = WEEK.find((w) => w.day === futureKey)?.fullLabel ?? futureKey
-      return {
-        isOpen: false,
-        label: `Closed · opens ${label} ${formatHour(futureRow.open)}`,
+    if (futureRow && futureRow.is_open && futureRow.windows.length > 0) {
+      const firstWindow = futureRow.windows[0]
+      if (firstWindow && firstWindow.open) {
+        const label = WEEK.find((w) => w.day === futureKey)?.fullLabel ?? futureKey
+        return {
+          isOpen: false,
+          label: `Closed · opens ${label} ${formatHour(firstWindow.open)}`,
+        }
       }
     }
   }

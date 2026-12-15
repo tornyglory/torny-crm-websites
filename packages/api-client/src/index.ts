@@ -636,6 +636,14 @@ export type {
   SettingsPublishing,
   SettingsPage,
 } from './resources/clubSettings'
+export * as clubHoursProfiles from './resources/clubHoursProfiles'
+export type {
+  HoursProfile,
+  HoursProfileRow,
+  HoursProfileCreate,
+  HoursProfilePatch,
+  HoursProfileErrorCode,
+} from './resources/clubHoursProfiles'
 export * as customHostnames from './resources/customHostnames'
 export type {
   CustomHostname,

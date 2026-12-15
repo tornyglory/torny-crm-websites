@@ -18,6 +18,8 @@ import AdminFlagBadges from '@/components/admin/AdminFlagBadges.vue'
 import AdminTimelineList from '@/components/admin/AdminTimelineList.vue'
 import AdminActionBar from '@/components/admin/AdminActionBar.vue'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
+import Skeleton from '@/components/Skeleton.vue'
+import SkeletonListRow from '@/components/skeletons/SkeletonListRow.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -61,6 +63,49 @@ function backToList() {
       :detail="error"
       @retry="refresh"
     />
+
+    <!-- Loading skeleton — mirrors the loaded structure (header +
+         revenue tiles + activity tiles + timeline) so the real markup
+         slots in without layout shift. AdminMetricCards render their
+         own shimmer via `loading`, so sections below are added
+         dimensionally identical to the loaded view. -->
+    <template v-else-if="loading && !data">
+      <header class="detail__head" aria-busy="true">
+        <div class="detail__head-main">
+          <Skeleton width="120px" height="11px" radius="sm" />
+          <Skeleton width="280px" height="32px" radius="sm" style="margin-top: 8px;" />
+          <div class="detail__sub" style="margin-top: 8px;">
+            <Skeleton width="60px" height="18px" radius="pill" />
+            <Skeleton width="120px" height="13px" radius="sm" />
+          </div>
+        </div>
+      </header>
+
+      <section class="detail__section">
+        <h2 class="detail__section-title">Revenue</h2>
+        <div class="detail__grid detail__grid--3">
+          <AdminMetricCard tone="accent" label="MRR" :loading="true" />
+          <AdminMetricCard tone="accent" label="Platform take · window" :loading="true" subtitle="Our cut of bookings + entries + add-ons" />
+          <AdminMetricCard label="Lifetime platform take" :loading="true" subtitle="All time" />
+        </div>
+      </section>
+
+      <section class="detail__section">
+        <h2 class="detail__section-title">Activity · window</h2>
+        <div class="detail__grid detail__grid--3">
+          <AdminMetricCard label="Bookings" :loading="true" />
+          <AdminMetricCard label="Tournament entries" :loading="true" />
+          <AdminMetricCard label="Members" :loading="true" />
+        </div>
+      </section>
+
+      <section class="detail__section">
+        <h2 class="detail__section-title">Timeline</h2>
+        <div class="detail__timeline" aria-busy="true">
+          <SkeletonListRow v-for="n in 4" :key="`sk-tl-${n}`" leading="circle" leading-size="14px" :divider="n < 4" title-width="40%" />
+        </div>
+      </section>
+    </template>
 
     <template v-else-if="data">
       <header class="detail__head">

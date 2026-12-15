@@ -20,6 +20,10 @@ const BULK_EMAIL_FALLBACK = 'https://byi59x19m4.execute-api.ap-southeast-2.amazo
 // grow into the same stack. CRM + SAM were both at the CFN 500-resource
 // cap so a dedicated stack avoided the juggle.
 const VENUE_FALLBACK = 'https://tbqlfxlc0e.execute-api.ap-southeast-2.amazonaws.com/Prod'
+// Draws — fifth CDK stack. Brief 168 tournament draws lives here; brief
+// 167 hours-profiles was parked here too because VenueStack had hit the
+// CFN 500-resource cap when brief 167 shipped. Same JWT contract.
+const DRAWS_FALLBACK = 'https://vmj4we38sh.execute-api.ap-southeast-2.amazonaws.com/Prod'
 
 function readEnv(key: string): string | undefined {
   // Vite exposes env via import.meta.env; use a defensive lookup so this
@@ -33,3 +37,4 @@ export const CRM_BASE: string = readEnv('VITE_CRM_BASE_URL') ?? CRM_FALLBACK
 export const MEDIA_BASE: string = readEnv('VITE_MEDIA_BASE_URL') ?? MEDIA_FALLBACK
 export const BULK_EMAIL_BASE: string = readEnv('VITE_BULK_EMAIL_BASE_URL') ?? BULK_EMAIL_FALLBACK
 export const VENUE_BASE: string = readEnv('VITE_VENUE_BASE_URL') ?? VENUE_FALLBACK
+export const DRAWS_BASE: string = readEnv('VITE_DRAWS_BASE_URL') ?? DRAWS_FALLBACK

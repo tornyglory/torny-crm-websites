@@ -24,6 +24,7 @@ import {
   type AddonLine,
 } from '@torny/api-client'
 import CrmModal from '@/components/modals/CrmModal.vue'
+import Skeleton from '@/components/Skeleton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -239,8 +240,52 @@ useClickOutside(overflowRef, () => { overflowOpen.value = false })
       </div>
     </header>
 
-    <div v-if="loading" class="empty">
-      <div class="empty__title">Loading…</div>
+    <div v-if="loading && !detail" class="bd__body" aria-busy="true" aria-label="Loading booking">
+      <div class="left">
+        <!-- Booking summary card skeleton -->
+        <section class="card card--skel">
+          <Skeleton width="80px" height="11px" />
+          <div class="card__hero">
+            <div class="card__hero-main">
+              <Skeleton width="220px" height="22px" />
+              <Skeleton width="180px" height="15px" style="margin-top: 6px;" />
+              <Skeleton width="140px" height="13px" style="margin-top: 6px;" />
+            </div>
+            <div class="card__totals">
+              <Skeleton width="100px" height="24px" />
+              <Skeleton width="180px" height="12px" style="margin-top: 6px;" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Pricing card skeleton -->
+        <section class="card card--skel">
+          <Skeleton width="80px" height="18px" />
+          <div v-for="n in 4" :key="`sk-price-${n}`" class="dl__row dl__row--skel">
+            <Skeleton width="100px" height="12px" />
+            <Skeleton :width="`${80 - n * 8}px`" height="14px" />
+          </div>
+        </section>
+
+        <!-- Customer card skeleton -->
+        <section class="card card--skel">
+          <Skeleton width="100px" height="18px" />
+          <div v-for="n in 3" :key="`sk-cust-${n}`" class="dl__row dl__row--skel">
+            <Skeleton width="60px" height="12px" />
+            <Skeleton :width="`${180 - n * 20}px`" height="14px" />
+          </div>
+        </section>
+      </div>
+
+      <!-- Right rail skeleton -->
+      <aside class="rail">
+        <div class="rail__status rail__status--skel">
+          <Skeleton width="56px" height="56px" radius="pill" />
+          <Skeleton width="60px" height="10px" style="margin-top: 8px;" />
+          <Skeleton width="120px" height="20px" style="margin-top: 6px;" />
+          <Skeleton width="160px" height="13px" style="margin-top: 6px;" />
+        </div>
+      </aside>
     </div>
     <div v-else-if="notFound" class="empty">
       <div class="empty__title">Booking not found</div>
@@ -486,6 +531,13 @@ useClickOutside(overflowRef, () => { overflowOpen.value = false })
 .card__date { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--color-ink); letter-spacing: -0.01em; }
 .card__pkg { font-family: var(--font-body); font-size: 15px; color: var(--color-ink); font-weight: 500; }
 .card__sub { font-family: var(--font-body); font-size: 13px; color: var(--color-fog); }
+
+/* Skeleton wrappers — `.card` already provides white surface + padding + gap.
+   Keep this rule minimal so the atoms slot into the same flex column that the
+   real content will fill, with no height drift. */
+.card--skel .dl__row { display: grid; grid-template-columns: 140px 1fr; gap: 20px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--color-hairline); }
+.card--skel .dl__row:first-child { border-top: 0; padding-top: 4px; }
+.rail__status--skel { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
 .card__totals { text-align: right; }
 .card__total { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--color-ink); }
 .card__total-sub { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); }

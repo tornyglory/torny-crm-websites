@@ -9,6 +9,7 @@ import EmailSignaturesPanel from '@/views/settings/EmailSignaturesPanel.vue'
 import ClubInboxCard from '@/views/settings/ClubInboxCard.vue'
 import CustomFieldsPanel from '@/views/settings/CustomFieldsPanel.vue'
 import SettingsMediaPanel from '@/components/SettingsMediaPanel.vue'
+import TornyTimePicker from '@/components/TornyTimePicker.vue'
 import { useToast } from '@/composables/useToast'
 import { useOnboardingStore } from '@/stores/onboarding'
 import { useClubStore } from '@/stores/club'
@@ -19,12 +20,15 @@ import {
   ApiError,
   billing as billingApi,
   clubs,
+  clubHoursProfiles,
   enquiries as enquiriesApi,
   type ClubProfileErrorCode,
   type ClubProfilePatch,
   type EmailDigest,
   type EnquirySettings,
   type EnquiryTopic,
+  type HoursProfile,
+  type HoursProfileRow,
   type MembershipTierListItem,
   type NotificationKind,
   type PlanState,
@@ -482,7 +486,16 @@ const enquiryDraft = reactive<{
   enquiry_notification_email?: string | null
   auto_reply_body?: string | null
   topics_enabled?: EnquiryTopic[]
+  /** Brief 166 — per-topic recipient overrides. Keyed by topic; value
+   *  is either a list of emails (override) or `null`/`[]` (clear the
+   *  override for that topic). Missing key = no change. */
+  notification_recipients_by_topic?: Partial<Record<EnquiryTopic, string[] | null>>
 }>({})
+/** Brief 166 — the raw textarea content per topic. We keep this
+ *  separate from the draft because we only want to stage a change on
+ *  blur / explicit edit, after parsing the text into a validated list.
+ *  Null means "no local edit yet; render from stored settings". */
+const recipientsText = reactive<Partial<Record<EnquiryTopic, string>>>({})
 
 async function loadEnquirySettings() {
   const cid = clubStore.current?.id
@@ -563,6 +576,89 @@ function clearEnquiryDraft() {
   delete enquiryDraft.enquiry_notification_email
   delete enquiryDraft.auto_reply_body
   delete enquiryDraft.topics_enabled
+  delete enquiryDraft.notification_recipients_by_topic
+  for (const k of Object.keys(recipientsText) as EnquiryTopic[]) delete recipientsText[k]
+}
+
+// ── Per-topic recipient overrides (brief 166) ──────────────────
+
+/** Stored list for a topic. Empty → no override, uses the global
+ *  notification email. */
+function storedRecipientsFor(t: EnquiryTopic): string[] {
+  return enquirySettings.value?.notification_recipients_by_topic?.[t] ?? []
+}
+/** Textarea value to render for a topic — prefers the live local edit
+ *  if the user has touched it, otherwise joins the stored list with
+ *  newlines. */
+function recipientsTextFor(t: EnquiryTopic): string {
+  const local = recipientsText[t]
+  if (local != null) return local
+  return storedRecipientsFor(t).join('\n')
+}
+function parseRecipients(raw: string): string[] {
+  return raw
+    .split(/[\n,]/)
+    .map((s) => s.trim().toLowerCase())
+    .filter((s) => s.length > 0)
+}
+function listsEqual(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false
+  const sa = [...a].sort()
+  const sb = [...b].sort()
+  return sa.every((v, i) => v === sb[i])
+}
+/** Called on textarea input — stages the parsed list onto the draft
+ *  if it diverges from storage; removes the staged change otherwise. */
+function onRecipientsInput(t: EnquiryTopic, raw: string) {
+  recipientsText[t] = raw
+  const next = parseRecipients(raw)
+  const stored = storedRecipientsFor(t)
+  const map = enquiryDraft.notification_recipients_by_topic ?? {}
+  if (listsEqual(next, stored)) {
+    // Drop this topic from the draft; keep others.
+    delete map[t]
+  } else {
+    // Empty list clears the override; non-empty replaces.
+    map[t] = next.length === 0 ? null : next
+  }
+  if (Object.keys(map).length === 0) {
+    delete enquiryDraft.notification_recipients_by_topic
+  } else {
+    enquiryDraft.notification_recipients_by_topic = map
+  }
+}
+/** True when the topic currently has an override (local draft or
+ *  stored). Powers the "Same as default" toggle's state. */
+function hasCustomRecipients(t: EnquiryTopic): boolean {
+  const map = enquiryDraft.notification_recipients_by_topic
+  if (map && t in map) {
+    const v = map[t]
+    return Array.isArray(v) && v.length > 0
+  }
+  return storedRecipientsFor(t).length > 0
+}
+/** Toggle "Same as default" ↔ "Custom recipients" for one topic. */
+function toggleCustomRecipients(t: EnquiryTopic) {
+  if (hasCustomRecipients(t)) {
+    // Flip to "same as default" — stage a clear.
+    const map = enquiryDraft.notification_recipients_by_topic ?? {}
+    const stored = storedRecipientsFor(t)
+    if (stored.length === 0) delete map[t]
+    else map[t] = null
+    recipientsText[t] = ''
+    if (Object.keys(map).length === 0) {
+      delete enquiryDraft.notification_recipients_by_topic
+    } else {
+      enquiryDraft.notification_recipients_by_topic = map
+    }
+  } else {
+    // Flip to "custom" — seed with the global notify email as a hint
+    // to the admin that they're about to override it. They edit from
+    // there; no save until they change it.
+    const seed = draftedNotifyEmail.value
+    recipientsText[t] = seed
+    onRecipientsInput(t, seed)
+  }
 }
 async function saveEnquirySettings() {
   const cid = clubStore.current?.id
@@ -573,9 +669,34 @@ async function saveEnquirySettings() {
     clearEnquiryDraft()
     toast.success('Enquiry settings saved.')
   } catch (err) {
-    const body = err instanceof ApiError ? ((err.body ?? {}) as { code?: string }) : {}
-    if (body.code === 'bad_topics') toast.error('One of the topic slugs looks wrong.')
-    else toast.error(err instanceof ApiError ? err.message : 'Could not save enquiry settings.')
+    const body = err instanceof ApiError ? ((err.body ?? {}) as { code?: string; data?: { topic?: string; email?: string } }) : {}
+    switch (body.code) {
+      case 'bad_topics':
+        toast.error('One of the topic slugs looks wrong.')
+        break
+      // Brief 166 — per-topic recipients.
+      case 'email_invalid':
+        toast.error(body.data?.email
+          ? `"${body.data.email}" isn't a valid email address.`
+          : "One of the recipient emails doesn't look right.")
+        break
+      case 'topic_invalid':
+        toast.error('One of the topic keys on the recipients override is unknown.')
+        break
+      case 'recipients_too_many':
+        toast.error(body.data?.topic
+          ? `Too many emails on ${body.data.topic} — max 10 per topic.`
+          : 'Too many emails on one topic — max 10 per topic.')
+        break
+      case 'recipients_total_too_many':
+        toast.error('Too many recipient emails overall — max 30 across all topics.')
+        break
+      case 'recipients_invalid':
+        toast.error('Recipient overrides are malformed. Try again or contact support.')
+        break
+      default:
+        toast.error(err instanceof ApiError ? err.message : 'Could not save enquiry settings.')
+    }
   } finally {
     enquirySettingsSaving.value = false
   }
@@ -598,6 +719,221 @@ function toggleDay(key: (typeof HOURS_DAYS)[number]['key']) {
 function saveHours() {
   toast.success('Opening hours saved.')
 }
+
+// ── Named hours profiles (brief 167) ────────────────────────────
+// Clubs run multiple weekly rhythms — bistro, pro shop, winter hours —
+// and want to point individual OpeningHoursBlock instances at a named
+// set rather than re-entering 7 override rows per page. Cap is 10 per
+// club; enforced server-side but surfaced here so the "+ new" button
+// disables cleanly instead of 400'ing on submit.
+
+const HOURS_PROFILE_CAP = 10
+const WINDOWS_PER_DAY_MAX = 3
+
+/** Build an empty 7-row set in canonical day order. New profiles seed
+ *  closed everywhere so admins only flip on days they actually use. */
+function emptyHoursRows(): HoursProfileRow[] {
+  return HOURS_DAYS.map((d) => ({ day: d.key, is_open: false, windows: [] }))
+}
+
+/** Local draft wrapping a server profile. `dirty` means the row's name
+ *  / hours diverge from `baseline` — used to gate the Save button so
+ *  pristine rows don't fire no-op PATCHes. */
+interface ProfileDraft {
+  slug: string
+  name: string
+  hours: HoursProfileRow[]
+  baseline: { name: string; hours: HoursProfileRow[] }
+  saving: boolean
+  error: string | null
+}
+
+const profilesList = ref<ProfileDraft[]>([])
+const profilesLoading = ref(false)
+const profilesLoadError = ref<string | null>(null)
+const profilesNewOpen = ref(false)
+const profilesNewName = ref('')
+const profilesNewSaving = ref(false)
+const profilesNewError = ref<string | null>(null)
+const profilesDeleting = ref<string | null>(null)
+
+function toDraft(p: HoursProfile): ProfileDraft {
+  // Normalise to all 7 days in canonical order so the editor renders
+  // every row regardless of what the backend returned. Backend already
+  // normalises on write; this is a defensive guard for pre-normalised
+  // historic rows (shouldn't exist but cheap to belt-and-brace).
+  const byDay = new Map<HoursProfileRow['day'], HoursProfileRow>()
+  for (const row of p.hours ?? []) byDay.set(row.day, { ...row, windows: [...(row.windows ?? [])] })
+  const hours: HoursProfileRow[] = HOURS_DAYS.map((d) => byDay.get(d.key)
+    ?? { day: d.key, is_open: false, windows: [] })
+  return {
+    slug: p.slug,
+    name: p.name,
+    hours,
+    baseline: { name: p.name, hours: JSON.parse(JSON.stringify(hours)) },
+    saving: false,
+    error: null,
+  }
+}
+
+function isDraftDirty(d: ProfileDraft): boolean {
+  if (d.name.trim() !== d.baseline.name) return true
+  return JSON.stringify(d.hours) !== JSON.stringify(d.baseline.hours)
+}
+
+async function loadProfiles(): Promise<void> {
+  const cid = clubStore.current?.id
+  if (typeof cid !== 'number') return
+  profilesLoading.value = true
+  profilesLoadError.value = null
+  try {
+    const rows = await clubHoursProfiles.list(cid)
+    profilesList.value = rows.map(toDraft)
+  } catch (err) {
+    profilesLoadError.value = err instanceof Error ? err.message : 'Could not load profiles.'
+  } finally {
+    profilesLoading.value = false
+  }
+}
+
+function toggleProfileDay(draft: ProfileDraft, dayKey: HoursProfileRow['day']) {
+  const row = draft.hours.find((r) => r.day === dayKey)
+  if (!row) return
+  row.is_open = !row.is_open
+  if (!row.is_open) {
+    row.windows = []
+  } else if (row.windows.length === 0) {
+    row.windows = [{ open: '09:00', close: '17:00' }]
+  }
+}
+
+function addProfileWindow(draft: ProfileDraft, dayKey: HoursProfileRow['day']) {
+  const row = draft.hours.find((r) => r.day === dayKey)
+  if (!row || !row.is_open) return
+  if (row.windows.length >= WINDOWS_PER_DAY_MAX) return
+  // Default new window to the hour after the last window's close, else
+  // 09:00–17:00. Keeps the admin from doing "pick a time" twice for a
+  // simple split-day case.
+  const last = row.windows[row.windows.length - 1]
+  const start = last?.close && last.close !== '00:00' ? last.close : '09:00'
+  row.windows.push({ open: start, close: '17:00' })
+}
+
+function removeProfileWindow(draft: ProfileDraft, dayKey: HoursProfileRow['day'], idx: number) {
+  const row = draft.hours.find((r) => r.day === dayKey)
+  if (!row) return
+  row.windows.splice(idx, 1)
+  if (row.windows.length === 0) row.is_open = false
+}
+
+/** Server expects `HH:MM` strings per window — strip whitespace and let
+ *  the API surface `hours_invalid` back if the format / ordering is off. */
+function cleanHours(hours: HoursProfileRow[]): HoursProfileRow[] {
+  return hours.map((r) => ({
+    day: r.day,
+    is_open: r.is_open,
+    windows: r.is_open
+      ? r.windows.map((w) => ({ open: w.open.trim(), close: w.close.trim() }))
+      : [],
+  }))
+}
+
+function friendlyProfileError(err: unknown): string {
+  if (!(err instanceof ApiError)) return err instanceof Error ? err.message : 'Save failed.'
+  switch (err.code) {
+    case 'name_invalid':       return 'Name must be 1–80 characters.'
+    case 'slug_invalid':       return 'Slug must be lowercase letters, numbers or hyphens (and can\'t be a reserved word).'
+    case 'slug_taken':         return 'A profile with that slug already exists.'
+    case 'hours_invalid':      return 'One of the rows has an invalid time — check open is before close.'
+    case 'profiles_too_many':  return `You can have up to ${HOURS_PROFILE_CAP} profiles. Delete one to add another.`
+    case 'profile_not_found':  return 'That profile no longer exists — the list may be stale.'
+    default:                   return err.message || 'Save failed.'
+  }
+}
+
+async function saveProfile(draft: ProfileDraft): Promise<void> {
+  const cid = clubStore.current?.id
+  if (typeof cid !== 'number') return
+  const nextName = draft.name.trim()
+  if (!nextName) { draft.error = 'Name is required.'; return }
+  draft.saving = true
+  draft.error = null
+  try {
+    const updated = await clubHoursProfiles.patch(cid, draft.slug, {
+      name: nextName,
+      hours: cleanHours(draft.hours),
+    })
+    const idx = profilesList.value.findIndex((p) => p.slug === draft.slug)
+    if (idx !== -1) profilesList.value[idx] = toDraft(updated)
+    toast.success('Profile saved.')
+  } catch (err) {
+    draft.error = friendlyProfileError(err)
+  } finally {
+    draft.saving = false
+  }
+}
+
+async function deleteProfile(draft: ProfileDraft): Promise<void> {
+  const cid = clubStore.current?.id
+  if (typeof cid !== 'number') return
+  const yes = window.confirm(
+    `Delete the "${draft.name}" profile? Any blocks pointing at it will fall back to your clubwide opening hours.`,
+  )
+  if (!yes) return
+  profilesDeleting.value = draft.slug
+  try {
+    await clubHoursProfiles.remove(cid, draft.slug)
+    profilesList.value = profilesList.value.filter((p) => p.slug !== draft.slug)
+    toast.success('Profile deleted.')
+  } catch (err) {
+    toast.error(friendlyProfileError(err))
+  } finally {
+    profilesDeleting.value = null
+  }
+}
+
+function openNewProfile() {
+  profilesNewOpen.value = true
+  profilesNewName.value = ''
+  profilesNewError.value = null
+}
+function cancelNewProfile() {
+  profilesNewOpen.value = false
+  profilesNewName.value = ''
+  profilesNewError.value = null
+}
+
+async function createProfile(): Promise<void> {
+  const cid = clubStore.current?.id
+  if (typeof cid !== 'number') return
+  const name = profilesNewName.value.trim()
+  if (!name) { profilesNewError.value = 'Give the profile a name.'; return }
+  profilesNewSaving.value = true
+  profilesNewError.value = null
+  try {
+    // Omit `slug` — backend derives from name. If the derived slug
+    // collides we surface `slug_taken` back to the admin.
+    const created = await clubHoursProfiles.create(cid, {
+      name,
+      hours: emptyHoursRows(),
+    })
+    profilesList.value = [...profilesList.value, toDraft(created)]
+    profilesNewOpen.value = false
+    profilesNewName.value = ''
+    toast.success('Profile added — set the hours below.')
+  } catch (err) {
+    profilesNewError.value = friendlyProfileError(err)
+  } finally {
+    profilesNewSaving.value = false
+  }
+}
+
+const profilesAtCap = computed(() => profilesList.value.length >= HOURS_PROFILE_CAP)
+
+watch(() => clubStore.current?.id, (next) => {
+  if (typeof next === 'number') void loadProfiles()
+  else profilesList.value = []
+}, { immediate: true })
 
 // ── Brand ──────────────────────────────────────────────────────
 const brandSwatches = ['#2563EB', '#DC2626', '#16A34A', '#EA580C', '#7C3AED', '#0F766E', '#0A0A0B']
@@ -1553,11 +1889,143 @@ function toggleIntegration(id: string) {
                 <button type="button" class="switch switch--sm" :class="{ 'is-on': onboarding.data.hours[d.key].open }" @click="toggleDay(d.key)" aria-label="Toggle open"><span class="switch__knob" /></button>
                 <div class="hour-row__day">{{ d.label }}</div>
                 <template v-if="onboarding.data.hours[d.key].open">
-                  <input v-model="onboarding.data.hours[d.key].from" type="time" class="hour-row__time" />
+                  <TornyTimePicker v-model="onboarding.data.hours[d.key].from" />
                   <span class="hour-row__dash">–</span>
-                  <input v-model="onboarding.data.hours[d.key].to" type="time" class="hour-row__time" />
+                  <TornyTimePicker v-model="onboarding.data.hours[d.key].to" />
                 </template>
                 <span v-else class="hour-row__closed">Closed</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Brief 167 — named profiles. Nested under the same section
+               so admins have one place for "club opening hours", with
+               clubwide at top and sub-venue profiles below it. -->
+          <div class="card">
+            <div class="card__head">
+              <div>
+                <div class="card__eyebrow">Sub-venues</div>
+                <h2 class="card__title">Named hours profiles</h2>
+              </div>
+              <button
+                class="btn btn--outline"
+                :disabled="profilesAtCap || profilesNewOpen"
+                @click="openNewProfile"
+              >+ New profile</button>
+            </div>
+            <p class="card__sub">
+              Save extra weekly schedules — Bistro, Pro shop, Winter hours — and point individual Opening-hours blocks at them from the Website editor. Clubwide hours above are the fallback.
+              <span v-if="profilesAtCap" class="pill pill--muted" style="margin-left: 8px;">At the {{ HOURS_PROFILE_CAP }}-profile limit</span>
+            </p>
+
+            <div v-if="profilesNewOpen" class="profile-new">
+              <label class="field" style="margin: 0;">
+                <span class="field__label">Profile name</span>
+                <input
+                  v-model="profilesNewName"
+                  type="text"
+                  maxlength="80"
+                  placeholder="e.g. Bistro, Pro shop, Winter hours"
+                  @keydown.enter.prevent="createProfile"
+                />
+              </label>
+              <div v-if="profilesNewError" class="profile-new__error">{{ profilesNewError }}</div>
+              <div class="profile-new__actions">
+                <button type="button" class="btn btn--outline" :disabled="profilesNewSaving" @click="cancelNewProfile">Cancel</button>
+                <button type="button" class="btn btn--primary" :disabled="profilesNewSaving || !profilesNewName.trim()" @click="createProfile">
+                  <CrmSpinner v-if="profilesNewSaving" size="sm" label="Creating" />
+                  <span>{{ profilesNewSaving ? 'Creating…' : 'Create profile' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div v-if="profilesLoading && profilesList.length === 0" class="profile-empty">Loading profiles…</div>
+            <div v-else-if="profilesLoadError" class="profile-empty profile-empty--error">{{ profilesLoadError }}</div>
+            <div v-else-if="profilesList.length === 0 && !profilesNewOpen" class="profile-empty">
+              No named profiles yet — click <strong>+ New profile</strong> to add one.
+            </div>
+
+            <div v-for="draft in profilesList" :key="draft.slug" class="profile-card">
+              <div class="profile-card__head">
+                <label class="field profile-card__name" style="margin: 0;">
+                  <span class="field__label">Name</span>
+                  <input v-model="draft.name" type="text" maxlength="80" />
+                </label>
+                <div class="profile-card__slug">
+                  <span class="field__label">Slug</span>
+                  <code>{{ draft.slug }}</code>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn--outline profile-card__delete"
+                  :disabled="profilesDeleting === draft.slug"
+                  @click="deleteProfile(draft)"
+                >{{ profilesDeleting === draft.slug ? 'Deleting…' : 'Delete' }}</button>
+              </div>
+
+              <div class="hours-grid">
+                <div
+                  v-for="d in HOURS_DAYS"
+                  :key="d.key"
+                  class="hour-row hour-row--windows"
+                  :class="{ 'is-closed': !(draft.hours.find((r) => r.day === d.key)?.is_open) }"
+                >
+                  <button
+                    type="button"
+                    class="switch switch--sm"
+                    :class="{ 'is-on': draft.hours.find((r) => r.day === d.key)?.is_open === true }"
+                    aria-label="Toggle open"
+                    @click="toggleProfileDay(draft, d.key)"
+                  ><span class="switch__knob" /></button>
+                  <div class="hour-row__day">{{ d.label }}</div>
+                  <div class="windows-stack">
+                    <template v-if="draft.hours.find((r) => r.day === d.key)?.is_open">
+                      <div
+                        v-for="(w, wi) in (draft.hours.find((r) => r.day === d.key)?.windows ?? [])"
+                        :key="`${d.key}-${wi}`"
+                        class="windows-stack__row"
+                      >
+                        <TornyTimePicker
+                          :model-value="w.open || null"
+                          @update:model-value="(v: string | null) => { w.open = v ?? '' }"
+                        />
+                        <span class="hour-row__dash">–</span>
+                        <TornyTimePicker
+                          :model-value="w.close || null"
+                          @update:model-value="(v: string | null) => { w.close = v ?? '' }"
+                        />
+                        <button
+                          v-if="(draft.hours.find((r) => r.day === d.key)?.windows?.length ?? 0) > 1"
+                          type="button"
+                          class="windows-stack__remove"
+                          aria-label="Remove window"
+                          @click="removeProfileWindow(draft, d.key, wi)"
+                        >×</button>
+                      </div>
+                      <button
+                        v-if="(draft.hours.find((r) => r.day === d.key)?.windows?.length ?? 0) < WINDOWS_PER_DAY_MAX"
+                        type="button"
+                        class="windows-stack__add"
+                        @click="addProfileWindow(draft, d.key)"
+                      >+ Add window</button>
+                    </template>
+                    <span v-else class="hour-row__closed">Closed</span>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="draft.error" class="profile-card__error">{{ draft.error }}</div>
+
+              <div class="profile-card__actions">
+                <button
+                  type="button"
+                  class="btn btn--primary"
+                  :disabled="draft.saving || !isDraftDirty(draft) || !draft.name.trim()"
+                  @click="saveProfile(draft)"
+                >
+                  <CrmSpinner v-if="draft.saving" size="sm" label="Saving" />
+                  <span>{{ draft.saving ? 'Saving…' : 'Save changes' }}</span>
+                </button>
               </div>
             </div>
           </div>
@@ -1705,7 +2173,11 @@ function toggleIntegration(id: string) {
                 </button>
               </div>
             </div>
-            <p class="card__sub">Controls the public /contact form on your site and where new enquiries land.</p>
+            <p class="card__sub">
+              Every enquiry is logged in your CRM
+              <RouterLink :to="{ name: 'enquiries' }" class="link">Enquiries inbox</RouterLink>
+              automatically — nothing to turn on. The settings below only control the <strong>email alert</strong> sent when a new one arrives, and what the public contact form looks like.
+            </p>
 
             <div v-if="enquirySettingsLoading && !enquirySettings" class="tier__loading">
               Loading enquiry settings…
@@ -1727,7 +2199,7 @@ function toggleIntegration(id: string) {
               <label class="field">
                 <span class="field__label">Notify email</span>
                 <input v-model="draftedNotifyEmail" type="email" placeholder="inbox@yourclub.co.nz" />
-                <span class="field__hint">Alert lands here on every new enquiry. Empty = uses your club's contact email.</span>
+                <span class="field__hint">An alert email lands here whenever a new enquiry arrives. The enquiry itself still appears in the CRM Enquiries inbox regardless. Empty = uses your club's contact email.</span>
               </label>
 
               <label class="field">
@@ -1750,6 +2222,43 @@ function toggleIntegration(id: string) {
                       <span>{{ t.label }}</span>
                     </label>
                   </template>
+                </div>
+              </div>
+
+              <!-- Brief 166 — per-topic recipient overrides. -->
+              <div class="field__group">
+                <div class="field__group-title">Where do the email alerts go?</div>
+                <p class="field__hint" style="margin: 4px 0 12px;">
+                  Every enquiry still lands in the CRM Enquiries inbox — these overrides only change the <strong>email alert</strong>. By default, the alert goes to the Notify email above. Override per topic if you want membership applications to email the secretary, facilities to email the greenkeeper, etc.
+                </p>
+                <div class="recipients-grid">
+                  <div
+                    v-for="t in ENQUIRY_TOPICS"
+                    :key="`rec-${t.key}`"
+                    class="recipients-grid__row"
+                  >
+                    <div class="recipients-grid__topic">
+                      <div class="recipients-grid__label">{{ t.label }}</div>
+                      <label class="recipients-grid__toggle">
+                        <input
+                          type="checkbox"
+                          :checked="!hasCustomRecipients(t.key)"
+                          @change="toggleCustomRecipients(t.key)"
+                        />
+                        <span>Same as default</span>
+                      </label>
+                    </div>
+                    <div v-if="hasCustomRecipients(t.key)" class="recipients-grid__field">
+                      <textarea
+                        :value="recipientsTextFor(t.key)"
+                        rows="3"
+                        placeholder="one.email@yourclub.co.nz&#10;another@yourclub.co.nz"
+                        class="recipients-grid__input"
+                        @input="(e) => onRecipientsInput(t.key, (e.target as HTMLTextAreaElement).value)"
+                      />
+                      <span class="field__hint">One email per line (or comma-separated). Max 10 per topic.</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </template>
@@ -1850,8 +2359,30 @@ function toggleIntegration(id: string) {
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field--wide { grid-column: 1 / -1; }
 .field label { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-fog); }
-.field input { padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-ink); background: #fff; }
-.field input:focus { outline: none; border-color: var(--color-ink); }
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-ink);
+  background: #fff;
+  box-sizing: border-box;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.field textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
+.field input:hover,
+.field textarea:hover,
+.field select:hover { border-color: var(--color-ink); }
+.field input:focus,
+.field textarea:focus,
+.field select:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
+.field input::placeholder,
+.field textarea::placeholder { color: var(--color-mute); }
 
 .rows { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .frow { display: grid; grid-template-columns: 60px 1fr auto auto auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 8px; }
@@ -2011,6 +2542,14 @@ function toggleIntegration(id: string) {
 /* ── Opening hours ───────────────────────────────────────────── */
 .hours-grid { display: flex; flex-direction: column; margin-top: 16px; }
 .hour-row { display: grid; grid-template-columns: 40px 130px 100px 12px 100px 1fr; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--color-hairline); }
+.hour-row--windows { grid-template-columns: 40px 130px 1fr; align-items: start; }
+.hour-row--windows .hour-row__day { padding-top: 10px; }
+.windows-stack { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.windows-stack__row { display: flex; align-items: center; gap: 10px; }
+.windows-stack__remove { width: 24px; height: 24px; border-radius: 999px; border: 1px solid var(--color-hairline); background: #fff; color: var(--color-fog); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1; padding: 0; margin-left: 4px; }
+.windows-stack__remove:hover { color: var(--color-ink); border-color: var(--color-ink); }
+.windows-stack__add { align-self: flex-start; padding: 4px 10px; background: transparent; border: 1px dashed var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; color: var(--color-fog); cursor: pointer; }
+.windows-stack__add:hover { color: var(--color-ink); border-color: var(--color-ink); }
 .hour-row:last-child { border-bottom: 0; }
 .hour-row.is-closed { opacity: 0.6; }
 .switch--sm { width: 34px; height: 20px; padding: 2px; }
@@ -2021,6 +2560,26 @@ function toggleIntegration(id: string) {
 .hour-row__time:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
 .hour-row__dash { text-align: center; color: var(--color-fog); }
 .hour-row__closed { grid-column: 3 / -1; font-family: var(--font-body); font-size: 13px; color: var(--color-fog); font-style: italic; }
+
+/* ── Named hours profiles (brief 167) ──────────────────────────
+   Each profile is its own inline sub-card inside the hours
+   section. Reuses .hours-grid / .hour-row above so the editor
+   feels consistent with the clubwide week above. */
+.profile-new { margin-top: 16px; padding: 16px; background: var(--color-surface); border: 1px dashed var(--color-hairline); border-radius: 12px; display: flex; flex-direction: column; gap: 12px; }
+.profile-new__error { font-family: var(--font-body); font-size: 12px; color: #B91C1C; }
+.profile-new__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.profile-empty { margin-top: 16px; padding: 16px; font-family: var(--font-body); font-size: 13px; color: var(--color-fog); background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 12px; text-align: center; }
+.profile-empty--error { color: #B91C1C; }
+.profile-card { margin-top: 16px; padding: 16px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 12px; }
+.profile-card__head { display: flex; align-items: flex-end; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--color-hairline); }
+.profile-card__name { flex: 1; min-width: 200px; }
+.profile-card__slug { display: flex; flex-direction: column; gap: 6px; min-width: 120px; }
+.profile-card__slug code { padding: 8px 10px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--color-graphite); }
+.profile-card__delete { margin-bottom: 2px; }
+.profile-card__error { margin-top: 12px; padding: 10px 12px; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; font-family: var(--font-body); font-size: 12px; color: #B91C1C; }
+.profile-card__actions { margin-top: 12px; display: flex; justify-content: flex-end; }
+.pill { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.pill--muted { background: var(--color-hairline); color: var(--color-graphite); }
 
 /* ── Brand ───────────────────────────────────────────────────── */
 .brand-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
@@ -2044,6 +2603,48 @@ function toggleIntegration(id: string) {
 .field-head { display: flex; justify-content: space-between; align-items: baseline; }
 .field__count { font-family: var(--font-mono); font-size: 10px; color: var(--color-mute); }
 .field__hint { font-family: var(--font-body); font-size: 11px; color: var(--color-mute); }
+
+/* Enquiries section — ports of the field-group / chip-picker primitives
+ * used in WebsiteEditorView. Scoped styles there don't reach this view,
+ * so Topics accepted and Where do enquiries go? were rendering with
+ * native browser chrome until these landed. */
+.field__group { padding: 14px 16px; background: var(--color-surface); border-radius: 10px; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.field__group-title { font-family: var(--font-body); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-fog); }
+
+.chip-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-picker__item { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-graphite); cursor: pointer; transition: background 120ms ease, color 120ms ease, border-color 120ms ease; }
+.chip-picker__item:hover { border-color: var(--color-ink); }
+.chip-picker__item:has(input:checked) { background: var(--color-ink); color: #fff; border-color: var(--color-ink); font-weight: 600; }
+.chip-picker__item input { appearance: none; -webkit-appearance: none; margin: 0; position: absolute; opacity: 0; pointer-events: none; }
+
+/* Brief 166 — per-topic enquiry recipient overrides. */
+.recipients-grid { display: flex; flex-direction: column; gap: 8px; }
+.recipients-grid__row { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 10px; }
+.recipients-grid__topic { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.recipients-grid__label { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--color-ink); }
+
+/* Branded tick-box for "Same as default". Native checkbox hidden; a
+ * styled square sits inline next to the label, flipping to the ink
+ * background with a white check when ticked. Matches the chip-picker
+ * ink-on-check treatment so the whole section reads as one family. */
+.recipients-grid__toggle { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: 12px; color: var(--color-graphite); cursor: pointer; user-select: none; }
+.recipients-grid__toggle input { appearance: none; -webkit-appearance: none; margin: 0; width: 18px; height: 18px; border: 1.5px solid var(--color-hairline); border-radius: 5px; background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 120ms ease, border-color 120ms ease; flex-shrink: 0; position: relative; }
+.recipients-grid__toggle input:hover { border-color: var(--color-ink); }
+.recipients-grid__toggle input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.recipients-grid__toggle input:checked { background: var(--color-ink); border-color: var(--color-ink); }
+.recipients-grid__toggle input:checked::after {
+  content: '';
+  position: absolute;
+  width: 10px; height: 6px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.recipients-grid__field { display: flex; flex-direction: column; gap: 6px; }
+.recipients-grid__input { width: 100%; min-width: 0; padding: 10px 12px; font-family: var(--font-mono); font-size: 12px; color: var(--color-ink); background: #fff; border: 1px solid var(--color-hairline); border-radius: 8px; resize: vertical; box-sizing: border-box; transition: border-color 120ms ease, box-shadow 120ms ease; }
+.recipients-grid__input:hover { border-color: var(--color-ink); }
+.recipients-grid__input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
 .tagline { padding: 12px 14px; background: #fff; border: 1px solid var(--color-hairline); border-radius: 10px; font-family: var(--font-display); font-size: 16px; color: var(--color-ink); font-weight: 500; }
 .tagline:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
 

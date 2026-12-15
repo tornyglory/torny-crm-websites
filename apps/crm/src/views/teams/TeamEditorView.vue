@@ -37,6 +37,8 @@ import CrmModal from '@/components/modals/CrmModal.vue'
 import TornySelect from '@/components/TornySelect.vue'
 import TornyDatePicker from '@/components/TornyDatePicker.vue'
 import TornyTimePicker from '@/components/TornyTimePicker.vue'
+import SkeletonPanel from '@/components/skeletons/SkeletonPanel.vue'
+import Skeleton from '@/components/Skeleton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -62,6 +64,13 @@ const loading = ref(false)
 
 const pool = ref<RosterMember[]>([])
 const poolLoading = ref(false)
+/** Server-side search results — populated when `poolSearch` has 2+
+ *  chars. Keeps the `pool` ref (the initial 200-row page) untouched
+ *  so clearing the box returns to the browse view instantly. */
+const poolSearchResults = ref<RosterMember[]>([])
+const poolSearchActive = ref(false)
+let poolSearchAbort: AbortController | null = null
+let poolSearchDebounce: ReturnType<typeof setTimeout> | null = null
 
 const saving = ref(false)
 const pendingSave = ref<ReturnType<typeof setTimeout> | null>(null)
@@ -96,16 +105,17 @@ const assignedIds = computed(() => {
 
 const poolSearch = ref('')
 
+/** Source list for the pool render:
+ *  - Query empty → the initial 200-row page we loaded on mount.
+ *  - Query 2+ chars → the server-side search results (scans the whole
+ *    roster, not just the 200 we happened to prefetch — so members on
+ *    the back of large clubs still surface when their name is typed).
+ *  Assigned members are filtered out of both. */
 const availablePool = computed(() => {
-  const unassigned = pool.value.filter((m) => !assignedIds.value.has(m.user_id))
-  const q = poolSearch.value.trim().toLowerCase()
-  if (!q) return unassigned
-  return unassigned.filter((m) => {
-    if (m.name.toLowerCase().includes(q)) return true
-    if (m.preferred_position && m.preferred_position.toLowerCase().includes(q)) return true
-    if (m.playing_level && m.playing_level.toLowerCase().includes(q)) return true
-    return false
-  })
+  const source = poolSearch.value.trim().length >= 2
+    ? poolSearchResults.value
+    : pool.value
+  return source.filter((m) => !assignedIds.value.has(m.user_id))
 })
 
 /** Total unassigned (ignores the search filter) — used for the "N of M"
@@ -114,6 +124,45 @@ const availablePool = computed(() => {
 const availablePoolTotal = computed(
   () => pool.value.filter((m) => !assignedIds.value.has(m.user_id)).length,
 )
+
+/** Server-side roster search. Fires 250ms after the last keystroke
+ *  when the query is ≥ 2 chars; aborts any prior in-flight request so
+ *  stale responses don't overwrite a newer one. Clears results when
+ *  the query drops below 2 chars. */
+watch(poolSearch, (q) => {
+  if (poolSearchDebounce) clearTimeout(poolSearchDebounce)
+  const trimmed = q.trim()
+  if (trimmed.length < 2) {
+    poolSearchResults.value = []
+    poolSearchActive.value = false
+    if (poolSearchAbort) { poolSearchAbort.abort(); poolSearchAbort = null }
+    return
+  }
+  poolSearchDebounce = setTimeout(async () => {
+    const cid = clubStore.current?.id
+    if (typeof cid !== 'number') return
+    if (poolSearchAbort) poolSearchAbort.abort()
+    poolSearchAbort = new AbortController()
+    poolSearchActive.value = true
+    try {
+      const res = await membersApi.listRoster(cid, {
+        search: trimmed,
+        status: 'all',
+        limit: 50,
+        include_invites: false,
+        exclude_revoked: true,
+      }, { signal: poolSearchAbort.signal })
+      poolSearchResults.value = res.members
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return
+      // Silent — admin can still scroll the prefetched pool. Logged
+      // server-side; surface to toast if this becomes a frequent fail.
+      poolSearchResults.value = []
+    } finally {
+      poolSearchActive.value = false
+    }
+  }, 250)
+})
 
 // ── Loaders ───────────────────────────────────────────────────
 
@@ -138,7 +187,17 @@ async function loadPool() {
   if (typeof cid !== 'number') return
   poolLoading.value = true
   try {
-    const res = await membersApi.listRoster(cid, { status: 'active', limit: 200, include_invites: false })
+    // `status: 'all'` so leads, prospects, pending signups + lapsed
+    // members are all pickable — previously the pool silently dropped
+    // anyone whose member_status wasn't `active`, which hid real humans
+    // the admin wanted to put on a team. `exclude_revoked: true` still
+    // drops soft-deleted rows.
+    const res = await membersApi.listRoster(cid, {
+      status: 'all',
+      limit: 200,
+      include_invites: false,
+      exclude_revoked: true,
+    })
     pool.value = res.members
   } catch (err) {
     toast.error(err instanceof ApiError ? err.message : 'Could not load the roster.')
@@ -162,6 +221,8 @@ watch(selectionId, (id) => {
 
 onBeforeUnmount(() => {
   if (pendingSave.value) clearTimeout(pendingSave.value)
+  if (poolSearchDebounce) clearTimeout(poolSearchDebounce)
+  if (poolSearchAbort) poolSearchAbort.abort()
 })
 
 function cloneRinks(src: TeamSelectionRink[]): TeamSelectionRink[] {
@@ -781,7 +842,21 @@ function goBack() {
   <div v-else class="ed">
     <button class="ed__back" @click="goBack">← Team selections</button>
 
-    <div v-if="loading && !selection" class="ed__loading">Loading selection…</div>
+    <div
+      v-if="loading && !selection"
+      class="ed__loading-sk"
+      aria-busy="true"
+    >
+      <!-- Header stand-in — matches .ed__header's title block spacing -->
+      <Skeleton width="30%" height="11px" radius="sm" />
+      <Skeleton width="55%" height="28px" radius="sm" style="margin-top: 10px;" />
+      <Skeleton width="42%" height="12px" radius="sm" style="margin-top: 10px;" />
+      <!-- Pool + rinks panels stand-in -->
+      <div class="ed__loading-sk-grid">
+        <SkeletonPanel :row-count="6" />
+        <SkeletonPanel :row-count="6" />
+      </div>
+    </div>
 
     <template v-else-if="selection">
       <header class="ed__header">
@@ -1088,6 +1163,11 @@ function goBack() {
 .ed__saving { color: var(--color-accent); font-style: italic; }
 .ed__actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; }
 .ed__loading { padding: 48px 24px; text-align: center; color: var(--color-fog); }
+.ed__loading-sk { display: flex; flex-direction: column; gap: 4px; padding: 0 0 24px; }
+.ed__loading-sk-grid { display: grid; grid-template-columns: 320px 1fr; gap: 24px; margin-top: 24px; }
+@media (max-width: 900px) {
+  .ed__loading-sk-grid { grid-template-columns: 1fr; }
+}
 
 .status-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; }
 .status-pill--draft { background: #FEF3C7; color: #92400E; }

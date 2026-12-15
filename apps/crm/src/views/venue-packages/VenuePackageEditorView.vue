@@ -30,6 +30,7 @@ import {
 import HeroImageUploader from './HeroImageUploader.vue'
 import CrmSpinner from '@/components/CrmSpinner.vue'
 import TornyTimePicker from '@/components/TornyTimePicker.vue'
+import Skeleton from '@/components/Skeleton.vue'
 
 /** Normalise a SQL TIME value (HH:MM:SS) to the HH:MM shape that
  *  TornyTimePicker + the native `<input type="time">` both expect.
@@ -349,7 +350,54 @@ async function save(): Promise<void> {
       </p>
     </header>
 
-    <div v-if="loading" class="empty">Loading…</div>
+    <div v-if="loading" class="pe__form" aria-busy="true" aria-label="Loading package">
+      <!-- Identity card -->
+      <section class="card card--skel">
+        <Skeleton width="100px" height="18px" />
+        <div class="field-row">
+          <div class="field field--skel">
+            <Skeleton width="100px" height="11px" />
+            <Skeleton width="100%" height="40px" />
+          </div>
+          <div class="field field--skel">
+            <Skeleton width="80px" height="11px" />
+            <Skeleton width="100%" height="40px" />
+          </div>
+        </div>
+        <div class="field field--skel">
+          <Skeleton width="120px" height="11px" />
+          <Skeleton width="100%" height="40px" />
+        </div>
+        <div class="field field--skel">
+          <Skeleton width="100px" height="11px" />
+          <Skeleton width="100%" height="76px" />
+        </div>
+      </section>
+
+      <!-- Pricing card -->
+      <section class="card card--skel">
+        <Skeleton width="80px" height="18px" />
+        <div class="field-row">
+          <div class="field field--skel">
+            <Skeleton width="100px" height="11px" />
+            <Skeleton width="100%" height="40px" />
+          </div>
+          <div class="field field--skel">
+            <Skeleton width="80px" height="11px" />
+            <Skeleton width="100%" height="40px" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Slots card -->
+      <section class="card card--skel">
+        <div class="card__head">
+          <Skeleton width="60px" height="18px" />
+          <Skeleton width="100px" height="28px" radius="pill" />
+        </div>
+        <Skeleton width="100%" height="60px" />
+      </section>
+    </div>
     <div v-else-if="notFound" class="empty">
       <div class="empty__title">Package not found</div>
       <RouterLink to="/crm/venue-packages" class="btn btn--ghost">Back to packages</RouterLink>
@@ -593,6 +641,7 @@ async function save(): Promise<void> {
 .conflict__list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
 .conflict__list strong { font-weight: 600; }
 .field { display: flex; flex-direction: column; gap: 6px; }
+.field--skel { gap: 6px; }
 .field__label { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-fog); }
 .field__optional { font-weight: 400; letter-spacing: normal; text-transform: lowercase; opacity: 0.7; }
 .field__hint { font-family: var(--font-body); font-size: 12px; color: var(--color-fog); margin-top: 2px; line-height: 1.4; }

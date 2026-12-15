@@ -13,6 +13,7 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import CrmModal from '@/components/modals/CrmModal.vue'
 import CrmSpinner from '@/components/CrmSpinner.vue'
+import Skeleton from '@/components/Skeleton.vue'
 import FontPicker from '@/components/FontPicker.vue'
 import StylePicker from '@/components/StylePicker.vue'
 import ColorSchemePicker from '@/components/ColorSchemePicker.vue'
@@ -43,12 +44,13 @@ import { useClubStore } from '@/stores/club'
 import { useOnboardingStore } from '@/stores/onboarding'
 import { usePermissions } from '@/composables/usePermissions'
 
+// Brief 166 — `forms` removed. Per-form recipient settings live on
+// Settings → Enquiries now; /crm/website/forms redirects there.
 export type WebsiteSettingsSection =
   | 'navigation'
   | 'brand'
   | 'themes'
   | 'domain'
-  | 'forms'
   | 'analytics'
 
 const props = defineProps<{
@@ -57,6 +59,14 @@ const props = defineProps<{
 
 const toast = useToast()
 const clubStore = useClubStore()
+// Panel-wide hydration signal. The settings cards all read from
+// `clubStore.current` (brand, themes, navigation, analytics) — when it's
+// null we're still booting, so swap the whole panel for a skeleton.
+// Deliberately NOT gating on per-section fetches (hostnames, analytics)
+// because each has its own in-card progress UI already, and the
+// `ssl_status`/health pill rule at line 287 means we must never render
+// a skeleton pill that could read as a legitimate "healthy" state.
+const clubHydrating = computed<boolean>(() => clubStore.current == null)
 // Reactive so refresh + hydrateFull both light up the correct card.
 const fontSlug = computed<string | null>(() => clubStore.current?.fonts?.slug ?? null)
 const styleSlug = computed<string | null>(() => clubStore.current?.style?.slug ?? null)
@@ -1543,12 +1553,6 @@ function toggleHeaderSticky() {
   markDirty()
 }
 
-const forms = ref([
-  { id: 'form-contact', label: 'Contact form', recipients: 'admin@kelburnbowls.co.nz', autoReply: true, spamFilter: 'strict' },
-  { id: 'form-membership', label: 'Membership application', recipients: 'admin@kelburnbowls.co.nz', autoReply: true, spamFilter: 'moderate' },
-  { id: 'form-rsvp', label: 'Event RSVPs', recipients: 'events@kelburnbowls.co.nz', autoReply: false, spamFilter: 'moderate' },
-])
-
 // ── Analytics (brief 100) ─────────────────────────────────────
 //
 // GA4 + GTM + consent-banner config. Hydrated from GET /analytics on
@@ -1926,8 +1930,42 @@ function dnsCheckKind(key: string): string {
 
 <template>
   <div class="ws-panel">
+    <!-- Panel-wide loading skeleton. Fires while `clubStore.current` is
+         still hydrating from the API — the real section templates then
+         take over once we have form data to bind to. Skeleton mirrors
+         ~4 settings-card shells (eyebrow + title + body + form rows +
+         action area) so the real cards paint into the same box.
+         No status pills here — see the ssl_status/health pill rule in
+         the file docstring (line ~287): a skeleton pill can't ever
+         look like a legitimate "healthy" state. -->
+    <template v-if="clubHydrating">
+      <div
+        v-for="n in 4"
+        :key="`ws-skel-${n}`"
+        class="ws-card ws-card--skel"
+        aria-busy="true"
+      >
+        <div class="ws-card__head">
+          <div style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0;">
+            <Skeleton width="90px" height="10px" />
+            <Skeleton :width="`${45 + n * 8}%`" height="22px" />
+            <Skeleton width="70%" height="12px" style="margin-top: 4px;" />
+          </div>
+        </div>
+        <div class="ws-card__skel-body">
+          <div v-for="r in 3" :key="`ws-skel-${n}-r${r}`" class="ws-card__skel-field">
+            <Skeleton :width="`${30 + r * 10}%`" height="11px" />
+            <Skeleton width="100%" height="38px" radius="sm" style="margin-top: 6px;" />
+          </div>
+          <div class="ws-card__skel-actions">
+            <Skeleton width="92px" height="34px" radius="sm" />
+          </div>
+        </div>
+      </div>
+    </template>
+
     <!-- Domain -->
-    <template v-if="props.section === 'domain'">
+    <template v-else-if="props.section === 'domain'">
       <!-- Custom domain — brief 160 live. Admin enters a domain; the
            CRM calls POST /custom-hostnames which registers with
            Cloudflare Pages + provisions SSL + writes clubs_data.custom_hosts.
@@ -2896,41 +2934,7 @@ function dnsCheckKind(key: string): string {
       </div>
     </template>
 
-    <!-- Forms -->
-    <template v-else-if="props.section === 'forms'">
-      <div v-for="f in forms" :key="f.id" class="ws-card">
-        <div class="ws-card__head">
-          <div>
-            <div class="ws-card__eyebrow">Form</div>
-            <h2 class="ws-card__title">{{ f.label }}</h2>
-          </div>
-          <span class="ws-mono">{{ f.id }}</span>
-        </div>
-        <div class="ws-field">
-          <label>Recipients</label>
-          <input v-model="f.recipients" />
-        </div>
-        <div class="ws-row-switch">
-          <div>
-            <h3>Auto-reply</h3>
-            <p>Confirm receipt with a thank-you message to the sender.</p>
-          </div>
-          <button class="ws-switch" :class="{ 'is-on': f.autoReply }" @click="f.autoReply = !f.autoReply">
-            <span class="ws-switch__knob" />
-          </button>
-        </div>
-        <div class="ws-field">
-          <label>Spam filter</label>
-          <select v-model="f.spamFilter">
-            <option value="off">Off</option>
-            <option value="moderate">Moderate</option>
-            <option value="strict">Strict</option>
-          </select>
-        </div>
-      </div>
-    </template>
-
-    <!-- Analytics — GA4 and/or Google Tag Manager. Leave both IDs blank
+<!-- Analytics — GA4 and/or Google Tag Manager. Leave both IDs blank
          to skip. Cookie banner surfaces when either is configured. -->
     <template v-else-if="props.section === 'analytics'">
       <div class="ws-card">
@@ -3058,6 +3062,14 @@ function dnsCheckKind(key: string): string {
 .ws-card__eyebrow { font-family: var(--font-body); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-fog); }
 .ws-card__title { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 4px 0 6px; color: var(--color-ink); }
 .ws-card__body { font-family: var(--font-body); font-size: 13px; color: var(--color-graphite); margin: 0 0 12px; }
+
+/* Skeleton card body — matches loaded form stack so the real card
+   paints in without reflowing sibling cards below. Shimmer lives in
+   the shared `<Skeleton>` primitive; these rules only shape the box. */
+.ws-card--skel { pointer-events: none; }
+.ws-card__skel-body { display: flex; flex-direction: column; gap: 14px; }
+.ws-card__skel-field { display: flex; flex-direction: column; }
+.ws-card__skel-actions { display: flex; justify-content: flex-end; padding-top: 4px; }
 
 .ws-meta { display: flex; gap: 6px; margin-top: 8px; }
 

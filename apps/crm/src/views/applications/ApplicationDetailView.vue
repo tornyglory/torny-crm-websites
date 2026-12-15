@@ -9,6 +9,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CrmModal from '@/components/modals/CrmModal.vue'
 import TornySelect from '@/components/TornySelect.vue'
+import Skeleton from '@/components/Skeleton.vue'
 import { useToast } from '@/composables/useToast'
 import { usePermissions } from '@/composables/usePermissions'
 
@@ -333,8 +334,37 @@ async function submitReject() {
     </header>
 
     <!-- Loading + not-found states -->
-    <div v-if="loading" class="empty">
-      <div class="empty__title">Loading…</div>
+    <div v-if="loading && !detail" class="detail__body detail__body--sk" aria-busy="true">
+      <ol class="steps">
+        <li v-for="n in 3" :key="`sk-step-${n}`" class="step">
+          <div class="step__body">
+            <div class="step__head">
+              <Skeleton width="72px" height="11px" radius="sm" />
+              <Skeleton width="48%" height="22px" radius="sm" style="margin-top: 6px;" />
+              <Skeleton width="68%" height="13px" radius="sm" style="margin-top: 6px;" />
+            </div>
+            <div class="sk-dl">
+              <div v-for="r in 3" :key="r" class="sk-dl__row">
+                <Skeleton width="100px" height="12px" radius="sm" />
+                <Skeleton width="60%" height="14px" radius="sm" />
+              </div>
+            </div>
+          </div>
+        </li>
+      </ol>
+      <aside class="rail">
+        <div class="rail__status">
+          <Skeleton width="56px" height="56px" radius="pill" />
+          <Skeleton width="60px" height="10px" radius="sm" style="margin-top: 10px;" />
+          <Skeleton width="80%" height="20px" radius="sm" style="margin-top: 6px;" />
+          <Skeleton width="60%" height="13px" radius="sm" style="margin-top: 6px;" />
+        </div>
+        <div class="rail__notes">
+          <Skeleton width="40%" height="16px" radius="sm" />
+          <Skeleton width="85%" height="12px" radius="sm" style="margin-top: 6px;" />
+          <Skeleton width="100%" height="68px" radius="md" style="margin-top: 12px;" />
+        </div>
+      </aside>
     </div>
     <div v-else-if="notFound" class="empty">
       <div class="empty__title">Application not found</div>
@@ -640,6 +670,20 @@ async function submitReject() {
 .detail__title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 6px; }
 .detail__title { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -0.02em; color: var(--color-ink); margin: 0; line-height: 1.05; }
 .detail__sub { font-family: var(--font-body); font-size: 14px; color: var(--color-fog); margin: 0; }
+
+/* Skeleton body — mirrors `.detail__body` grid + `.step__body` card
+   shape so the real content swaps in without a reflow. */
+.detail__body--sk .step__body { gap: 12px; }
+.sk-dl { display: flex; flex-direction: column; }
+.sk-dl__row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-hairline);
+  align-items: center;
+}
+.sk-dl__row:first-child { border-top: 0; padding-top: 4px; }
 
 /* Empty */
 .empty { padding: 96px 40px; text-align: center; font-family: var(--font-body); background: #fff; border: 1px dashed var(--color-hairline); border-radius: 14px; }

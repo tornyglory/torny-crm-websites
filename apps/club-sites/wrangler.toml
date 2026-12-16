@@ -10,8 +10,16 @@ binding = "TORNY_KV"
 id = "630c2c36dafc4947bb07dd053e06e744"
 
 # ── Secrets (set via `wrangler pages secret put ...` or the Pages dashboard) ──
-# NUXT_TORNY_API_BASE_URL
 # NUXT_REVALIDATE_SECRET
 
 [vars]
 NUXT_PUBLIC_SITE_URL = "https://sites.torny.co"
+# Base URL for the CRM / SAM API — the Nitro middleware calls
+# `/clubs/resolve` here to map request host → club at the edge. Without
+# this set the runtimeConfig falls back to `http://localhost:3000`
+# (nuxt.config.ts:12) and every CF Worker request returns "Club not
+# found for host" — the Dec 16 outage was triggered by exactly this
+# when CF's v2 root-directory rollout stopped reading the dashboard-
+# only env state. Declaring it here makes the config portable +
+# auditable. Not a secret — it's a public API host.
+NUXT_TORNY_API_BASE_URL = "https://byi59x19m4.execute-api.ap-southeast-2.amazonaws.com/Prod"

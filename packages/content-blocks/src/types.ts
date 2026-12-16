@@ -639,11 +639,12 @@ export interface VenueBookingProps {
    *  during renovation) without affecting the rest of the site.
    *  Default false. */
   bookingsPaused?: boolean
-  /** Title shown on the paused card. Defaults to "Temporarily unavailable". */
+  /** Title shown on the paused card. Defaults to "Taking bookings". */
   pausedTitle?: string
-  /** Body copy on the paused card. Defaults to "We've paused new venue
-   *  bookings for now. Check back soon." A `{phone}` token (if present)
-   *  is replaced with `hostPhone`. */
+  /** Body copy on the paused card. Defaults to a friendly "We're taking
+   *  bookings — to organise or discuss, call the club on {phone} or
+   *  email {email}" that degrades gracefully when phone/email are
+   *  missing. `{phone}` and `{email}` tokens get substituted. */
   pausedMessage?: string
 }
 

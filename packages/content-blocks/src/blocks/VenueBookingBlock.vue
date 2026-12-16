@@ -182,7 +182,7 @@ const effectiveDepositPercent = computed<number>(() =>
 const venueDisabled = computed<boolean>(() =>
   props.bookingsPaused === true || fetched.value?.isActive === false,
 )
-const pausedTitle = computed<string>(() => (props.pausedTitle?.trim() || 'Temporarily unavailable'))
+const pausedTitle = computed<string>(() => (props.pausedTitle?.trim() || 'Taking bookings'))
 /** Prefer the admin-configured hostPhone for this block; fall back to
  *  the club's canonical contact phone from /site.contact. Lets the
  *  paused message show a real number even when a block doesn't have
@@ -218,12 +218,14 @@ const pausedBody = computed<string>(() => {
       .replace(/\s+\./g, '.')
       .trim()
   }
-  // Default: friendly, action-oriented. Degrades gracefully when the
-  // club has set one, none, or both contact fields.
-  if (phone && email) return `We're not taking bookings via the website at the moment. Please call the club on ${phone} or email ${email}.`
-  if (phone) return `We're not taking bookings via the website at the moment. Please call the club on ${phone}.`
-  if (email) return `We're not taking bookings via the website at the moment. Please email ${email}.`
-  return "We're not taking bookings via the website at the moment. Check back soon."
+  // Default: friendly, action-oriented. The block renders in the
+  // "contact to book" state — bookings are available via phone/email,
+  // just not via self-serve online. Degrades gracefully when the club
+  // has set one, none, or both contact fields.
+  if (phone && email) return `We're taking bookings — to organise or discuss, call the club on ${phone} or email ${email}.`
+  if (phone) return `We're taking bookings — to organise or discuss, call the club on ${phone}.`
+  if (email) return `We're taking bookings — to organise or discuss, email the club at ${email}.`
+  return "We're taking bookings — get in touch to organise your event."
 })
 
 // ── Package / step state ──────────────────────────────────────

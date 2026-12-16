@@ -2,6 +2,8 @@
 
 Public-facing club websites. Nuxt 3 on **Cloudflare Pages**, multi-tenant via **Cloudflare for SaaS** (Custom Hostnames).
 
+**CF Pages config is in `wrangler.toml`** — that file is authoritative for env vars, KV bindings, and output dir. See `docs/runbook/rollback.md` → _CF Pages v2 gotcha_ for the Dec 2026 outage that locked in this convention.
+
 ## Dev
 
 ```bash
